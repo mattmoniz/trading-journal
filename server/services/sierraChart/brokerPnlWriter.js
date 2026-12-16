@@ -3,7 +3,7 @@
 // the broker record. Otherwise it writes nothing, so a gap is never turned into a number. Sets
 // pnl_source = 'BROKER'. TARGET added 2026-10-07 (OCO build) alongside the existing STOP/EXIT purposes.
 import { query } from '../../db.js';
-import { isExpiryTradeType, isGoldMonthType, isOobOrbMesType, isVolControlCloseMesType } from '../../config/setupTypes.js';
+import { isCrudeApiType, isExpiryTradeType, isGapReversalType, isGoldAuctionType, isGoldMonthType, isNoiseBandType, isOobOrbMesType, isPayrollsAmType, isRetailEveType, isVolControlCloseMesType } from '../../config/setupTypes.js';
 import { brokerPnlFromFills } from './brokerPnl.js';
 
 export async function recordBrokerPnlForSetup(setupId, db = { query }) {
@@ -28,7 +28,9 @@ export async function recordBrokerPnlForSetup(setupId, db = { query }) {
   const roundedPnl = Math.round(pnl * 100) / 100;
   // GOLD_MONTH_ (2026-12-13, MGC) closes exactly like MES: broker P&L only (MGC dollars a point from instruments.js via instrumentForSymbol / brokerPnlFromFills), never priced off NQ.
   // EXPIRY_ (2026-12-13, register row 487): all four seats (MNQ too) close on the broker's number only; $/pt from the fill's own symbol (MNQ $2, MES $5).
-  if (isVolControlCloseMesType(row.setup_type) || isOobOrbMesType(row.setup_type) || isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type)) {
+  // NOISE_BAND_ (2026-12-13): the same, 1 MNQ at $2 a point from the fill's own symbol. A rule exit has its resolution_method (RULE_EXIT) written by the service, so the COALESCE below keeps it; only an exit nobody labelled gets the clock label.
+  if (isVolControlCloseMesType(row.setup_type) || isOobOrbMesType(row.setup_type) || isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type) || isNoiseBandType(row.setup_type) || isGapReversalType(row.setup_type) || isGoldAuctionType(row.setup_type) || isCrudeApiType(row.setup_type) || isPayrollsAmType(row.setup_type) || isRetailEveType(row.setup_type)) {   // PAYROLLS_AM_ (2026-12-15, register row 593): 1 MNQ / MES / M2K, broker P&L only ($/pt from the fill's own symbol via instrumentForSymbol), like GAP_REVERSAL_.  CRUDE_API_ (2026-12-14, register row 542, design 9.10): 1 MCL, broker P&L only ($100 a point, $1 round-trip commission from the fill's own symbol); the same close as the gold seats
+   // GOLD_AUCTION_ (2026-12-14, registers 514 / 536): 1 MGC, broker P&L only, like GOLD_MONTH_   // GAP_REVERSAL_ (2026-12-14, registers 519 / 521): 1 MNQ, broker P&L only, like NOISE_BAND_
     const res = row.exit_purpose === 'STOP' ? 'STOP_HIT' : 'TIME_EXPIRED';
     const method = row.exit_purpose === 'STOP' ? 'PRICE_CLEAN' : 'TIMEOUT_EXIT';
     await db.query(

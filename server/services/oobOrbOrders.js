@@ -20,7 +20,7 @@ import { isShortSession } from './marketCalendar.js';
 import { isSim1RosterLogOnly, SIM1_TRADE_ROSTER } from './setupEligibility.js';
 import { createStrategyService, guardShadowSql, isBusyAcrossFamilies, requestImmediateSweep as coreImmediateSweep } from './strategyOrderCore.js';
 import { etClock, isSimProfile } from './openHalfHourOrders.js';
-import { resolveQuarterlyFrontMonthSymbol } from './sierraChart/contractSymbol.js';
+import { scidContractCode } from './sierraChart/contractSymbol.js';
 import { isOobProfitLockEnabled } from './sierraChart/ovnProfitLock.js';
 
 const execFileAsync = promisify(execFile);
@@ -40,6 +40,7 @@ export const OOB_ORB_ORDERS = {
   lastCloseMaxAgeMin: 5,
   readerTimeoutMs: 30000,
   tick: 0.25,
+  allowSameDirectionStack: false,
   immediateSweep: true,
 };
 
@@ -102,9 +103,7 @@ const { state, raiseAlarm } = svc;
 
 export function requestImmediateSweep(setupId, deps = {}) { return coreImmediateSweep('oobOrbOrders', setupId, deps); }
 
-function frontMonthScidCode(root, dateStr) {
-  return `${root}${resolveQuarterlyFrontMonthSymbol(root, dateStr, 2).contractCode}`;
-}
+const frontMonthScidCode = (root, dateStr) => scidContractCode(root, dateStr);   // shared helper (contractSymbol.js, 2026-12-14)
 
 async function fetchLiveEsRef(dateStr = etClock().date) {
   try {
@@ -210,7 +209,7 @@ export async function considerEntries(deps = {}) {
     const off = offFn();
     const needsCtx = tradeable && !off;
     const setupType = tradeable ? setupTypeOf(e.dir, e.root) : null;
-    const busy = needsCtx ? await busyFn(e.dir, { root: e.root }) : false;
+    const busy = needsCtx ? await busyFn(e.dir, { root: e.root, allowSameDirection: !!cfg.allowSameDirectionStack }) : false;
 
     const decision = decideEntry(e, {
       off, sim: simFn(), armed: armedFn(),

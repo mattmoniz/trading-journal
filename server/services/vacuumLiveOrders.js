@@ -17,7 +17,9 @@ import { LIVE_INSTRUMENT } from '../config/instruments.js';
 import { getEarlyCloseMinute } from './marketCalendar.js';
 import { query } from '../db.js';
 
-export const VACUUM_EXP_ORDERS = { enabled: true, pollMs: 5000, stopMult: 2.5, t1PlaceholderDist: 5000, maxAgeSec: 150, tracks: { GBX: true, RTH: true },
+// 2026-12-15 (user go after Look 1566 historical + live audit): paused on Sim1 (enabled: false). Live n=427 (-$4.3/tr, -$1,825, DD -$2,688; GBX -$10.7/tr);
+// 2023-04..2025-05 history n=16,647 (480d): 0/50 positive cells across RTH & GBX at stops 0.04..0.16 ADR20 and holds 15..120m. Flip back to true + flat restart to re-enable.
+export const VACUUM_EXP_ORDERS = { enabled: false, pollMs: 5000, stopMult: 2.5, t1PlaceholderDist: 5000, maxAgeSec: 150, tracks: { GBX: true, RTH: true },
   gbxRequireOpenLevel: true, levelClasses: ['GLOBEX_LEVEL', 'VALUE_FADE'], gbxRequireGapWith: true };
 // tracks.GBX: briefly set false on 2026-11-23 midday and REVERTED before deploy (Hydrogen J32 review): n=21 over 6 nights is too thin (broker 90% CI -$63..+$11 / trade), and a SKIPPED_TRACK event
 // gets no active_setups row, so scripts/fire_sim/extract_fires.mjs (active_setups only) would have starved the later-entry and tight-stop forward trackers. Any future track pause must keep those trackers fed first.

@@ -12,7 +12,7 @@
 //  * Idempotent: a live stop per setup is enforced by idx_order_placements_one_live_stop_per_setup; the replacement client id is derived
 //    from the number of existing STOP rows, so two racing callers collide on the unique client id and one of them gets null.
 import { query } from '../../db.js';
-import { isExpiryTradeType, isGoldMonthType, isOobOrbMesType, isVolControlCloseMesType, rootOfSetupType } from '../../config/setupTypes.js';
+import { isCrudeApiType, isExpiryTradeType, isGapReversalType, isGoldAuctionType, isGoldMonthType, isNoiseBandType, isOobOrbMesType, isPayrollsAmType, isRetailEveType, isVolControlCloseMesType, rootOfSetupType } from '../../config/setupTypes.js';
 import { tickFor } from '../../config/instruments.js';
 import { MES_TICK, toTickPrice } from './priceMultiplier.js';
 import { placeStopOrder, placeExitOrder, persistExitGate, getBrokerSnapshot, extractPositionForSymbol, brokerExitDecision, EXIT_LIVE_STATUSES } from './reconciliation.js';
@@ -46,18 +46,34 @@ export function resolveStopPrice({ entrySide, stopLevel, entryLevel, fillPx, set
   }
   // GOLD_MONTH_ (2026-12-13, MGC): the safety stop is a calibrated DISTANCE (0.75 x the 20-day average range) measured from the real fill, exactly like the MES branch, on the MGC 0.10 tick
   // (tickFor('MGC'); toTickPrice strips the float dust, so a fill of x.10 / x.30 gives a clean x.10 / x.30 stop, never an MNQ 0.25-grid price).
-  if (isGoldMonthType(setupType)) {
+  // GOLD_AUCTION_ (2026-12-14, goldAuctionOrders.js, MGC): the same mechanism; the distance is GOLD_AUCTION_STOP_MULT x the reader's ADR20 (event stop_points), fixed when the row is written.
+  // CRUDE_API_ (2026-12-14, crudeApiOrders.js, MCL, design 9.6): the same mechanism on the MCL 0.01 tick (tickFor('MCL'), never the 0.25 grid); the distance is CRUDE_API_STOP_MULT x the reader's ADR20 (event stop_points),
+  // fixed when the row is written and re-measured from the FILL here. NEVER the reader's level: an overnight fill can sit well away from the 18:05 reference.
+  if (isGoldMonthType(setupType) || isGoldAuctionType(setupType) || isCrudeApiType(setupType)) {
     if (!Number.isFinite(fillPx)) return { stopPrice: null, adjusted: false, awaitingFillPrice: true };
     if (Number.isFinite(entryLevel)) {
       const dist = Math.abs(entryLevel - stopLevel);
-      const stopPrice = toTickPrice(isLong ? fillPx - dist : fillPx + dist, tickFor('MGC'));
+      const stopPrice = toTickPrice(isLong ? fillPx - dist : fillPx + dist, tickFor(rootOfSetupType(setupType)));
+      return { stopPrice, adjusted: stopPrice !== stopLevel, dist, plannedStop: stopLevel, fillPx };
+    }
+  }
+  // PAYROLLS_AM_ (2026-12-15, register row 593, payrollsAmOrders.js; 1 MNQ / MES / M2K): the same mechanism. The distance is 0.25 x the reader's full-session ADR20 (event stop_points), fixed when the row is written and re-measured
+  // from the FILL on the row's OWN root tick (MNQ / MES 0.25, M2K 0.10: tickFor(rootOfSetupType), never a literal, never the 0.25 grid for the Russell).
+  // RETAIL_EVE_ (2026-12-15, register row 598, retailEveOrders.js; 1 MES, 1 MNQ only when switched on): the same mechanism, a catastrophe-only distance of 0.50 x the full-session ADR20, re-measured from the FILL on the row's own root tick.
+  if (isPayrollsAmType(setupType) || isRetailEveType(setupType)) {
+    if (!Number.isFinite(fillPx)) return { stopPrice: null, adjusted: false, awaitingFillPrice: true };
+    if (Number.isFinite(entryLevel)) {
+      const dist = Math.abs(entryLevel - stopLevel);
+      const stopPrice = toTickPrice(isLong ? fillPx - dist : fillPx + dist, tickFor(rootOfSetupType(setupType)));
       return { stopPrice, adjusted: stopPrice !== stopLevel, dist, plannedStop: stopLevel, fillPx };
     }
   }
   // EXPIRY_WEEK_AM_ / EXPIRY_FRIDAY_ (2026-12-13, register row 487, MNQ AND MES seats): the safety stop is a calibrated DISTANCE (0.25 / 0.50 x ADR20, expiry_week_events.stop_dist) measured from the real FILL.
   // Until the Sierra charts are on the next contract the reader's px_ref can sit on the EXPIRING contract (~280 NQ / ~60 ES points away from the order contract), so a stop priced off
   // px_ref (or the MNQ branch's "keep stop_level unless inverted") would rest in the wrong place. Tick from the row's own root (MNQ / MES 0.25), never a literal.
-  if (isExpiryTradeType(setupType)) {
+  // NOISE_BAND_ (2026-12-13, noiseBandOrders.js, 1 MNQ): the same mechanism. The stop distance (0.25 x the reader's ADR20, fixed when the row is written) is kept and re-measured from the FILL on the MNQ tick.
+  // GAP_REVERSAL_ (2026-12-14, gapReversalOrders.js, 1 MNQ): the same mechanism; the distance is 0.75 x the reader's cash-hours ADR20, fixed when the row is written.
+  if (isExpiryTradeType(setupType) || isNoiseBandType(setupType) || isGapReversalType(setupType)) {
     if (!Number.isFinite(fillPx)) return { stopPrice: null, adjusted: false, awaitingFillPrice: true };
     if (Number.isFinite(entryLevel)) {
       const dist = Math.abs(entryLevel - stopLevel);

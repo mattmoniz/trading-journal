@@ -659,6 +659,9 @@ def call_claude(sys_prompt, user_msg, client=None):
     except (anthropic.APIStatusError, anthropic.APIConnectionError) as exc:
         sc = getattr(exc, 'status_code', None)
         err = f'{type(exc).__name__}:{sc}' if sc is not None else type(exc).__name__
+        msg = str(getattr(exc, 'message', '') or '')[:200]   # 2026-12-14: keep the reason (six reads failed as a bare 400; it was 'credit balance is too low')
+        if msg:
+            err = f'{err} {msg}'
         return {'status': 'api_error', 'error': err, 'raw': '', 'parsed': None, 'model_returned': None, 'usage': None, 'request_id': None}
 
     sr = getattr(resp, 'stop_reason', None)

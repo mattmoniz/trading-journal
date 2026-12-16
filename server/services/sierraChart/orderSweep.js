@@ -31,9 +31,10 @@ import { sweepUnknownPnl } from './brokerPnlResolver.js';
 import { repairNullFillPrices } from './fillPriceRepair.js';
 import { sweepOvnProfitLock } from './ovnProfitLock.js';
 import { placeEntryOrder, placeBracketEntryOrder, placeExitOrder, placeMarketEscalationEntryOrder, checkEntryGates } from './reconciliation.js';
-import { contractSymbolForSetupType } from './contractSymbol.js';
+import { contractSymbolForSetupType, quarterlyContractDateForRow } from './contractSymbol.js';
+import { entryContractGate } from '../feedContractHealth.js';
 import { resolveEntryQuantity } from './propCushionSizing.js';
-import { resolveDirection, rootOfSetupType } from '../../config/setupTypes.js';
+import { resolveDirection, rootOfSetupType, isGapReversalType, GAP_REVERSAL_ENTRY_MAX_AGE_SEC, isGoldAuctionType, GOLD_AUCTION_ENTRY_MAX_AGE_SEC, isCrudeApiType, CRUDE_API_ENTRY_MAX_AGE_SEC, isPayrollsAmType, PAYROLLS_AM_ENTRY_MAX_AGE_SEC, isRetailEveType, RETAIL_EVE_ENTRY_MAX_AGE_SEC } from '../../config/setupTypes.js';
 import { getCurrentPrice } from '../priceRetrieval.js';
 import { guardApplies, evaluateEntryDriftGuard, fetchLastTrade, priceFreshness } from '../entryDriftGuard.js';
 import { etNaiveTimestampToMs } from '../acdShared.js';
@@ -176,8 +177,14 @@ const MARKET_ENTRY_PREFIXES = [
   'VOL_CONTROL_CLOSE_',   // 2026-12-08: the vol-control close rule on Sim1 (volControlCloseOrders.js, row 400): market entry in the 15:50 minute, out at 15:59 close
   'OOB_ORB_',   // 2026-12-12: Out-of-Balance ORB-30m MNQ/MES risk-switch on Sim1 (oobOrbOrders.js): market entry on 1m close beyond 30m OR, out 2R / 1R / 15:55
   'GOLD_MONTH_',   // 2026-12-13: the gold month-level rule on Sim1 (goldMonthOrders.js, MGC): market entry once the touch minute has closed, out 13:29:50 ET
+  'GOLD_AUCTION_',   // 2026-12-14 (registers 514 / 536): the gold auction short on Sim1 (goldAuctionOrders.js, 1 MGC): market entry at 10:25:00 London, out 10:29:55 London
+  'CRUDE_API_',   // 2026-12-14 (register row 542): the crude after-the-API-report seat on Sim1 (crudeApiOrders.js, 1 MCL): market entry at 18:05:00 ET on an event Tuesday, out Wednesday 10:25:00 ET
   'EXPIRY_WEEK_AM_',   // 2026-12-13 (register row 487): the expiry-week morning long on Sim1 (expiryWeekOrders.js, MNQ + MES seats): market entry at 10:00, out 11:30 ET
   'EXPIRY_FRIDAY_',   // 2026-12-13 (register row 487): the expiry-Friday short on Sim1 (expiryWeekOrders.js, MNQ + MES seats): market entry at 10:00, out 16:00 ET
+  'GAP_REVERSAL_',   // 2026-12-14 (registers 519 / 521): the overnight-gap reversal on Sim1 (gapReversalOrders.js, 1 MNQ): market entry at 09:30:00, out 10:00:00 ET
+  'RETAIL_EVE_',   // 2026-12-15 (register rows 595 / 598): the retail-sales eve long on Sim1 (retailEveOrders.js, 1 MES; 1 MNQ only with RETAIL_EVE_MNQ_ORDERS=true): market entry at 09:30:00, out 15:55:00 ET
+  'PAYROLLS_AM_',   // 2026-12-15 (register row 593): the payrolls-morning trial on Sim1 (payrollsAmOrders.js, 1 MNQ / MES / M2K): market entry at 08:35:00, out 09:30:00 (NQ, RTY) / 10:30:00 (ES) ET
+  'NOISE_BAND_',   // 2026-12-13 (register rows 500 / 505): the noise-band trend rule on Sim1 (noiseBandOrders.js, 1 MNQ): market entry at a half-hour check, out at a rule exit or 16:00 ET
   'GRIND_UP_',   // 2026-11-30: the research entry is the close at T, a market fill (fire_sim extract_fires wants_market_entry, cv-126). 2026-12-06: also the Sim1 TRIAL's real entry (grindUpShadow.js, register row 336); the collar applies (a quiet tape, no reason to exempt it)
 ];
 export function wantsMarketEntry(row) {
@@ -202,7 +209,7 @@ export const COLLAR_FUTURE_SKEW_MS = 2000;
 // so the misses would be the fastest pushes in the trade's favour. These prefixes go as plain MARKET orders; the fill is not capped (the weekly roster review reports the gap).
 // BREAK_RUN_ (2026-12-05, register row 328): the same reasoning. The tested entry is the open of the bar after the break; a collared entry would miss the breaks that run at once,
 // and those are the trade's winners (16% of trades reach the target and carry the result).
-export const COLLAR_EXEMPT_PREFIXES = ['STRONG_OPEN_', 'BREAK_RUN_', 'VOL_CONTROL_CLOSE_', 'OOB_ORB_', 'GOLD_MONTH_', 'EXPIRY_WEEK_AM_', 'EXPIRY_FRIDAY_'];   // GOLD_MONTH_ (2026-12-13): the collar's last-trade price comes from the NQ-side tailer and its 8 ticks are MNQ ticks; gold goes as a plain MARKET order
+export const COLLAR_EXEMPT_PREFIXES = ['STRONG_OPEN_', 'BREAK_RUN_', 'VOL_CONTROL_CLOSE_', 'OOB_ORB_', 'GOLD_MONTH_', 'EXPIRY_WEEK_AM_', 'EXPIRY_FRIDAY_', 'NOISE_BAND_', 'GAP_REVERSAL_', 'GOLD_AUCTION_', 'CRUDE_API_', 'PAYROLLS_AM_', 'RETAIL_EVE_'];   // RETAIL_EVE_ (2026-12-15, register row 598): plain MARKET at the 09:30:00 open (a collared limit that rests would miss the fast opening pushes). PAYROLLS_AM_ (2026-12-15): plain MARKET, the entry is the open of the 08:35 bar (a collared limit that rests would miss the fast pushes). CRUDE_API_ (2026-12-14): plain MARKET on MCL, the collar's NQ tape does not apply. GOLD_AUCTION_ (2026-12-14): same reason as GOLD_MONTH_ (plain MARKET on MGC). GOLD_MONTH_ (2026-12-13): the collar's last-trade price comes from the NQ-side tailer and its 8 ticks are MNQ ticks; gold goes as a plain MARKET order
 export const isCollarExempt = (setupType) => typeof setupType === 'string' && COLLAR_EXEMPT_PREFIXES.some((p) => setupType.startsWith(p));
 
 export function isMarketEntryCollarEnabled() {
@@ -505,6 +512,7 @@ async function processEntryCandidate(dtcClient, row, deps) {
     eventBlackoutNowFn,
     recordWouldBlockFn,
     checkEntryGatesFn,
+    entryContractGateFn = entryContractGate,
     evaluateEntryDriftGuardFn,
     fetchLastTradeFn,
     collarEnabled,
@@ -536,7 +544,7 @@ async function processEntryCandidate(dtcClient, row, deps) {
     await recordEntrySkip(row, elig.reason);
     return;
   }
-  const dll = await evaluateDailyLossLimitFn(tradeAccount);
+  const dll = await evaluateDailyLossLimitFn(tradeAccount, { root: rootOfSetupType(row.setup_type) });
   if (dll.blocked) {
     console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked by daily loss limit -- ${dll.reason}`);
     if (!isPromotedShadow) {
@@ -559,12 +567,24 @@ async function processEntryCandidate(dtcClient, row, deps) {
   }
   // GOLD_MONTH_ (2026-12-13): this gate reads NQ bar freshness only. A gold row is not judged on the NQ feed: goldMonthOrders.js already refused a stale GC feed at insert (reader age, ref age,
   // price check against the live GC close), so an NQ outage must not block gold and a fresh NQ bar proves nothing about GC.
-  if (feed && !feed.ok && wantsMarketEntry(row) && rootOfSetupType(row.setup_type) !== 'MGC') {
+  // 2026-12-14 (CRUDE_API_, design 9.5): an ALLOWLIST by root, not a "not gold" test: only an MNQ / MES row is judged on the NQ feed, so a new root can never be gated on, or pass as, NQ bars.
+  if (feed && !feed.ok && wantsMarketEntry(row) && ['MNQ', 'MES'].includes(rootOfSetupType(row.setup_type))) {
     console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): ${feed.reason}`);
     await recordEntrySkip(row, feed.reason);
     return;
   }
-  const contract = contractSymbolForSetupType(row.setup_type, row.trade_date);
+  // 2026-12-14: quarterly roots resolve by the session date (orders switch at the 18:00 open on roll eve); gold keeps its own prep-file month by trade_date.
+  const contract = contractSymbolForSetupType(row.setup_type, ['MGC', 'MCL'].includes(rootOfSetupType(row.setup_type)) ? row.trade_date : quarterlyContractDateForRow(row));   // MCL: the crude file is keyed by the row's trade_date (the Wednesday session, design 9.9)
+  // 2026-12-14 (the user's go, decision sim1_rearm_hold_keep_and_mismatch_halt_20261214 part 2): no new MNQ / MES entry while the bars are FRESH and on a different
+  // contract than this order (stops and targets would be priced off the wrong contract, 255-293 points in December 2026). Stale bars are the feed gate's job, not this one.
+  if (['MNQ', 'MES'].includes(rootOfSetupType(row.setup_type))) {   // allowlist (2026-12-14): the bar-contract gate reads NQ / ES bars, so only an NQ-family order is judged on it
+    const cg = await entryContractGateFn(contract.orderSymbol);
+    if (cg.blocked) {
+      console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked -- ${cg.reason}`);
+      await recordEntrySkip(row, cg.reason);
+      return;
+    }
+  }
   const gate = await checkEntryGatesFn(side, contract.orderSymbol);
   if (gate.blocked) {
     console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked -- ${gate.reason}.`);
@@ -660,6 +680,7 @@ export async function sweepEntries(dtcClient, opts = {}) {
     recordWouldBlockFn = recordWouldBlock,
     entryFeedGateFn = () => entryFeedGate(),
     checkEntryGatesFn = checkEntryGates,
+    entryContractGateFn = entryContractGate,
     evaluateEntryDriftGuardFn = evaluateEntryDriftGuard,
     fetchLastTradeFn = fetchLastTrade,
     collarEnabled = isMarketEntryCollarEnabled(),
@@ -675,12 +696,13 @@ export async function sweepEntries(dtcClient, opts = {}) {
   const rows = await query(`
     SELECT id, setup_type, entry_zone_low, entry_zone_high, stop_level, t1_level, trade_date, is_rth,
            origin_status, status, suppression_reason, is_cluster_primary, resolution, resolution_method,
-           price_at_detection, resolved_at, fired_at::text as fired_at, expires_at::text as expires_at
+           price_at_detection, resolved_at, fired_at::text as fired_at, expires_at::text as expires_at,
+           EXTRACT(EPOCH FROM (($2::timestamptz AT TIME ZONE 'America/New_York') - fired_at))::float AS entry_age_sec   -- age against the sweep's own clock (injected in tests)
     FROM active_setups
     WHERE origin_status = 'ACTIVE' AND status = 'ACTIVE'
       AND fired_at > NOW() - make_interval(mins => $1)
       AND NOT EXISTS (SELECT 1 FROM order_placements WHERE setup_id = active_setups.id AND purpose = 'ENTRY')
-  `, [ENTRY_LOOKBACK_MINUTES]);
+  `, [ENTRY_LOOKBACK_MINUTES, now.toISOString()]);
   const switchActive = isSim1SwitchActive();
   const shadowRows = switchActive ? await query(`
     SELECT a.id, a.setup_type, a.entry_zone_low, a.entry_zone_high, a.stop_level, a.t1_level,
@@ -738,6 +760,32 @@ export async function sweepEntries(dtcClient, opts = {}) {
 
   for (const row of rows.rows) {
     try {
+      // Gap seat (2026-12-14 review): its edge sits in the first minutes after 09:30, so no retry past GAP_REVERSAL_ENTRY_MAX_AGE_SEC (the generic window is ENTRY_LOOKBACK_MINUTES).
+      // The row stays ACTIVE with no entry and the 10:00 clock exit closes it, the same as any other refused entry; the skip is recorded once (ENTRY_SKIP_SQL dedupes).
+      if (isGapReversalType(row.setup_type) && row.entry_age_sec != null && Number(row.entry_age_sec) > GAP_REVERSAL_ENTRY_MAX_AGE_SEC) {
+        await recordEntrySkip(row, `gap-seat entry older than ${GAP_REVERSAL_ENTRY_MAX_AGE_SEC} s (${Math.round(Number(row.entry_age_sec))} s after its 09:30 signal) -- not entered late`);
+        continue;
+      }
+      // Gold auction seat (2026-12-14, design section 4): the edge IS the five minutes 10:25-10:30 London, so a late fill is not taken: no retry past GOLD_AUCTION_ENTRY_MAX_AGE_SEC.
+      if (isGoldAuctionType(row.setup_type) && row.entry_age_sec != null && Number(row.entry_age_sec) > GOLD_AUCTION_ENTRY_MAX_AGE_SEC) {
+        await recordEntrySkip(row, `gold-auction entry older than ${GOLD_AUCTION_ENTRY_MAX_AGE_SEC} s (${Math.round(Number(row.entry_age_sec))} s after its 10:25 London signal) -- not entered late`);
+        continue;
+      }
+      // Crude API seat (2026-12-14, design 9.5): the generic lookback is not used; an entry more than CRUDE_API_ENTRY_MAX_AGE_SEC (300 s) after its 18:05:00 signal is not taken (the hold is 16 hours, so minutes do not matter, hours do).
+      if (isCrudeApiType(row.setup_type) && row.entry_age_sec != null && Number(row.entry_age_sec) > CRUDE_API_ENTRY_MAX_AGE_SEC) {
+        await recordEntrySkip(row, `crude-api entry older than ${CRUDE_API_ENTRY_MAX_AGE_SEC} s (${Math.round(Number(row.entry_age_sec))} s after its 18:05 signal) -- not entered late`);
+        continue;
+      }
+      // Payrolls-morning seat (2026-12-15, register row 593): the tested entry is the open of the 08:35 bar, so no retry past PAYROLLS_AM_ENTRY_MAX_AGE_SEC after its 08:35:00 signal.
+      if (isPayrollsAmType(row.setup_type) && row.entry_age_sec != null && Number(row.entry_age_sec) > PAYROLLS_AM_ENTRY_MAX_AGE_SEC) {
+        await recordEntrySkip(row, `payrolls-am entry older than ${PAYROLLS_AM_ENTRY_MAX_AGE_SEC} s (${Math.round(Number(row.entry_age_sec))} s after its 08:35 signal) -- not entered late`);
+        continue;
+      }
+      // Retail-sales eve seat (2026-12-15, register row 598): the tested entry is the open of the 09:30 bar, so no retry past RETAIL_EVE_ENTRY_MAX_AGE_SEC after its 09:30:00 signal.
+      if (isRetailEveType(row.setup_type) && row.entry_age_sec != null && Number(row.entry_age_sec) > RETAIL_EVE_ENTRY_MAX_AGE_SEC) {
+        await recordEntrySkip(row, `retail-eve entry older than ${RETAIL_EVE_ENTRY_MAX_AGE_SEC} s (${Math.round(Number(row.entry_age_sec))} s after its 09:30 signal) -- not entered late`);
+        continue;
+      }
       let switchDecision = null;
       // 2026-12-05 Sim1 trade roster: a switch-exempt type OFF the roster goes through the decision too (it returns the roster refusal at once), so its live row becomes a SHADOW row.
       if (switchActive && (!isSim1SwitchExempt(row.setup_type) || isSim1RosterLogOnly(row.setup_type))) {
@@ -760,6 +808,7 @@ export async function sweepEntries(dtcClient, opts = {}) {
         eventBlackoutNowFn,
         recordWouldBlockFn,
         checkEntryGatesFn,
+        entryContractGateFn,
         evaluateEntryDriftGuardFn,
         fetchLastTradeFn,
         collarEnabled,
@@ -796,6 +845,7 @@ export async function sweepEntries(dtcClient, opts = {}) {
         eventBlackoutNowFn,
         recordWouldBlockFn,
         checkEntryGatesFn,
+        entryContractGateFn,
         evaluateEntryDriftGuardFn,
         fetchLastTradeFn,
         collarEnabled,
@@ -939,7 +989,7 @@ export async function sweepExits(dtcClient) {
     WHERE a.origin_status = 'ACTIVE'
       AND (
         a.status IN ('RESOLVED','EXPIRED')
-        OR (a.status = 'ACTIVE' AND (a.setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' OR a.setup_type LIKE 'OOB\\_ORB\\_MES\\_%' OR a.setup_type LIKE 'GOLD\\_MONTH\\_%' OR a.setup_type LIKE 'EXPIRY\\_WEEK\\_AM\\_%' OR a.setup_type LIKE 'EXPIRY\\_FRIDAY\\_%') AND a.expires_at IS NOT NULL AND a.expires_at <= (NOW() AT TIME ZONE 'America/New_York'))
+        OR (a.status = 'ACTIVE' AND (a.setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' OR a.setup_type LIKE 'OOB\\_ORB\\_MES\\_%' OR a.setup_type LIKE 'GOLD\\_MONTH\\_%' OR a.setup_type LIKE 'GOLD\\_AUCTION\\_%' OR a.setup_type LIKE 'CRUDE\\_API\\_%' OR a.setup_type LIKE 'EXPIRY\\_WEEK\\_AM\\_%' OR a.setup_type LIKE 'EXPIRY\\_FRIDAY\\_%' OR a.setup_type LIKE 'NOISE\\_BAND\\_%' OR a.setup_type LIKE 'GAP\\_REVERSAL\\_%' OR a.setup_type LIKE 'PAYROLLS\\_AM\\_%' OR a.setup_type LIKE 'RETAIL\\_EVE\\_%') AND a.expires_at IS NOT NULL AND a.expires_at <= (NOW() AT TIME ZONE 'America/New_York'))
       )
       -- A FILLED entry whose position slot is already released (position_open=FALSE) has nothing left to
       -- exit: it was closed, retired, or cleared by a baseline reset. Without this, setup 135660 was

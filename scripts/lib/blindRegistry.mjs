@@ -14,7 +14,9 @@ const ROOT = new URL('../../', import.meta.url).pathname;
 // forward_shadow_counts.json key -> register rows (narrative join only).
 export const STREAM_ROWS = {
   swing10Tag: [117, 118, 119], msmH60Forward: [130], msmHead2Forward: [188], tellBarSpeed: [190], volClockLive: [194, 198],
-  earlyDirection: [114], gbx2000v: [], coreFadeTargets: [114], openHalfHour: [297], openHalfHourPush: [309], breakRun: [328],
+  earlyDirection: [114], gbx2000v: [], coreFadeTargets: [114], openHalfHour: [297], openHalfHourPush: [309], breakRun: [328], noiseBandPaper: [500, 501],
+  orb5Paper: [503, 504], atrBandPaper: [503, 504],
+  weeklyVolResetPaper: [494, 507], monthEndEuroPaper: [498, 507], monthEndZnPaper: [492, 507],
 };
 // Forward streams whose pre-registered read is done (their result is public in the register): no longer blind.
 export const READ_DONE = { coreFadeTargets: 'row 114 A, look 782 (2026-12-02)' };
@@ -47,8 +49,14 @@ export function buildBlindRegistry({ simForward = [], tournament = null, queue =
     ...['LONG', 'SHORT'].map((s) => [`VOL_CONTROL_CLOSE_MES_${s}`, [400], 'the paper log\'s one read at 60 NQ trades']),
     ...['ON_LONG', 'ON_SHORT', 'IB_LONG', 'IB_SHORT'].map((x) => [`BREAK_RUN_${x}`, [328], 'one read of the paper log: 60 trades or 2027-01-18']),
     ...['LONG', 'SHORT'].map((s) => [`GOLD_MONTH_${s}`, [392], 'its own paper log (row 392 stage E forward judge)']),
-    ...['EXPIRY_WEEK_AM_LONG', 'EXPIRY_WEEK_AM_MES_LONG', 'EXPIRY_FRIDAY_SHORT', 'EXPIRY_FRIDAY_MES_SHORT'].map((t) => [t, [485, 487], 'its own paper log (row 485 K1A_S / K1B_S)'])]) {
-    out.push({ key: `sim_roster:${type}`, label: `${type} (Sim1, judged by its paper log)`, kind: 'setup', setupType: type, rows, since: type.startsWith('EXPIRY_') ? '2026-12-14' : type.startsWith('GOLD_MONTH_') ? '2026-12-13' : type.startsWith('VOL_CONTROL_CLOSE_') ? '2026-12-09' : '2026-12-05', read, source: 'tournament.compute_blind_mask' });
+    ...['EXPIRY_WEEK_AM_LONG', 'EXPIRY_WEEK_AM_MES_LONG', 'EXPIRY_FRIDAY_SHORT', 'EXPIRY_FRIDAY_MES_SHORT'].map((t) => [t, [485, 487], 'its own paper log (row 485 K1A_S / K1B_S)']),
+    ...['NOISE_BAND_LONG', 'NOISE_BAND_SHORT'].map((t) => [t, [500, 501, 505], 'its own paper log (row 501 forward read at 60 NQ trades or 2027-03-31)']),
+    ...['GAP_REVERSAL_LONG', 'GAP_REVERSAL_SHORT'].map((t) => [t, [519, 520, 521], 'its own paper log (row 520 forward read at 30 T3 trades or 2027-12-31)']),
+    ...['CRUDE_API_LONG', 'CRUDE_API_SHORT'].map((t) => [t, [542], 'its own paper log (row 542 forward read at 84 counted trades or 2029-01-31)']),
+    ...['NQ', 'MES', 'M2K'].flatMap((m) => ['LONG', 'SHORT'].map((s) => [`PAYROLLS_AM_${m}_${s}`, [593], 'its own paper log (row 593, release_book_forward.py) and the Sim1 trial read; six-week cap']))   // 2026-12-15: the payrolls-morning trial (MNQ / MES / M2K), results hidden
+    ,...['RETAIL_EVE_NQ_LONG', 'RETAIL_EVE_MES_LONG'].map((t) => [t, [595, 597, 598], 'its own read (register row 595 cells RETAIL/NQ and RETAIL/ES DAY_BEFORE, tracked forward in the rolling matrix row 597) and the Sim1 trial read; six-week cap'])   // 2026-12-15: the retail-sales eve trial (MES by default, MNQ off), results hidden
+    ,['GOLD_AUCTION_SHORT', [514, 536], 'its own paper log (row 514 forward read at 250 trades or 2027-12-17)']]) {
+    out.push({ key: `sim_roster:${type}`, label: `${type} (Sim1, judged by its paper log)`, kind: 'setup', setupType: type, rows, since: type.startsWith('EXPIRY_') || type.startsWith('NOISE_BAND_') || type.startsWith('GAP_REVERSAL_') || type.startsWith('GOLD_AUCTION_') || type.startsWith('CRUDE_API_') ? '2026-12-14' : (type.startsWith('PAYROLLS_AM_') || type.startsWith('RETAIL_EVE_')) ? '2026-12-15' : type.startsWith('GOLD_MONTH_') ? '2026-12-13' : type.startsWith('VOL_CONTROL_CLOSE_') ? '2026-12-09' : '2026-12-05', read, source: 'tournament.compute_blind_mask' });
   }
   const slots = tournament?.blindSlots;
   if (slots && typeof slots === 'object' && Object.keys(slots).length) {

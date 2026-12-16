@@ -1,0 +1,173 @@
+{
+ "cohort": 1,
+ "size": 18,
+ "q": 0.1,
+ "bar": 180.0,
+ "ebh_rejections": 0,
+ "date": "2026-12-15",
+ "members": [
+  {
+   "key": "noise_band",
+   "row": 500,
+   "name": "Noise-band whole-day trend, NQ",
+   "sessions": 2,
+   "fires": 6,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
+  },
+  {
+   "key": "noise_band_vix9d",
+   "row": 505,
+   "name": "Noise-band, VIX9D/VIX calm-day half size, NQ",
+   "sessions": 2,
+   "fires": 2,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
+  },
+  {
+   "key": "authors_orb5_nq",
+   "row": 504,
+   "name": "Authors ORB5 (5-min opening-range break), NQ",
+   "sessions": 2,
+   "fires": 2,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
+  },
+  {
+   "key": "authors_band_nq",
+   "row": 504,
+   "name": "Authors BAND (ATR-band breakout), NQ",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "authors_orb5_es",
+   "row": 504,
+   "name": "Authors ORB5, ES on one MES",
+   "sessions": 2,
+   "fires": 2,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
+  },
+  {
+   "key": "authors_band_es",
+   "row": 504,
+   "name": "Authors BAND, ES on one MES",
+   "sessions": 2,
+   "fires": 2,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
+  },
+  {
+   "key": "authors_gap_t3",
+   "row": 519,
+   "name": "Authors overnight-gap reversal T3, NQ",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "weekly_vol_reset",
+   "row": 494,
+   "name": "Weekly vol-index reset, last 10 min, NQ",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "month_end_fx_fix",
+   "row": 498,
+   "name": "Month-end euro (6E) against the ES month, P2",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "month_end_zn",
+   "row": 492,
+   "name": "Month-end ZN long, last 3 sessions",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "gold_auction",
+   "row": 514,
+   "name": "Gold last 5 min before the London auction, short",
+   "sessions": 2,
+   "fires": 2,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
+  },
+  {
+   "key": "silver_auction",
+   "row": 557,
+   "name": "Silver last 5 min before the 12:00 London auction, short",
+   "sessions": 1,
+   "fires": 1,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
+  },
+  {
+   "key": "silver_month",
+   "row": 560,
+   "name": "Silver fresh monthly level, with the move",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "crude_index_roll",
+   "row": 515,
+   "name": "Crude front-minus-second spread over the index roll days (T1)",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "crude_api",
+   "row": 542,
+   "name": "Crude with the Tuesday API-report move, Tue 18:05 to Wed 10:25",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "nq_auction",
+   "row": 544,
+   "name": "NQ with its 15-min reaction to the 13:00 Treasury auction",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "opening_half_hour",
+   "row": 297,
+   "name": "Opening half hour entered at 09:59, NQ",
+   "sessions": 4,
+   "fires": 4,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
+  },
+  {
+   "key": "break_run",
+   "row": 328,
+   "name": "Break and run, cash-hours break trade, NQ",
+   "sessions": 7,
+   "fires": 14,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
+  }
+ ],
+ "note": "Paper forward scoreboard: sessions, fires, status and verdict only. A verdict of PASSED means the lead crossed K / (q w) on its own forward log; promotion is the user's call."
+}

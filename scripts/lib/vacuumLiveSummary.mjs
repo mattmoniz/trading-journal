@@ -44,7 +44,8 @@ async function structureSummary() {
   const fin = (await query(`SELECT count(*)::int n FROM vacuum_live_events WHERE track = 'RTH' AND taken AND otf_class = 'WITH' AND sh_at IS NOT NULL`)).rows[0].n;
   const pend = (await query(`SELECT count(*)::int n FROM vacuum_live_events WHERE otf_class IS NULL`)).rows[0].n;
   const tally = (key) => { const o = {}; for (const r of rows) { o[r.src] = o[r.src] || {}; o[r.src][r[key]] = (o[r.src][r[key]] || 0) + r.n; } return o; };
-  return { byOtf: tally('otf_class'), bySide: tally('side_class'), pending: pend, finalWithRth: fin, target: 60,
+  return { byOtf: tally('otf_class'), bySide: tally('side_class'), pending: pend, finalWithRth: fin, target: 120,   // read 1 at 60 done 2026-12-15 (look 1614, CONTINUE); read 2 at 120 (A17)
+   
     rule: 'DAY STRUCTURE LOG (log only, no orders): at every fire the detector stores whether the day is one-way in the trade\'s direction (WITH / AGAINST / NONE, last 2 completed 30-minute periods stepping the same way) and, for RTH, where the signal close sits against the opening-hour range and VWAP (WITH / COUNTER / MIDDLE, PRE_IB before 10:30). On live rows it also stores what a hang-on exit (stop beyond the last completed period, trailing by period) would have made. That outcome is BLIND: nothing shows it until the single read.',
     next: { confirm: 'CONFIRM (lower end of the 90 percent interval of hang-on minus live 30-bar exit, paired, day-blocked, above 0): register the structure hold as a Q1 2027 candidate with a Sim1 arm.',
       fail: 'FAIL (upper end below 0): second null, the hang-on exit on this state is parked with co-025 count 2.',

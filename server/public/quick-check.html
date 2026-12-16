@@ -3126,7 +3126,7 @@ const COMMISSION_PER_TRADE = 2;
 // 2026-12-13 (gold step 1): lastPrice is the NQ price and the $2/pt below is MNQ's, so ONLY an MNQ row can be priced here. An MES row (VOL_CONTROL_CLOSE_MES_,
 // OOB_ORB_MES_) was priced at NQ last x $2 -- wrong on both -- and a GOLD_MONTH_ row would be too. This page has no live ES or gold price, so those rows show
 // no open P&L rather than a wrong one (display only). The prefixes mirror setupTypes.js rootOfSetupType(); a page cannot import it.
-const NON_MNQ_SETUP_PREFIXES = ['VOL_CONTROL_CLOSE_MES_', 'OOB_ORB_MES_', 'GOLD_MONTH_', 'EXPIRY_WEEK_AM_MES_', 'EXPIRY_FRIDAY_MES_'];   // EXPIRY_*_MES_ (2026-12-13, row 487): the two MES expiry seats (rootOfSetupType 'MES')
+const NON_MNQ_SETUP_PREFIXES = ['VOL_CONTROL_CLOSE_MES_', 'OOB_ORB_MES_', 'GOLD_MONTH_', 'GOLD_AUCTION_', 'CRUDE_API_', 'EXPIRY_WEEK_AM_MES_', 'EXPIRY_FRIDAY_MES_', 'PAYROLLS_AM_MES_', 'PAYROLLS_AM_M2K_', 'RETAIL_EVE_MES_'];   // RETAIL_EVE_MES_ (2026-12-15, row 598): MES $5 a point, never priced at the NQ last x $2 (RETAIL_EVE_NQ_ is MNQ)   // PAYROLLS_AM_MES_ / _M2K_ (2026-12-15, row 593): MES $5 and M2K $5 a point, never priced at the NQ last x $2 (PAYROLLS_AM_NQ_ is MNQ)   // CRUDE_API_ (2026-12-14, row 542, MCL at $100 a point): never priced at the NQ last x $2. A deny list is fragile (a new root is priced as MNQ until added): inverting it to an allow list is an OPEN_THREADS follow-up   // EXPIRY_*_MES_ (2026-12-13, row 487): the two MES expiry seats (rootOfSetupType 'MES')
 function isNqPricedSetupType(setupType) {
   return !(typeof setupType === 'string' && NON_MNQ_SETUP_PREFIXES.some(p => setupType.startsWith(p)));
 }
@@ -4272,7 +4272,7 @@ function setupFamilyText(s) {
 }
 const EXIT_METHOD_TEXT = {
   VAC_HOLD30: 'The 30-bar hold ended: closed at market.', VAC_STOP: 'The broker stop (2.5 x the average bar range) filled.', VAC_FLAT: 'Flattened at the session hard flat (09:29:50 Globex, 15:55 RTH).',
-  TIMEOUT_EXIT: 'Its designed hold ended: closed at market.', MARK_TO_MARKET: 'Closed at market when its time window ended or the setup was invalidated (price at that moment).',
+  TIMEOUT_EXIT: 'Its designed hold ended: closed at market.', RULE_EXIT: 'Closed by the rule at a half-hour check.', MARK_TO_MARKET: 'Closed at market when its time window ended or the setup was invalidated (price at that moment).',
   SAME_BAR_STOP_FIRST: 'Stop and target were both inside the same bar: counted as the stop (the conservative reading).', SAME_BAR_ARM_STOP: 'The breakeven arm and the stop fell in the same bar: counted as the stop.',
   BREAKEVEN_TRAIL_HIT: 'The stop had moved to breakeven after the trade went its way, and was hit there.', BE_STOP_HIT: 'The stop had moved to breakeven and was hit there.',
   WIDER_TARGET_HIT: 'The wider runner target was reached.', WIDER_STOP_HIT: 'The runner variant hit its stop.', EXTENDED_TARGET_HIT: 'The extended target was reached.', EXTEND_STOP_HIT: 'The extended runner hit its stop.',

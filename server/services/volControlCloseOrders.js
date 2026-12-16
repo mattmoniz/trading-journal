@@ -40,8 +40,8 @@ export const VOL_CONTROL_CLOSE_ORDERS = {
   pollMs: 2000,
   root: 'NQ',
   roots: ['NQ', 'ES'],
-  orderRoots: ['NQ'],   // 2026-12-12 prop-mirror: MNQ only (ES reader still logs events; MES orders skipped as GUARD_SKIPPED_MES_OFF)
-  maxStopUsd: 200,      // 2026-12-12 prop-mirror: skip wide-ADR stops > $200
+  orderRoots: ['NQ', 'ES'],   // 2026-12-14 (user 'Approved' + 'Yes please do after the restart'): MES orders back on (was MNQ only since the 12-12 prop mirror)
+  maxStopUsd: null,     // 2026-12-14 (same user word): uncapped on Sim1 (the 12-12 $200 prop-mirror cap benched it at ADR20 ~650-890; cv-145)
   maxAgeSec: 30,
   readerStartSec: 15 * 3600 + 49 * 60,
   readerLastStartSec: 15 * 3600 + 49 * 60 + 40,
@@ -50,6 +50,7 @@ export const VOL_CONTROL_CLOSE_ORDERS = {
   stopAdrFrac: 0.15,
   targetAdrFrac: 1.0,
   tick: 0.25,
+  allowSameDirectionStack: false,
   immediateSweep: true,
 };
 export const T1_LABEL = 'VOL-CONTROL CLOSE: stop 0.15 ADR20, far 1.0 ADR20, out 16:00 (volControlCloseOrders.js)';
@@ -220,7 +221,7 @@ export async function considerEntries(deps = {}) {
       armed: armedFn(),
       earlyClose: needsCtx ? earlyCloseFn() : false,
       lastClose,
-      busy: needsCtx ? await busyFn(e.dir, { root: e.root }) : false,
+      busy: needsCtx ? await busyFn(e.dir, { root: e.root, allowSameDirection: !!cfg.allowSameDirectionStack }) : false,
       rosterLogOnly: needsCtx ? rosterFn(setupType) : false,
     });
     if (decision.action === 'NONE') { await mark(decision.state); continue; }

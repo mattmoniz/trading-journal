@@ -2,7 +2,9 @@
 // 18:00 ET of the previous trading day), not the calendar day. Reproduces 2026-11-16 19:05 ET, when the calendar-day gate
 // blocked 8 Globex entries on the previous session's -546 + one unresolved worst case -701.
 import assert from 'node:assert';
-import { evaluateDailyLossLimit, dllSessionWindowStart, DLL_ROW_SQL } from '../server/services/sierraChart/dllGate.js';
+import {
+  evaluateDailyLossLimit, dllSessionWindowStart, dllBucketForRoot, DLL_ROW_SQL, DLL_ROW_SQL_EQUITY, DLL_ROW_SQL_MGC,
+} from '../server/services/sierraChart/dllGate.js';
 
 process.env.DTC_DLL_LIMIT_USD = '1000';
 assert.match(DLL_ROW_SQL, /COALESCE\(e\.submitted_at, e\.created_at\) >= \$3::timestamp/, 'window filter on entry submit time');
@@ -60,4 +62,92 @@ assert.match(DLL_ROW_SQL, /a\.resolved_at >= \$3::timestamp/, 'a trade closed in
 assert.match(DLL_ROW_SQL, /e\.filled_quantity > 0/, 'partial fills count as filled');
 assert.match(DLL_ROW_SQL, /a\.status <> 'ACTIVE' OR e\.position_open = FALSE/, 'broker-flat with no P&L counts as unknown');
 assert.doesNotMatch(DLL_ROW_SQL, /AND a\.status <> 'ACTIVE'(?! OR)/, 'no bare status-only unknown filter left');
+
+// 7) Per-root DLL scoping (2026-12-14): MGC is isolated from EQUITY (MNQ + MES).
+assert.equal(dllBucketForRoot('MGC'), 'MGC');
+assert.equal(dllBucketForRoot('GC'), 'MGC');
+assert.equal(dllBucketForRoot('gold'), 'MGC');
+for (const r of ['MNQ', 'MES', 'NQ', 'ES', 'EQUITY']) assert.equal(dllBucketForRoot(r), 'EQUITY');
+for (const r of [null, undefined, '', 'OTHER']) assert.equal(dllBucketForRoot(r), 'ALL');
+
+assert.match(DLL_ROW_SQL_MGC, /e\.symbol LIKE 'MGC%'/, 'MGC SQL scopes to MGC rows');
+assert.match(DLL_ROW_SQL_EQUITY, /NOT \(\s*e\.symbol LIKE 'MGC%'\s*\)/, 'EQUITY SQL excludes MGC rows');
+
+const scopedRows = [
+  { submitted: '2026-11-16 10:00:00', symbol: 'MGCG27.COMEX', pnl: -860, unknown: false },
+];
+const scopedFakeQuery = async (sql, params) => {
+  if (/PNL_UNKNOWN_CAUSE/.test(sql)) return { rows: [] };
+  const start = params[2];
+  const isMgcOnly = /AND\s+e\.symbol LIKE 'MGC%'/.test(sql);
+  const isEquityOnly = /AND NOT\s*\(\s*e\.symbol LIKE 'MGC%'\s*\)/.test(sql);
+  const inWin = scopedRows.filter((r) => {
+    if (r.submitted < start) return false;
+    const isMgc = r.symbol.startsWith('MGC');
+    if (isMgcOnly) return isMgc;
+    if (isEquityOnly) return !isMgc;
+    return true;
+  });
+  return {
+    rows: [{
+      realized: inWin.reduce((t, r) => t + (r.pnl || 0), 0),
+      unknown: inWin.filter((r) => r.unknown).length,
+      unknown_worst: 0,
+      unknown_no_stop: 0,
+      unknown_price_estimated: 0,
+      unknown_ids: [],
+    }],
+  };
+};
+
+const savedMgcDll = process.env.DTC_DLL_LIMIT_MGC_USD;
+try {
+  process.env.DTC_DLL_LIMIT_USD = '1000';
+  process.env.DTC_DLL_LIMIT_MGC_USD = '1000';
+
+  // MGC -$860 does NOT block MNQ, MES, or MGC under $1,000 cap.
+  for (const rt of ['MNQ', 'MES', 'MGC']) {
+    const res = await evaluateDailyLossLimit('TEST', { now: rth, queryFn: scopedFakeQuery, root: rt });
+    assert.equal(res.blocked, false, `${rt} should be allowed after -$860 MGC loss: ${res.reason}`);
+  }
+
+  // MGC -$1,050 blocks MGC, leaves MNQ and MES unblocked.
+  scopedRows.push({ submitted: '2026-11-16 11:00:00', symbol: 'MGCG27.COMEX', pnl: -190, unknown: false });
+  const mgcBlocked = await evaluateDailyLossLimit('TEST', { now: rth, queryFn: scopedFakeQuery, root: 'MGC' });
+  assert.equal(mgcBlocked.blocked, true);
+  assert.ok(mgcBlocked.reason.startsWith('[MGC] '), `expected [MGC] prefix, got: ${mgcBlocked.reason}`);
+  for (const rt of ['MNQ', 'MES']) {
+    const eqOk = await evaluateDailyLossLimit('TEST', { now: rth, queryFn: scopedFakeQuery, root: rt });
+    assert.equal(eqOk.blocked, false, `${rt} must not be blocked by MGC loss: ${eqOk.reason}`);
+  }
+
+  // MNQ -$1,050 blocks MNQ and MES, leaves MGC unblocked (resetting MGC rows to 0).
+  scopedRows.length = 0;
+  scopedRows.push({ submitted: '2026-11-16 11:30:00', symbol: 'MNQH27.CME', pnl: -1050, unknown: false });
+  for (const rt of ['MNQ', 'MES']) {
+    const eqBlocked = await evaluateDailyLossLimit('TEST', { now: rth, queryFn: scopedFakeQuery, root: rt });
+    assert.equal(eqBlocked.blocked, true, `${rt} must be blocked after -$1,050 MNQ loss`);
+    assert.ok(eqBlocked.reason.startsWith('[EQUITY] '), `expected [EQUITY] prefix, got: ${eqBlocked.reason}`);
+  }
+  const mgcOk = await evaluateDailyLossLimit('TEST', { now: rth, queryFn: scopedFakeQuery, root: 'MGC' });
+  assert.equal(mgcOk.blocked, false, `MGC must not be blocked by MNQ loss: ${mgcOk.reason}`);
+
+  // DTC_DLL_LIMIT_MGC_USD fallback & fail-closed behavior & custom cap
+  scopedRows.length = 0;
+  scopedRows.push({ submitted: '2026-11-16 12:00:00', symbol: 'MGCG27.COMEX', pnl: -950, unknown: false });
+  scopedRows.push({ submitted: '2026-11-16 12:05:00', symbol: 'MNQH27.CME', pnl: -950, unknown: false });
+  delete process.env.DTC_DLL_LIMIT_MGC_USD;
+  assert.equal((await evaluateDailyLossLimit('TEST', { now: rth, queryFn: scopedFakeQuery, root: 'MGC' })).blocked, false, 'falls back to DTC_DLL_LIMIT_USD=1000 when MGC env unset');
+  for (const bad of ['0', '-50', 'abc']) {
+    process.env.DTC_DLL_LIMIT_MGC_USD = bad;
+    const fb = await evaluateDailyLossLimit('TEST', { now: rth, queryFn: scopedFakeQuery, root: 'MGC' });
+    assert.equal(fb.blocked, true, `invalid DTC_DLL_LIMIT_MGC_USD=${bad} must fail closed`);
+  }
+  process.env.DTC_DLL_LIMIT_MGC_USD = '900';
+  assert.equal((await evaluateDailyLossLimit('TEST', { now: rth, queryFn: scopedFakeQuery, root: 'MGC' })).blocked, true, '-$950 MGC loss blocks under MGC $900 cap');
+  assert.equal((await evaluateDailyLossLimit('TEST', { now: rth, queryFn: scopedFakeQuery, root: 'MNQ' })).blocked, false, '-$950 MNQ loss remains allowed under equity $1,000 cap');
+} finally {
+  if (savedMgcDll === undefined) delete process.env.DTC_DLL_LIMIT_MGC_USD;
+  else process.env.DTC_DLL_LIMIT_MGC_USD = savedMgcDll;
+}
 console.log('DLL session-window tests ok');

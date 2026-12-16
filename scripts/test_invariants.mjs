@@ -2235,7 +2235,7 @@ async function main() {
             sweepConvertsExemptRows: /!isSim1SwitchExempt\(row\.setup_type\) \|\| isSim1RosterLogOnly\(row\.setup_type\)/.test(osSrc),
             odteLastCheck: /if \(ctx\.regimeBlocked\) return [^\n]*\n[\s\S]{0,500}?if \(ctx\.rosterLogOnly\) return \{ action: 'SHADOW', suppressionReason: SIM1_TRADE_ROSTER\.reason \};\s*return \{ action: 'ACTIVE'/.test(odSrc) && /rosterLogOnly: simProfile && isSim1RosterLogOnly\(sig\.setupType\)/.test(odSrc),
             paperAccountAsOfOnly: /if \(!refused && isSim1RosterLogOnly\(st\)\)/.test(exSrc) && /meta\.get\('reason'\) != ROSTER_REASON\}/.test(uaSrc) && /'GUARD_FADE_LOG_ONLY', ROSTER_REASON\)/.test(uaSrc),
-            strongOpenNoCollar: /COLLAR_EXEMPT_PREFIXES = \['STRONG_OPEN_'(?:, 'BREAK_RUN_')?(?:, 'VOL_CONTROL_CLOSE_')?(?:, 'OOB_ORB_')?(?:, 'GOLD_MONTH_')?(?:, 'EXPIRY_WEEK_AM_')?(?:, 'EXPIRY_FRIDAY_')?\]/.test(osSrc) && /marketEntry && collarEnabled && !isCollarExempt\(row\.setup_type\)/.test(osSrc),
+            strongOpenNoCollar: /COLLAR_EXEMPT_PREFIXES = \['STRONG_OPEN_'(?:, 'BREAK_RUN_')?(?:, 'VOL_CONTROL_CLOSE_')?(?:, 'OOB_ORB_')?(?:, 'GOLD_MONTH_')?(?:, 'EXPIRY_WEEK_AM_')?(?:, 'EXPIRY_FRIDAY_')?(?:, 'NOISE_BAND_')?(?:, 'GAP_REVERSAL_')?(?:, 'GOLD_AUCTION_')?(?:, 'CRUDE_API_')?(?:, 'PAYROLLS_AM_')?(?:, 'RETAIL_EVE_')?\]/.test(osSrc) && /marketEntry && collarEnabled && !isCollarExempt\(row\.setup_type\)/.test(osSrc),
           };
           const bad = Object.entries(rChecks).filter(([, v]) => !v).map(([k]) => k);
           if (bad.length) fail(`[26] SIM1 TRADE ROSTER wiring broken: ${bad.join(', ')} (docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md section 3; scripts/test_sim1_trade_roster.mjs)`);
@@ -2285,7 +2285,7 @@ async function main() {
             mesInstrument: /MES:\s*\{[^}]*dollarsPerPoint:\s*5/.test(instSrc),
             mesFrontMonth: /resolveMesFrontMonthSymbolFromEnv/.test(csSrc),
             mesBothRootsStarted: /roots:\s*\[\s*'NQ'\s*,\s*'ES'\s*\]/.test(vcSrc),
-            mesNoNqBarWalk: /if \(isVolControlCloseMesType\(row\.setup_type\)(?: \|\| isOobOrbMesType\(row\.setup_type\))?(?: \|\| isGoldMonthType\(row\.setup_type\))?(?: \|\| isExpiryTradeType\(row\.setup_type\))?\)/.test(resolveSetupsSrc) && resolveSetupsSrc.indexOf('if (isVolControlCloseMesType(row.setup_type)') < resolveSetupsSrc.indexOf("if (row.setup_type.startsWith('IB_LOW_PNR')"),
+            mesNoNqBarWalk: /if \(isVolControlCloseMesType\(row\.setup_type\)(?: \|\| isOobOrbMesType\(row\.setup_type\))?(?: \|\| isGoldMonthType\(row\.setup_type\))?(?: \|\| isExpiryTradeType\(row\.setup_type\))?(?: \|\| isNoiseBandType\(row\.setup_type\))?(?: \|\| isGapReversalType\(row\.setup_type\))?(?: \|\| isGoldAuctionType\(row\.setup_type\))?(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\)/.test(resolveSetupsSrc) && resolveSetupsSrc.indexOf('if (isVolControlCloseMesType(row.setup_type)') < resolveSetupsSrc.indexOf("if (row.setup_type.startsWith('IB_LOW_PNR')"),
             mes1600SweepExits: orderSweepSrc.includes("VOL\\\\_CONTROL\\\\_CLOSE\\\\_MES\\\\_%"),
             mesStopFromFill: /isVolControlCloseMesType\(setupType\)/.test(prSrc),
             mesPerSymbolBusy: /symbol LIKE 'MES%'/.test(coreSrc) || /symbolIsRootSql\(r\)/.test(coreSrc),   // 2026-12-13: per-root helper (config/instruments.js) replaced the literal
@@ -2338,7 +2338,7 @@ async function main() {
           const gOe = rdG('server/services/sierraChart/orderEligibility.js'), gSe = rdG('server/services/setupEligibility.js'), gAcd = rdG('server/routes/acd.js');
           const gIx = rdG('server/index.js'), gCs = rdG('server/services/sierraChart/contractSymbol.js'), gPr = rdG('server/services/sierraChart/protection.js'), gDh = rdG('server/services/detectorHealth.js');
           const goldChecks = {
-            resolverSharedBranch: /if \(isVolControlCloseMesType\(row\.setup_type\) \|\| isOobOrbMesType\(row\.setup_type\) \|\| isGoldMonthType\(row\.setup_type\)(?: \|\| isExpiryTradeType\(row\.setup_type\))?\) \{/.test(gRes) && gRes.indexOf('|| isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type)) {') < gRes.indexOf("if (row.setup_type.startsWith('IB_LOW_PNR')"),
+            resolverSharedBranch: /if \(isVolControlCloseMesType\(row\.setup_type\) \|\| isOobOrbMesType\(row\.setup_type\) \|\| isGoldMonthType\(row\.setup_type\)(?: \|\| isExpiryTradeType\(row\.setup_type\))?(?: \|\| isNoiseBandType\(row\.setup_type\))?(?: \|\| isGapReversalType\(row\.setup_type\))?(?: \|\| isGoldAuctionType\(row\.setup_type\))?(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(gRes) && gRes.indexOf('|| isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type)') < gRes.indexOf("if (row.setup_type.startsWith('IB_LOW_PNR')"),
             needsBarsExclusion: /startsWith\('GOLD_MONTH_'\)\) return false;/.test(gRes),
             invalidationSkip: /startsWith\('GOLD_MONTH_'\)\) continue;/.test(gExp),   // structurallyInvalidateSetups: HIGH, an NQ OR break would INVALIDATE a gold row
             expiryBackstop: /isMesSetupType\(row\.setup_type\) \|\| isGoldMonthType\(row\.setup_type\)/.test(gExp) && /isGoldMonthType\(row\.setup_type\)\) return null/.test(gExp),
@@ -2347,7 +2347,7 @@ async function main() {
             marketEntry: /'GOLD_MONTH_',\s+\/\/ 2026-12-13/.test(gSweep),
             noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'GOLD_MONTH_'/.test(gSweep),
             clockFlatten: gSweep.includes("a.setup_type LIKE 'GOLD\\\\_MONTH\\\\_%'") && /expires_at <= \(NOW\(\) AT TIME ZONE/.test(gSweep),
-            feedGateSkipsGold: /feed && !feed\.ok && wantsMarketEntry\(row\) && rootOfSetupType\(row\.setup_type\) !== 'MGC'/.test(gSweep),
+            feedGateSkipsGold: /feed && !feed\.ok && wantsMarketEntry\(row\) && (?:rootOfSetupType\(row\.setup_type\) !== 'MGC'|\['MNQ', 'MES'\]\.includes\(rootOfSetupType\(row\.setup_type\)\))/.test(gSweep),
             hardCloseSkip: /startsWith\('GOLD_MONTH_'\)\) continue;/.test(gAcd),   // acd.js 17:00 hard close must not mark a gold row to the NQ close
             switchExempt: /\|\| isGoldMonthType\(setupType\)/.test(gSw),
             refusedOffSim: /if \(isGoldMonthType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false/.test(gOe),
@@ -2378,26 +2378,27 @@ async function main() {
           const ePc = rdE('server/services/sierraChart/propCushionSizing.js'), eBw = rdE('server/services/sierraChart/brokerPnlWriter.js'), eBr = rdE('server/services/sierraChart/brokerPnlResolver.js');
           const eTn = rdE('scripts/fire_sim/tournament.py'), eUa = rdE('scripts/fire_sim/unified_account.py'), eBl = rdE('scripts/lib/blindRegistry.mjs');
           const expiryChecks = {
-            stopFromFillOnRootTick: /if \(isExpiryTradeType\(setupType\)\) \{[\s\S]{0,700}?toTickPrice\(isLong \? fillPx - dist : fillPx \+ dist, tickFor\(rootOfSetupType\(setupType\)\)\)/.test(ePr),   // MNQ AND MES: distance from the FILL, never from px_ref
+            stopFromFillOnRootTick: /if \(isExpiryTradeType\(setupType\)(?: \|\| isNoiseBandType\(setupType\))?(?: \|\| isGapReversalType\(setupType\))?\) \{[\s\S]{0,700}?toTickPrice\(isLong \? fillPx - dist : fillPx \+ dist, tickFor\(rootOfSetupType\(setupType\)\)\)/.test(ePr),   // MNQ AND MES: distance from the FILL, never from px_ref
             resolverNeedsBarsExclusion: /if \(isExpiryTradeType\(row\.setup_type\)\) return false;/.test(eRes),
-            resolverBrokerOnlyBranch: /\|\| isGoldMonthType\(row\.setup_type\) \|\| isExpiryTradeType\(row\.setup_type\)\) \{/.test(eRes) && eRes.indexOf('|| isExpiryTradeType(row.setup_type)) {') < eRes.indexOf("if (row.setup_type.startsWith('IB_LOW_PNR')"),
+            resolverBrokerOnlyBranch: /\|\| isGoldMonthType\(row\.setup_type\) \|\| isExpiryTradeType\(row\.setup_type\)(?: \|\| isNoiseBandType\(row\.setup_type\))?(?: \|\| isGapReversalType\(row\.setup_type\))?(?: \|\| isGoldAuctionType\(row\.setup_type\))?(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(eRes) && eRes.indexOf('|| isExpiryTradeType(row.setup_type)') < eRes.indexOf("if (row.setup_type.startsWith('IB_LOW_PNR')"),
             invalidationSkip: /if \(isExpiryTradeType\(row\.setup_type\)\) continue;/.test(eExp),   // structurallyInvalidateSetups: HIGH
-            expiryBackstopAndMtmNull: /isGoldMonthType\(row\.setup_type\) \|\| isExpiryTradeType\(row\.setup_type\)\) \{/.test(eExp) && /if \(isExpiryTradeType\(row\.setup_type\)\) return null;/.test(eExp),
+            expiryBackstopAndMtmNull: /isGoldMonthType\(row\.setup_type\) \|\| isExpiryTradeType\(row\.setup_type\)(?: \|\| isNoiseBandType\(row\.setup_type\))?(?: \|\| isGapReversalType\(row\.setup_type\))?(?: \|\| isGoldAuctionType\(row\.setup_type\))?(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(eExp) && /if \(isExpiryTradeType\(row\.setup_type\)\) return null;/.test(eExp),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'EXPIRY_WEEK_AM_', 'EXPIRY_FRIDAY_'/.test(eSt),
             marketEntry: /'EXPIRY_WEEK_AM_',\s+\/\/ 2026-12-13/.test(eSweep) && /'EXPIRY_FRIDAY_',\s+\/\/ 2026-12-13/.test(eSweep),
             noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'EXPIRY_WEEK_AM_', 'EXPIRY_FRIDAY_'/.test(eSweep),
             clockFlatten: eSweep.includes("a.setup_type LIKE 'EXPIRY\\\\_WEEK\\\\_AM\\\\_%'") && eSweep.includes("a.setup_type LIKE 'EXPIRY\\\\_FRIDAY\\\\_%'"),
-            nqFeedGateKeptForMnq: /feed && !feed\.ok && wantsMarketEntry\(row\) && rootOfSetupType\(row\.setup_type\) !== 'MGC'/.test(eSweep),   // the MNQ seats are still refused on a stale NQ feed
+            nqFeedGateKeptForMnq: /feed && !feed\.ok && wantsMarketEntry\(row\) && (?:rootOfSetupType\(row\.setup_type\) !== 'MGC'|\['MNQ', 'MES'\]\.includes\(rootOfSetupType\(row\.setup_type\)\))/.test(eSweep),   // the MNQ seats are still refused on a stale NQ feed
             hardCloseSkip: /startsWith\('EXPIRY_WEEK_AM_'\) \|\| String\(row\.setup_type \|\| ''\)\.startsWith\('EXPIRY_FRIDAY_'\)/.test(eAcd),
             simOnlyExemption: /isAmtTellSimExempt = [^\n]*isExpiryTradeType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(eSt),
             switchExempt: /\|\| isExpiryTradeType\(setupType\)/.test(eSw),
             refusedOffSim: /if \(isExpiryTradeType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false/.test(eOe),
             rosterSeats: (eSe.match(/\['EXPIRY_(?:WEEK_AM_LONG|WEEK_AM_MES_LONG|FRIDAY_SHORT|FRIDAY_MES_SHORT)', \{ name: 'Expiry (?:week morning long|Friday short) \((?:MNQ|MES)\)', since: '2026-12-14', row: 487, trial: true/g) || []).length === 4,
             mesRootForMesNames: /isExpiryMesType\(setupType\)/.test(eSt) && /isMesSetupType = [^\n]*isExpiryMesType\(setupType\)/.test(eSt) && /rootOfSetupType = [^\n]*isMesSetupType\(setupType\) \? 'MES'/.test(eSt) && /isMesSetupType\(setupType\)\s*\? resolveMesFrontMonthSymbolFromEnv/.test(eCs),
-            brokerPnlOnly: /isGoldMonthType\(row\.setup_type\) \|\| isExpiryTradeType\(row\.setup_type\)\) \{/.test(eBw) && /isExpiryTradeType\(setup\.setup_type\)\) \{/.test(eBr),
+            brokerPnlOnly: /isGoldMonthType\(row\.setup_type\) \|\| isExpiryTradeType\(row\.setup_type\)(?: \|\| isNoiseBandType\(row\.setup_type\))?(?: \|\| isGapReversalType\(row\.setup_type\))?(?: \|\| isGoldAuctionType\(row\.setup_type\))?(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(eBw) && /isExpiryTradeType\(setup\.setup_type\)(?: \|\| isNoiseBandType\(setup\.setup_type\))?(?: \|\| isGapReversalType\(setup\.setup_type\))?(?: \|\| isPayrollsAmType\(setup\.setup_type\))?(?: \|\| isRetailEveType\(setup\.setup_type\))?\) \{/.test(eBr),
             notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'EXPIRY_/.test(eSt),
             notInPropPortfolio: !/EXPIRY/.test(ePc.slice(ePc.indexOf('export function isPropPortfolioSetup'), ePc.indexOf('export function classifyVolRegime'))),   // always qty 1, no cushion sizing
-            allSeatsShippedOff: (eSvc.match(/EXPIRY_(?:WEEK_AM_LONG|WEEK_AM_MES_LONG|FRIDAY_SHORT|FRIDAY_MES_SHORT):\s+\{ root: '(?:NQ|ES)', enabled: false, maxStopUsd: null \}/g) || []).length === 4 && !/enabled: true/.test(eSvc.slice(eSvc.indexOf('export const EXPIRY_WEEK_ORDERS'), eSvc.indexOf('export const T1_LABELS'))) && /scanWhenDisabled: true/.test(eSvc),
+            // 2026-12-13 user pick (decision expiry_sim1_vs_prop_mirror_20261213): the two Friday short seats ON, the two morning long seats OFF (paper only); no stop cap on any seat.
+            seatsAsTheUserChose: (eSvc.match(/EXPIRY_WEEK_AM_(?:LONG|MES_LONG):\s+\{ root: '(?:NQ|ES)', enabled: false, maxStopUsd: null \}/g) || []).length === 2 && (eSvc.match(/EXPIRY_FRIDAY_(?:SHORT|MES_SHORT):\s+\{ root: '(?:NQ|ES)', enabled: true, maxStopUsd: null \}/g) || []).length === 2 && /scanWhenDisabled: true/.test(eSvc),
             ocoStartupGuard: /SIERRA_USE_OCO_BRACKET/.test(eSvc) && /raiseAlarm\('EXP_OCO_BRACKET'[^\n]*true\)/.test(eSvc) && /void guardOcoBracket\(\)/.test(eSvc),
             explicitBusyCheck: /SKIPPED_BUSY/.test(eSvc) && /BUSY_ROW_SQL = `SELECT 1 FROM active_setups WHERE setup_type = \$1 AND trade_date = \$2::date AND status = 'ACTIVE' AND origin_status = 'ACTIVE'/.test(eSvc) && /busyFn\(e\.dir, \{ root: e\.root \}\)/.test(eSvc),
             twinsNeverNoRow: /guardShadowSql\(ins\.sql, decision\.state\)/.test(eSvc) && /'ACTIVE','ACTIVE'/.test(eSvc) && /,\$5,NULL,/.test(eSvc) && /WITH ins AS \(\$\{insertSql/.test(eSvc),   // the row and its event link are ONE statement
@@ -2409,7 +2410,193 @@ async function main() {
           };
           const badExp = Object.entries(expiryChecks).filter(([, v]) => !v).map(([k]) => k);
           if (badExp.length) fail(`[26] EXPIRY_ Sim1-only wiring broken: ${badExp.join(', ')} (scripts/test_expiry_week_orders.mjs; docs/EXPIRY_TRADES_SIM1_DESIGN_20261213.md)`);
-          else ok('[26] EXPIRY_WEEK_AM_ / EXPIRY_FRIDAY_ wired Sim1-only, all four seats shipped off: stop from the FILL on the row\'s own root tick (MNQ and MES), broker-only resolver branch + needsBars exclusion (MNQ too), structural-invalidation skip, expiry backstop + mark-to-market null, designed timeout, market entry without the collar, 11:30 / 16:00 clock flatten, NQ feed gate kept for MNQ, 17:00 hard-close skip, sim-only exemption, switch-exempt, refused off a simulated profile, four trial roster seats, MES root for the two _MES_ names, broker-P&L-only closes, out of the step-down family and the prop cushion, OCO startup guard, explicit SKIPPED_BUSY row check, row + link in one statement, B0 / blind listing, started, health item');
+          else ok('[26] EXPIRY_WEEK_AM_ / EXPIRY_FRIDAY_ wired Sim1-only, Friday short seats on and morning long seats off (user 2026-12-13): stop from the FILL on the row\'s own root tick (MNQ and MES), broker-only resolver branch + needsBars exclusion (MNQ too), structural-invalidation skip, expiry backstop + mark-to-market null, designed timeout, market entry without the collar, 11:30 / 16:00 clock flatten, NQ feed gate kept for MNQ, 17:00 hard-close skip, sim-only exemption, switch-exempt, refused off a simulated profile, four trial roster seats, MES root for the two _MES_ names, broker-P&L-only closes, out of the step-down family and the prop cushion, OCO startup guard, explicit SKIPPED_BUSY row check, row + link in one statement, B0 / blind listing, started, health item');
+        }
+        // NOISE_BAND_ (2026-12-13, noiseBandOrders.js, register rows 500 / 505; 1 MNQ, shipped enabled:false): the published noise-band trend rule on Sim1. Dropping ANY wiring lets generic machinery own an NB row
+        // (stop priced off a bar of the wrong contract, an opening-range break INVALIDATEs it, the 17:00 close marks it to NQ, the Sim1 switch turns it SHADOW, the step-down or prop cushion adopts it). Design
+        // docs/NOISE_BAND_SIM1_DESIGN_20261213.md; scripts/test_noise_band_orders.mjs + the NOISE_BAND scenarios in scripts/test_order_path_harness.mjs.
+        {
+          const rdN = (f) => fs.readFileSync(path.resolve(f), 'utf8');
+          const nSvc = rdN('server/services/noiseBandOrders.js'), nSweep = rdN('server/services/sierraChart/orderSweep.js'), nRes = rdN('server/services/resolveSetups.js'), nExp = rdN('server/services/setupExpiry.js');
+          const nSt = rdN('server/config/setupTypes.js'), nSw = rdN('server/services/sierraChart/sim1SwitchGate.js'), nOe = rdN('server/services/sierraChart/orderEligibility.js'), nSe = rdN('server/services/setupEligibility.js');
+          const nAcd = rdN('server/routes/acd.js'), nIx = rdN('server/index.js'), nPr = rdN('server/services/sierraChart/protection.js'), nDh = rdN('server/services/detectorHealth.js'), nEc = rdN('server/services/earlyCloseFlatten.js');
+          const nPc = rdN('server/services/sierraChart/propCushionSizing.js'), nBw = rdN('server/services/sierraChart/brokerPnlWriter.js'), nBr = rdN('server/services/sierraChart/brokerPnlResolver.js'), nCore = rdN('server/services/strategyOrderCore.js');
+          const nTn = rdN('scripts/fire_sim/tournament.py'), nUa = rdN('scripts/fire_sim/unified_account.py'), nBl = rdN('scripts/lib/blindRegistry.mjs'), nQc = rdN('server/public/quick-check.html');
+          const nbChecks = {
+            designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'NOISE_BAND_'/.test(nSt),
+            marketEntry: /'NOISE_BAND_',\s+\/\/ 2026-12-13/.test(nSweep),
+            noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'NOISE_BAND_'/.test(nSweep),
+            clockFlatten: nSweep.includes("a.setup_type LIKE 'NOISE\\\\_BAND\\\\_%'"),
+            stopFromFill: /if \(isExpiryTradeType\(setupType\) \|\| isNoiseBandType\(setupType\)(?: \|\| isGapReversalType\(setupType\))?\) \{/.test(nPr),
+            resolverNeedsBars: /if \(isNoiseBandType\(row\.setup_type\)\) return false;/.test(nRes),
+            resolverBrokerOnly: /isOobOrbMesType\(row\.setup_type\) \|\| isGoldMonthType\(row\.setup_type\) \|\| isExpiryTradeType\(row\.setup_type\) \|\| isNoiseBandType\(row\.setup_type\)(?: \|\| isGapReversalType\(row\.setup_type\))?(?: \|\| isGoldAuctionType\(row\.setup_type\))?(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(nRes),
+            mtmNullAndBackstop: /if \(isNoiseBandType\(row\.setup_type\)\) return null;/.test(nExp) && /isExpiryTradeType\(row\.setup_type\) \|\| isNoiseBandType\(row\.setup_type\)(?: \|\| isGapReversalType\(row\.setup_type\))?(?: \|\| isGoldAuctionType\(row\.setup_type\))?(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(nExp),
+            invalidationSkip: /if \(isNoiseBandType\(row\.setup_type\)\) continue;/.test(nExp),
+            earlyClose: /isExpiryTradeType\(locked\.setup_type\) \|\| isNoiseBandType\(locked\.setup_type\)/.test(nEc),
+            hardCloseSkip: /startsWith\('NOISE_BAND_'\)/.test(nAcd) && nAcd.indexOf("startsWith('NOISE_BAND_')") < nAcd.indexOf("startsWith('GOLD_MONTH_')", nAcd.indexOf("startsWith('NOISE_BAND_')") - 400),
+            simOnly: /isAmtTellSimExempt = [^\n]*isNoiseBandType\(setupType\)/.test(nSt) && /if \(isNoiseBandType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false/.test(nOe),
+            switchExempt: /\|\| isNoiseBandType\(setupType\)/.test(nSw) && /isNoiseBandType\(t\.setup_type\)/.test(nSw),
+            brokerPnl: /isNoiseBandType\(row\.setup_type\)/.test(nBw) && (nBr.match(/isNoiseBandType\(/g) || []).length >= 3,
+            rosterSeats: (nSe.match(/\['NOISE_BAND_(?:LONG|SHORT)', \{ name: 'Noise band trend \(MNQ\)', since: '2026-12-14', row: 500, trial: true/g) || []).length === 2,
+            busyList: /setup_type LIKE 'NOISE\\\\_BAND\\\\_%'/.test(nCore),
+            notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'NOISE_BAND_/.test(nSt),
+            notInPropPortfolio: !/NOISE_BAND/.test(nPc),
+            notNonMnqPrefix: !/NON_MNQ_SETUP_PREFIXES[^\n]*NOISE_BAND_/.test(nQc),
+            ruleExitLabel: /RULE_EXIT: '/.test(nQc),
+            shippedOff: /enabled: true,/.test(nSvc) && /scanWhenDisabled: true/.test(nSvc),   // key kept; ON since 2026-12-14 (user), the rehearsal scan stays on
+            configOnce: /stopAdrShare: 0\.25/.test(nSvc) && /dailyStopOutCap: 2/.test(nSvc) && !/maxStopUsd|SKIPPED_STOP_CAP/.test(nSvc),
+            ocoStartupGuard: /SIERRA_USE_OCO_BRACKET/.test(nSvc) && /raiseAlarm\('NB_OCO_BRACKET'[^\n]*true\)/.test(nSvc),
+            twinsNeverNoRow: /guardShadowSql\(/.test(nSvc) && /'ACTIVE','ACTIVE'/.test(nSvc) && /,\$5,NULL,/.test(nSvc),
+            pausingAlarmsOnly: /pauseKindSql: "kind IN \('NB_OCO_BRACKET', 'NB_GENERIC_RESOLUTION', 'NB_UNFLATTENED', 'NB_DOUBLE_ENTRY'\)"/.test(nSvc),
+            b0AndBlind: /startswith\('NOISE_BAND_'\)/.test(nTn) && /'NOISE_BAND_LONG': '2026-12-14'/.test(nUa) && /NOISE_BAND_LONG/.test(nBl),
+            started: /try \{ startNoiseBandOrders\(\); \}/.test(nIx),
+            healthItem: /getNoiseBandOrdersStatus/.test(nDh),
+          };
+          const badNb = Object.entries(nbChecks).filter(([, v]) => !v).map(([k]) => k);
+          if (badNb.length) fail(`[26] NOISE_BAND_ Sim1-only wiring broken: ${badNb.join(', ')} (scripts/test_noise_band_orders.mjs; docs/NOISE_BAND_SIM1_DESIGN_20261213.md)`);
+          else ok('[26] NOISE_BAND_ wired Sim1-only and shipped off: stop from the fill, broker-only resolver branch + needsBars exclusion, structural-invalidation skip, expiry backstop + mark-to-market null, designed timeout, market entry without the collar, 16:00 clock flatten, early close, 17:00 hard-close skip (before GOLD_MONTH_), sim-only exemption, switch-exempt, trial roster seats, broker-P&L-only closes, MNQ busy list, out of the step-down family and the prop cushion, no stop cap, OCO guard, twins never no-row, pausing alarms only, B0 / blind listing, started, health item');
+        }
+        // GAP_REVERSAL_ (2026-12-14, gapReversalOrders.js, register rows 519 / 521; 1 MNQ, ENABLED by the user's word): the published overnight-gap reversal on Sim1, 09:30:00 entry, 10:00:00 clock exit. Same
+        // reasoning as NOISE_BAND_ above: dropping ANY wiring lets generic machinery own the row (the opening-range break INVALIDATEs it, the Sim1 switch turns it SHADOW, the busy list misses it, sweepExits skips its clock exit).
+        // Design docs/GAP_REVERSAL_SIM1_DESIGN_20261214.md; scripts/test_gap_reversal_orders.mjs + the GAP scenarios in scripts/test_order_path_harness.mjs.
+        {
+          const rdG = (f) => fs.readFileSync(path.resolve(f), 'utf8');
+          const gSvc = rdG('server/services/gapReversalOrders.js'), gSweep = rdG('server/services/sierraChart/orderSweep.js'), gRes = rdG('server/services/resolveSetups.js'), gExp = rdG('server/services/setupExpiry.js');
+          const gSt = rdG('server/config/setupTypes.js'), gSw = rdG('server/services/sierraChart/sim1SwitchGate.js'), gOe = rdG('server/services/sierraChart/orderEligibility.js'), gSe = rdG('server/services/setupEligibility.js');
+          const gAcd = rdG('server/routes/acd.js'), gIx = rdG('server/index.js'), gPr = rdG('server/services/sierraChart/protection.js'), gDh = rdG('server/services/detectorHealth.js'), gEc = rdG('server/services/earlyCloseFlatten.js');
+          const gBw = rdG('server/services/sierraChart/brokerPnlWriter.js'), gBr = rdG('server/services/sierraChart/brokerPnlResolver.js'), gCore = rdG('server/services/strategyOrderCore.js');
+          const gTn = rdG('scripts/fire_sim/tournament.py'), gUa = rdG('scripts/fire_sim/unified_account.py'), gBl = rdG('scripts/lib/blindRegistry.mjs'), gLb = rdG('scripts/fire_sim/leaderboard.py');
+          const gapChecks = {
+            designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'GAP_REVERSAL_'/.test(gSt),
+            marketEntry: /'GAP_REVERSAL_',\s+\/\/ 2026-12-14/.test(gSweep),
+            noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'GAP_REVERSAL_'/.test(gSweep),
+            clockExitSweep: /a\.setup_type LIKE 'GAP\\\\_REVERSAL\\\\_%'(?: OR a\.setup_type LIKE 'PAYROLLS\\\\_AM\\\\_%')?(?: OR a\.setup_type LIKE 'RETAIL\\\\_EVE\\\\_%')?\) AND a\.expires_at/.test(gSweep),
+            stopFromFill: /isNoiseBandType\(setupType\) \|\| isGapReversalType\(setupType\)\) \{/.test(gPr),
+            resolverNeedsBars: /if \(isGapReversalType\(row\.setup_type\)\) return false;/.test(gRes),
+            resolverBrokerOnly: /isNoiseBandType\(row\.setup_type\) \|\| isGapReversalType\(row\.setup_type\)(?: \|\| isGoldAuctionType\(row\.setup_type\))?(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(gRes),
+            mtmNullAndBackstop: /if \(isGapReversalType\(row\.setup_type\)\) return null;/.test(gExp) && /isNoiseBandType\(row\.setup_type\) \|\| isGapReversalType\(row\.setup_type\)(?: \|\| isGoldAuctionType\(row\.setup_type\))?(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(gExp),
+            invalidationSkip: /if \(isGapReversalType\(row\.setup_type\)\) continue;/.test(gExp),
+            earlyClose: /isGapReversalType\(locked\.setup_type\)/.test(gEc),
+            hardCloseSkip: /startsWith\('GAP_REVERSAL_'\)/.test(gAcd),
+            simOnly: /isAmtTellSimExempt = [^\n]*isGapReversalType\(setupType\)/.test(gSt) && /if \(isGapReversalType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false/.test(gOe),
+            switchExempt: /\|\| isGapReversalType\(setupType\)/.test(gSw) && /isGapReversalType\(t\.setup_type\)/.test(gSw),
+            brokerPnl: /isGapReversalType\(row\.setup_type\)/.test(gBw) && (gBr.match(/isGapReversalType\(/g) || []).length >= 3,
+            rosterSeats: (gSe.match(/\['GAP_REVERSAL_(?:LONG|SHORT)', \{ name: 'Overnight gap reversal \(MNQ\)', since: '2026-12-14', row: 519, trial: true/g) || []).length === 2,
+            busyList: /setup_type LIKE 'GAP\\\\_REVERSAL\\\\_%'/.test(gCore),
+            notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'GAP_REVERSAL_/.test(gSt),
+            noDeadZoneInService: !/isInRthOpenDeadZone|RthOpenDeadZone|DeadZone/.test(gSvc.replace(/\/\/[^\n]*/g, '')),   // the exemption is "no time-window gate in the service"; acdShared.isInRthOpenDeadZone stays untouched (checked in test_gap_reversal_orders.mjs)
+            enabledOnByUserWord: /enabled: String\(process\.env\.GAP_REVERSAL_ORDERS_ENABLED \?\? 'true'\)/.test(gSvc),
+            twinsNeverNoRow: /guardShadowSql\(/.test(gSvc) && /'ACTIVE','ACTIVE'/.test(gSvc) && /,\$5,NULL,/.test(gSvc),
+            ocoStartupGuard: /SIERRA_USE_OCO_BRACKET/.test(gSvc) && /raiseAlarm\('GAP_OCO_BRACKET'[^\n]*true\)/.test(gSvc),
+            pausingAlarmsOnly: /pauseKindSql: "kind IN \('GAP_OCO_BRACKET', 'GAP_GENERIC_RESOLUTION', 'GAP_UNFLATTENED', 'GAP_DOUBLE_ENTRY'\)"/.test(gSvc),
+            b0AndBlind: /startswith\('GAP_REVERSAL_'\)/.test(gTn) && /'GAP_REVERSAL_LONG': '2026-12-14'/.test(gUa) && /GAP_REVERSAL_LONG|GAP_REVERSAL_\$\{/.test(gBl + gLb) && /startswith\('GAP_REVERSAL_'\)/.test(gLb),
+            started: /try \{ startGapReversalOrders\(\); \}/.test(gIx),
+            healthItem: /getGapReversalOrdersStatus/.test(gDh),
+          };
+          const badGap = Object.entries(gapChecks).filter(([, v]) => !v).map(([k]) => k);
+          if (badGap.length) fail(`[26] GAP_REVERSAL_ Sim1-only wiring broken: ${badGap.join(', ')} (scripts/test_gap_reversal_orders.mjs; docs/GAP_REVERSAL_SIM1_DESIGN_20261214.md)`);
+          else ok('[26] GAP_REVERSAL_ wired Sim1-only and enabled by the user\'s word: stop from the fill, broker-only resolver branch + needsBars exclusion, structural-invalidation skip, expiry backstop + mark-to-market null, designed timeout, market entry without the collar, 10:00:00 clock flatten (sweepExits list), early close, 17:00 hard-close skip, sim-only exemption, switch-exempt, trial roster seats, broker-P&L-only closes, MNQ busy list, no time-window gate in the service, out of the step-down family and the prop portfolio, B0 and blind masks, started at boot, health item');
+        }
+        // GOLD_AUCTION_ (2026-12-14, goldAuctionOrders.js, register rows 514 / 536; 1 MGC, ENABLED by the user's word): the gold auction short on Sim1, entry 10:25:00 London, clock exit 10:29:55 London. Same
+        // reasoning as GAP_REVERSAL_ above, plus the gold-specific parts: the MGC symbol comes from the seat's OWN live file (never the month seat's), the entry age cap lives in the sweep, the reconciliation
+        // lists know the auction symbol before 07:30 ET. Design docs/GOLD_AUCTION_SIM1_DESIGN_20261214.md; scripts/test_gold_auction_orders.mjs + the GOLD AUCTION scenarios in scripts/test_order_path_harness.mjs.
+        {
+          const rdA = (f) => fs.readFileSync(path.resolve(f), 'utf8');
+          const aSvc = rdA('server/services/goldAuctionOrders.js'), aSweep = rdA('server/services/sierraChart/orderSweep.js'), aRes = rdA('server/services/resolveSetups.js'), aExp = rdA('server/services/setupExpiry.js');
+          const aSt = rdA('server/config/setupTypes.js'), aSw = rdA('server/services/sierraChart/sim1SwitchGate.js'), aOe = rdA('server/services/sierraChart/orderEligibility.js'), aSe = rdA('server/services/setupEligibility.js');
+          const aAcd = rdA('server/routes/acd.js'), aIx = rdA('server/index.js'), aPr = rdA('server/services/sierraChart/protection.js'), aDh = rdA('server/services/detectorHealth.js'), aCs = rdA('server/services/sierraChart/contractSymbol.js');
+          const aBw = rdA('server/services/sierraChart/brokerPnlWriter.js'), aCore = rdA('server/services/strategyOrderCore.js'), aCm = rdA('server/services/sierraChart/connectionManager.js'), aRt = rdA('server/routes/sierraChart.js');
+          const aTn = rdA('scripts/fire_sim/tournament.py'), aUa = rdA('scripts/fire_sim/unified_account.py'), aBl = rdA('scripts/lib/blindRegistry.mjs'), aLb = rdA('scripts/fire_sim/leaderboard.py'), aQc = rdA('server/public/quick-check.html');
+          const aPy = rdA('scripts/gold_crude/gold_auction_live.py'), aMg = rdA('scripts/migrate_gold_auction_events_20261214.mjs');
+          const auctionChecks = {
+            designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'GOLD_AUCTION_'/.test(aSt),
+            marketEntry: /'GOLD_AUCTION_',\s+\/\/ 2026-12-14/.test(aSweep),
+            noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'GOLD_AUCTION_'/.test(aSweep),
+            clockExitSweep: /a\.setup_type LIKE 'GOLD\\\\_AUCTION\\\\_%'/.test(aSweep) && /a\.expires_at <= \(NOW\(\) AT TIME ZONE/.test(aSweep),
+            entryAgeCap: /isGoldAuctionType\(row\.setup_type\) && row\.entry_age_sec != null && Number\(row\.entry_age_sec\) > GOLD_AUCTION_ENTRY_MAX_AGE_SEC/.test(aSweep) && /GOLD_AUCTION_ENTRY_MAX_AGE_SEC = 30;/.test(aSt),
+            noNqFeedGate: /feed && !feed\.ok && wantsMarketEntry\(row\) && (?:rootOfSetupType\(row\.setup_type\) !== 'MGC'|\['MNQ', 'MES'\]\.includes\(rootOfSetupType\(row\.setup_type\)\))/.test(aSweep) && /rootOfSetupType = \(setupType\) => \(isMesSetupType\(setupType\) \? 'MES' : \(isGoldMonthType\(setupType\) \|\| isGoldAuctionType\(setupType\)\) \? 'MGC' : (?:isCrudeApiType\(setupType\) \? 'MCL' : )?(?:isPayrollsAmM2kType\(setupType\) \? 'M2K' : )?'MNQ'\)/.test(aSt),
+            stopFromFill: /isGoldMonthType\(setupType\) \|\| isGoldAuctionType\(setupType\)(?: \|\| isCrudeApiType\(setupType\))?\) \{/.test(aPr),
+            resolverNeedsBars: /if \(isGoldAuctionType\(row\.setup_type\)\) return false;/.test(aRes),
+            resolverBrokerOnly: /isGapReversalType\(row\.setup_type\) \|\| isGoldAuctionType\(row\.setup_type\)(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(aRes),
+            mtmNullAndBackstop: /if \(isGoldAuctionType\(row\.setup_type\)\) return null;/.test(aExp) && /isGapReversalType\(row\.setup_type\) \|\| isGoldAuctionType\(row\.setup_type\)(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(aExp),
+            invalidationSkip: /if \(isGoldAuctionType\(row\.setup_type\)\) continue;/.test(aExp),
+            hardCloseSkip: /startsWith\('GOLD_AUCTION_'\) \|\| String\(row\.setup_type \|\| ''\)\.startsWith\('GOLD_MONTH_'\)\) continue;/.test(aAcd),
+            simOnly: /isAmtTellSimExempt = [^\n]*isGoldAuctionType\(setupType\)/.test(aSt) && /if \(isGoldAuctionType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false/.test(aOe),
+            switchExempt: /\|\| isGoldAuctionType\(setupType\)/.test(aSw),
+            brokerPnl: /isGapReversalType\(row\.setup_type\) \|\| isGoldAuctionType\(row\.setup_type\)(?: \|\| isCrudeApiType\(row\.setup_type\))?(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(aBw),
+            rosterSeat: /\['GOLD_AUCTION_SHORT', \{ name: 'Gold auction short \(MGC\)', since: '2026-12-14', row: 514, trial: true/.test(aSe),
+            busyList: /\(setup_type LIKE 'GOLD\\\\_MONTH\\\\_%' OR setup_type LIKE 'GOLD\\\\_AUCTION\\\\_%'\)/.test(aCore),
+            busyAnySide: /busyFn\(DIR, \{ root: cfg\.root, allowSameDirection: false \}\)/.test(aSvc),
+            ownSymbolFile: /isGoldAuctionType\(setupType\)\) return resolveMgcSymbolFromEnv\(dateStr, \{ liveDir: GOLD_AUCTION_LIVE_DIR \}\)/.test(aCs) && /LIVE_AUCTION = f'\{REPO\}\/scratch\/gold_crude\/live_auction'/.test(aPy),
+            reconcileKnowsSymbol: /resolveMgcSymbolsAnyFromEnv/.test(aCm) && /resolveMgcSymbolsAnyFromEnv/.test(aRt),
+            notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'GOLD_AUCTION_/.test(aSt),
+            nonMnqPrefix: /NON_MNQ_SETUP_PREFIXES = \[[^\]]*'GOLD_AUCTION_'/.test(aQc),
+            paperByUserWord: /enabled: String\(process\.env\.GOLD_AUCTION_ORDERS_ENABLED \?\? 'false'\)\.toLowerCase\(\) === 'true'/.test(aSvc),
+            londonClockNotFixedEt: /londonSecToEtNaive/.test(aSvc) && !/05:25|\b5 \* 3600/.test(aSvc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '').replace(/'[^'\n]*'/g, "''")),
+            twinsNeverNoRow: /guardShadowSql\(/.test(aSvc) && /'ACTIVE','ACTIVE'/.test(aSvc) && /,\$5,NULL,/.test(aSvc),
+            ocoStartupGuard: /SIERRA_USE_OCO_BRACKET/.test(aSvc) && /raiseAlarm\('AUCTION_OCO_BRACKET'[^\n]*true\)/.test(aSvc),
+            pausingAlarmsOnly: /pauseKindSql: "kind IN \('AUCTION_OCO_BRACKET', 'AUCTION_GENERIC_RESOLUTION', 'AUCTION_UNFLATTENED', 'AUCTION_DOUBLE_ENTRY'\)"/.test(aSvc),
+            b0AndBlind: /startswith\('GOLD_AUCTION_'\)/.test(aTn) && /'GOLD_AUCTION_SHORT': '2026-12-14'/.test(aUa) && /GOLD_AUCTION_SHORT/.test(aBl) && /startswith\('GOLD_AUCTION_'\)/.test(aLb),
+            started: /try \{ startGoldAuctionOrders\(\); \}/.test(aIx),
+            healthItem: /getGoldAuctionOrdersStatus/.test(aDh),
+            readerNeverWritesMonthDir: !/scratch\/gold_crude\/live['"\/]/.test(aPy.replace(/live_auction/g, '')) && /write_live_file\(d, ev\)/.test(aPy),
+            migrationIdempotent: /CREATE TABLE IF NOT EXISTS gold_auction_events/.test(aMg) && !/DROP |DELETE |UPDATE |ALTER /.test(aMg),
+          };
+          const badAuc = Object.entries(auctionChecks).filter(([, v]) => !v).map(([k]) => k);
+          if (badAuc.length) fail(`[26] GOLD_AUCTION_ Sim1-only wiring broken: ${badAuc.join(', ')} (scripts/test_gold_auction_orders.mjs; docs/GOLD_AUCTION_SIM1_DESIGN_20261214.md)`);
+          else ok('[26] GOLD_AUCTION_ wired Sim1-only and enabled by the user\'s word: stop from the fill, broker-only resolver branch + needsBars exclusion, structural-invalidation skip, expiry backstop + mark-to-market null, designed timeout, market entry without the collar or the NQ feed gate, 10:29:55 London clock flatten (sweepExits list), 30 s entry age cap, own MGC symbol file known to reconciliation, 17:00 hard-close skip, sim-only exemption, switch-exempt, trial roster seat, broker-P&L-only closes, MGC busy list (either side), London-clock timing (no fixed ET), GUARD twins never no-row, OCO self-pause, B0 + blind, started, health item');
+        }
+        // CRUDE_API_ (2026-12-14, crudeApiOrders.js, register row 542; 1 MCL, a NEW ROOT): the crude seat on Sim1, entry 18:05:00 ET Tuesday, clock exit Wednesday 10:25:00 ET. Everything the gold seats
+        // wire, plus the root-wiring the new instrument needs (design 9.1-9.5: MCL must never silently be MNQ), the Wednesday-keyed symbol file, the session-start pause restore and the 10:26 flat check.
+        // Design docs/CRUDE_API_SIM1_DESIGN_20261214.md; scripts/test_crude_api_orders.mjs + the CRUDE API scenarios in scripts/test_order_path_harness.mjs.
+        {
+          const rdC = (f) => fs.readFileSync(path.resolve(f), 'utf8');
+          const cSvc = rdC('server/services/crudeApiOrders.js'), cSweep = rdC('server/services/sierraChart/orderSweep.js'), cRes = rdC('server/services/resolveSetups.js'), cExp = rdC('server/services/setupExpiry.js');
+          const cSt = rdC('server/config/setupTypes.js'), cSw = rdC('server/services/sierraChart/sim1SwitchGate.js'), cOe = rdC('server/services/sierraChart/orderEligibility.js'), cSe = rdC('server/services/setupEligibility.js');
+          const cIx = rdC('server/index.js'), cPr = rdC('server/services/sierraChart/protection.js'), cDh = rdC('server/services/detectorHealth.js'), cCs = rdC('server/services/sierraChart/contractSymbol.js');
+          const cBw = rdC('server/services/sierraChart/brokerPnlWriter.js'), cCore = rdC('server/services/strategyOrderCore.js'), cCm = rdC('server/services/sierraChart/connectionManager.js'), cRt = rdC('server/routes/sierraChart.js');
+          const cIn = rdC('server/config/instruments.js'), cDll = rdC('server/services/sierraChart/dllGate.js'), cQc = rdC('server/public/quick-check.html'), cAcd = rdC('server/routes/acd.js');
+          const cTn = rdC('scripts/fire_sim/tournament.py'), cBl = rdC('scripts/lib/blindRegistry.mjs'), cPy = rdC('scripts/gold_crude/crude_api_live.py'), cMg = rdC('scripts/migrate_crude_api_events_20261214.mjs');
+          const crudeChecks = {
+            mclIsARoot: /SYMBOL_ROOT_PREFIXES = \['MES', 'MGC', 'MCL'(?:, 'M2K')?\]/.test(cIn) && /MCL: \{[^}]*dollarsPerPoint: 100[^}]*tick: 0\.01/.test(cIn) && /NOT LIKE 'MCL%'|symbolIsRootSql/.test(cIn),
+            busyRootFailsClosed: /export const BUSY_ROOT_OF = /.test(cCore) && /unknown root/.test(cCore) && /BUSY_SETUP_SQL = \{[\s\S]*MCL:/.test(cCore),
+            rootOfSetupTypeCrude: /isCrudeApiType\(setupType\) \? 'MCL'/.test(cSt),
+            symbolFailsClosed: /no contract resolver for root[^\n]*failing closed/.test(cCs) && /if \(isCrudeApiType\(setupType\)\) return resolveMclSymbolFromEnv\(dateStr\)/.test(cCs),
+            designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'CRUDE_API_'/.test(cSt),
+            marketEntry: /'CRUDE_API_',\s+\/\/ 2026-12-14/.test(cSweep),
+            noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'CRUDE_API_'/.test(cSweep),
+            clockExitSweep: /a\.setup_type LIKE 'CRUDE\\\\_API\\\\_%'/.test(cSweep) && /a\.expires_at <= \(NOW\(\) AT TIME ZONE/.test(cSweep),
+            entryAgeCap: /isCrudeApiType\(row\.setup_type\) && row\.entry_age_sec != null && Number\(row\.entry_age_sec\) > CRUDE_API_ENTRY_MAX_AGE_SEC/.test(cSweep) && /CRUDE_API_ENTRY_MAX_AGE_SEC = 300;/.test(cSt),
+            feedGateIsRootAllowlist: /feed && !feed\.ok && wantsMarketEntry\(row\) && \['MNQ', 'MES'\]\.includes\(rootOfSetupType\(row\.setup_type\)\)/.test(cSweep),
+            stopFromFillOnMclTick: /isGoldMonthType\(setupType\) \|\| isGoldAuctionType\(setupType\) \|\| isCrudeApiType\(setupType\)\) \{/.test(cPr) && /tickFor\(rootOfSetupType\(setupType\)\)/.test(cPr),
+            resolverNeedsBars: /if \(isCrudeApiType\(row\.setup_type\)\) return false;/.test(cRes),
+            resolverBrokerOnly: /isGoldAuctionType\(row\.setup_type\) \|\| isCrudeApiType\(row\.setup_type\)(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(cRes),
+            mtmNullAndBackstop: /if \(isCrudeApiType\(row\.setup_type\)\) return null;/.test(cExp) && /isGoldAuctionType\(row\.setup_type\) \|\| isCrudeApiType\(row\.setup_type\)(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(cExp),
+            invalidationSkip: /if \(isCrudeApiType\(row\.setup_type\)\) continue;/.test(cExp),
+            brokerPnl: /isGoldAuctionType\(row\.setup_type\) \|\| isCrudeApiType\(row\.setup_type\)(?: \|\| isPayrollsAmType\(row\.setup_type\))?(?: \|\| isRetailEveType\(row\.setup_type\))?\) \{/.test(cBw),
+            simOnly: /isAmtTellSimExempt = [^\n]*isCrudeApiType\(setupType\)/.test(cSt) && /isCrudeApiType\(setupType\) && !isAmtTellSimExempt\(setupType\)/.test(cOe),
+            switchExempt: /\|\| isCrudeApiType\(setupType\)/.test(cSw),
+            rosterSeats: (cSe.match(/\['CRUDE_API_(?:LONG|SHORT)', \{ name: 'Crude after the API report \(MCL\)', since: '2026-12-14', row: 542, trial: true/g) || []).length === 2,
+            dllOwnBucket: /'MCL'|"MCL"/.test(cDll) && /DTC_DLL_LIMIT_MCL_USD/.test(cDll) && /slip_crude/.test(cDll),
+            reconcileKnowsSymbol: /knownMclSymbols/.test(cCm) && /knownMclSymbols/.test(cRt) && /getUnlistedPositions/.test(cCm),
+            nonMnqPrefix: /NON_MNQ_SETUP_PREFIXES = \[[^\]]*'CRUDE_API_'/.test(cQc),
+            paperByUserWord: /enabled: String\(process\.env\.CRUDE_API_ORDERS_ENABLED \?\? 'false'\)\.toLowerCase\(\) === 'true'/.test(cSvc),
+            twinsNeverNoRow: /guardShadowSql\(/.test(cSvc) && /'ACTIVE','ACTIVE'/.test(cSvc) && /,\$5,NULL,/.test(cSvc),
+            ocoStartupGuard: /SIERRA_USE_OCO_BRACKET/.test(cSvc) && /raiseAlarm\('CRUDE_OCO_BRACKET'[^\n]*true\)/.test(cSvc),
+            pausingAlarmsOnly: /pauseKindSql: "kind IN \('CRUDE_OCO_BRACKET', 'CRUDE_GENERIC_RESOLUTION', 'CRUDE_UNFLATTENED', 'CRUDE_DOUBLE_ENTRY'\)"/.test(cSvc),
+            pauseKeysOnSessionStart: /pauseSinceSql: SESSION_START_SQL/.test(cSvc) && /pauseSinceSql = 'CURRENT_DATE::timestamp'/.test(cCore),
+            exitNeverReadsKillSwitch: !/killSwitch|isArmed/.test(cSvc.slice(cSvc.indexOf('export async function syncExits'), cSvc.indexOf('export function missingDecisionKind'))),
+            busyMclRoot: /busyFn\(DIR_OF\[e\.side\], \{ root: cfg\.root, allowSameDirection: false \}\)/.test(cSvc) && /root: 'MCL'/.test(cSvc),
+            b0AndBlind: /startswith\('CRUDE_API_'\)/.test(cTn) && /CRUDE_API_LONG/.test(cBl),
+            started: /try \{ startCrudeApiOrders\(\); \}/.test(cIx),
+            healthItem: /getCrudeApiOrdersStatus/.test(cDh) && /key: 'crudeApi'/.test(cDh) && /key: 'unlistedPositions'/.test(cDh),
+            readerKeyedByWednesday: /\/\{wed\}\.json|\{wed\}\.json/.test(cPy) && /scratch\/gold_crude\/live_crude/.test(cPy) && /write_live_file\(ev\)/.test(cPy),
+            readerStopMultMatches: new RegExp(`^STOP_MULT = ${(cSt.match(/CRUDE_API_STOP_MULT = ([0-9.]+);/) || [])[1]} `, 'm').test(cPy),
+            migrationIdempotent: /CREATE TABLE IF NOT EXISTS crude_api_events/.test(cMg) && !/DROP |DELETE |UPDATE |ALTER /.test(cMg),
+          };
+          const badCr = Object.entries(crudeChecks).filter(([, v]) => !v).map(([k]) => k);
+          if (badCr.length) fail(`[26] CRUDE_API_ Sim1-only wiring broken: ${badCr.join(', ')} (scripts/test_crude_api_orders.mjs; docs/CRUDE_API_SIM1_DESIGN_20261214.md)`);
+          else ok('[26] CRUDE_API_ wired Sim1-only, MCL a real root: root prefixes + busy family fail closed, Wednesday-keyed symbol file, stop from the fill on the MCL tick, broker-only resolver branch + expiry backstop + mark-to-market null, designed timeout, market entry without the collar, 300 s entry age cap, root-allowlist feed gate, sim-only exemption, switch-exempt, trial roster seats, DLL own bucket, reconciliation + unlisted-position alarm, session-start pause restore, exit never reads the kill switch, health items, migration idempotent');
         }
         // The resolver's real-order FILL GATE (an ACTIVE-origin primary with no filled entry waits, then resolves NOT_FILLED with no P&L) must stay ahead of the shared target-less branch, or an unfilled AMT row could be resolved with a fabricated P&L.
         const gateAt = resolveSetupsSrc.indexOf('const realOrderFilled = orderInfo'), branchAt = resolveSetupsSrc.indexOf("startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_') || row.setup_type.startsWith('OOB_ORB_')) {");

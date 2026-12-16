@@ -12,8 +12,18 @@ import { getVolControlCloseOrdersStatus } from './volControlCloseOrders.js';
 import { getOobOrbOrdersStatus } from './oobOrbOrders.js';
 import { getGoldMonthOrdersStatus } from './goldMonthOrders.js';
 import { getExpiryWeekOrdersStatus } from './expiryWeekOrders.js';
+import { getNoiseBandOrdersStatus } from './noiseBandOrders.js';
+import { getGapReversalOrdersStatus } from './gapReversalOrders.js';
+import { getPayrollsAmOrdersStatus } from './payrollsAmOrders.js';
+import { getRetailEveOrdersStatus } from './retailEveOrders.js';
+import { getGoldAuctionOrdersStatus } from './goldAuctionOrders.js';
+import { getCrudeApiOrdersStatus, CRUDE_API_ORDERS } from './crudeApiOrders.js';
+import { etClock } from './openHalfHourOrders.js';
+import { getUnlistedPositions } from './sierraChart/connectionManager.js';
+import { hmsToSec, londonClock } from '../lib/londonClock.js';
 import { getPropCushionState, getVolRegimeState, PROP_CUSHION_SIZING } from './sierraChart/propCushionSizing.js';
 import { getBreakRunOrdersStatus } from './breakRunOrders.js';
+import { getFeedContractHealth, getRollReadiness } from './feedContractHealth.js';
 
 const ROOT = process.cwd();
 const ET = 'America/New_York';
@@ -199,7 +209,7 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
         todayG = (await query(`SELECT level_name, action, state, link_status FROM gold_month_events WHERE trade_date = CURRENT_DATE ORDER BY id`)).rows;
       } catch { stuckG = null; }
       const gs = getGoldMonthOrdersStatus();
-      items.push({ key: 'goldMonth', name: 'Gold month levels on Sim1 (MGC; shipped off = rehearsal only)', fix: 'server log [goldMonthOrders]; restarts with the server',
+      items.push({ key: 'goldMonth', name: 'Gold month levels on Sim1 (MGC)', fix: 'server log [goldMonthOrders]; restarts with the server',
         ...(stuckG == null ? { state: 'WARN', detail: 'cannot read gold_month_events' }
           : stuckG > 0 ? { state: 'WARN', detail: `${stuckG} event(s) not handled after 60 s` }
           : gs.problem ? { state: 'WARN', detail: String(gs.problem).slice(0, 100) }
@@ -222,6 +232,113 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
           : readerErrE ? { state: 'WARN', detail: `the 10:00 reader (${readerErrE[0]}) ended with ${String(readerErrE[1].lastExit).slice(0, 60)}` }
           : { state: 'OK', detail: todayE.length ? todayE.map((r) => `${r.root}: ${r.action === 'FLAT' ? r.state : r.action} (${r.state}/${r.link_status ?? 'pending'})`).join(', ') : `${es.configuredEnabled ? 'a seat is on' : 'all seats off (rehearsal)'}; no event today (a non-expiry day writes none); ordered ${es.linked}, skipped ${es.skipped}` }) });
     }
+    {   // 2026-12-13: NOISE_BAND_ (registers rows 500 / 505, 1 MNQ, shipped OFF): up to 12 checks a day, each one event row; an event must be handled within a minute and a reader problem (crash, stale feed, no scid, bands stale) must be visible
+      let stuckN = null, todayN = [];
+      try {
+        stuckN = (await query(`SELECT count(*)::int AS n FROM noise_band_events WHERE trade_date >= CURRENT_DATE - 1 AND (link_status IS NULL OR link_status = 'AWAIT_FLAT') AND detected_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;
+        todayN = (await query(`SELECT at_time, state, link_status FROM noise_band_events WHERE trade_date = CURRENT_DATE ORDER BY check_min`)).rows;
+      } catch { stuckN = null; }
+      const ns = getNoiseBandOrdersStatus();
+      const lastN = todayN[todayN.length - 1];
+      items.push({ key: 'noiseBand', name: 'Noise-band trend rule on Sim1 (1 MNQ; shipped off = rehearsal only)', fix: 'server log [noiseBandOrders]; restarts with the server',
+        ...(stuckN == null ? { state: 'WARN', detail: 'cannot read noise_band_events' }
+          : stuckN > 0 ? { state: 'WARN', detail: `${stuckN} event(s) not handled after 60 s` }
+          : ns.problem ? { state: 'WARN', detail: String(ns.problem).slice(0, 100) }
+          : ns.reader?.lastExit && ns.reader.lastExit !== 'code 0' ? { state: 'WARN', detail: `the check reader ended with ${String(ns.reader.lastExit).slice(0, 60)}` }
+          : { state: 'OK', detail: lastN ? `${todayN.length} check(s) today; last ${lastN.at_time}: ${lastN.state}/${lastN.link_status ?? 'pending'}` : `${ns.configuredEnabled ? 'seat on' : 'seat off (rehearsal)'}; no check today yet` }) });
+    }
+    {   // 2026-12-14: GAP_REVERSAL_ (registers rows 519 / 521, 1 MNQ, ON): one event row a day at 09:29:50, handled from 09:30:00; a stuck event or a reader problem (stale feed, store behind, crash) must be visible
+      let stuckG = null, todayG = [];
+      try {
+        stuckG = (await query(`SELECT count(*)::int AS n FROM gap_reversal_events WHERE trade_date >= CURRENT_DATE - 1 AND link_status IS NULL AND fired_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;
+        todayG = (await query(`SELECT side, reason, rule_fired, link_status FROM gap_reversal_events WHERE trade_date = CURRENT_DATE ORDER BY id`)).rows;
+      } catch { stuckG = null; }
+      const gs = getGapReversalOrdersStatus();
+      const lastG = todayG[todayG.length - 1];
+      items.push({ key: 'gapReversal', name: 'Gap reversal on Sim1 (1 MNQ, 09:30 entry, out 10:00)', fix: 'server log [gapReversalOrders]; restarts with the server',
+        ...(stuckG == null ? { state: 'WARN', detail: 'cannot read gap_reversal_events' }
+          : stuckG > 0 ? { state: 'WARN', detail: `${stuckG} event(s) not handled after 60 s` }
+          : gs.problem ? { state: 'WARN', detail: String(gs.problem).slice(0, 100) }
+          : gs.reader?.lastExit && gs.reader.lastExit !== 'code 0' ? { state: 'WARN', detail: `the reader ended with ${String(gs.reader.lastExit).slice(0, 60)}` }
+          : { state: 'OK', detail: lastG ? `today: ${lastG.side}${lastG.reason ? ' ' + lastG.reason : ''}${lastG.rule_fired ? ' (' + lastG.rule_fired + ')' : ''} / ${lastG.link_status ?? 'pending'}` : `${gs.configuredEnabled ? 'seat on' : 'seat off (rehearsal)'}; no event today yet` }) });
+    }
+    {   // 2026-12-15: PAYROLLS_AM_ (register row 593, Sim1 TRIAL, shipped OFF): event rows only on NFP days (08:35); a stuck event or a reader problem must be visible. A missing table (migration not yet applied) is a WARN, not a crash.
+      let stuckP = null, todayP = [];
+      try {
+        stuckP = (await query(`SELECT count(*)::int AS n FROM payrolls_am_events WHERE trade_date >= CURRENT_DATE - 1 AND link_status IS NULL AND fired_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;
+        todayP = (await query(`SELECT root, side, reason, link_status FROM payrolls_am_events WHERE trade_date = CURRENT_DATE ORDER BY id`)).rows;
+      } catch { stuckP = null; }
+      const ps = getPayrollsAmOrdersStatus();
+      items.push({ key: 'payrollsAm', name: 'Payrolls morning on Sim1 (trial: 1 MNQ / 1 MES / 1 M2K, 08:35 entry)', fix: 'server log [payrollsAmOrders]; table needs scripts/migrate_payrolls_am_events_20261215.mjs',
+        ...(stuckP == null ? { state: 'WARN', detail: 'cannot read payrolls_am_events (migration applied?)' }
+          : stuckP > 0 ? { state: 'WARN', detail: `${stuckP} event(s) not handled after 60 s` }
+          : ps.problem ? { state: 'WARN', detail: String(ps.problem).slice(0, 100) }
+          : ps.reader?.lastExit && ps.reader.lastExit !== 'code 0' ? { state: 'WARN', detail: `the reader ended with ${String(ps.reader.lastExit).slice(0, 60)}` }
+          : { state: 'OK', detail: todayP.length ? `today: ${todayP.map((r) => `${r.root} ${r.side}${r.reason ? ' ' + r.reason : ''} / ${r.link_status ?? 'pending'}`).join('; ')}` : `${ps.configuredEnabled ? 'seat on' : 'seat off (rehearsal)'}; no NFP event today` }) });
+    }
+    {   // 2026-12-15: RETAIL_EVE_ (register rows 595 / 598, Sim1 TRIAL, shipped OFF): event rows only on the eve of a retail-sales day (09:30); a stuck event or a reader problem must be visible. A missing table (migration not yet applied) is a WARN, not a crash.
+      let stuckR = null, todayR = [];
+      try {
+        stuckR = (await query(`SELECT count(*)::int AS n FROM retail_eve_events WHERE trade_date >= CURRENT_DATE - 1 AND link_status IS NULL AND fired_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;
+        todayR = (await query(`SELECT root, side, reason, link_status FROM retail_eve_events WHERE trade_date = CURRENT_DATE ORDER BY id`)).rows;
+      } catch { stuckR = null; }
+      const rs = getRetailEveOrdersStatus();
+      items.push({ key: 'retailEve', name: 'Retail-sales eve long on Sim1 (trial: 1 MES, MNQ off, 09:30 entry, 15:55 exit)', fix: 'server log [retailEveOrders]; table needs scripts/migrate_retail_eve_events_20261215.mjs',
+        ...(stuckR == null ? { state: 'WARN', detail: 'cannot read retail_eve_events (migration applied?)' }
+          : stuckR > 0 ? { state: 'WARN', detail: `${stuckR} event(s) not handled after 60 s` }
+          : rs.problem ? { state: 'WARN', detail: String(rs.problem).slice(0, 100) }
+          : rs.reader?.lastExit && rs.reader.lastExit !== 'code 0' ? { state: 'WARN', detail: `the reader ended with ${String(rs.reader.lastExit).slice(0, 60)}` }
+          : { state: 'OK', detail: todayR.length ? `today: ${todayR.map((r) => `${r.root} ${r.side}${r.reason ? ' ' + r.reason : ''} / ${r.link_status ?? 'pending'}`).join('; ')}` : `${rs.configuredEnabled ? 'seat on' : 'seat off (rehearsal)'}; no eve event today` }) });
+    }
+    {   // 2026-12-14: GOLD_AUCTION_ (registers rows 514 / 536, 1 MGC, ON): one event row a day at 10:24:50 London, handled from 10:25:00 London; a stuck event or a reader problem (stale GC feed, store behind, crash) must be visible
+      let stuckA = null, todayA = [];
+      try {
+        stuckA = (await query(`SELECT count(*)::int AS n FROM gold_auction_events WHERE trade_date >= CURRENT_DATE - 1 AND link_status IS NULL AND fired_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;
+        todayA = (await query(`SELECT state, reason, link_status FROM gold_auction_events WHERE trade_date = CURRENT_DATE ORDER BY id`)).rows;
+      } catch { stuckA = null; }
+      const as = getGoldAuctionOrdersStatus();
+      const lastA = todayA[todayA.length - 1];
+      const lonA = londonClock();
+      items.push({ key: 'goldAuction', name: 'Gold auction short on Sim1 (1 MGC, 10:25 London entry, out 10:29:55 London)', fix: 'server log [goldAuctionOrders]; restarts with the server',
+        ...(stuckA == null ? { state: 'WARN', detail: 'cannot read gold_auction_events' }
+          : stuckA > 0 ? { state: 'WARN', detail: `${stuckA} event(s) not handled after 60 s` }
+          : as.problem ? { state: 'WARN', detail: String(as.problem).slice(0, 100) }
+          : as.reader?.lastExit && as.reader.lastExit !== 'code 0' ? { state: 'WARN', detail: `the reader ended with ${String(as.reader.lastExit).slice(0, 60)}` }
+          : lastA && (lastA.state === 'STALE' || lastA.state === 'ERROR') ? { state: 'WARN', detail: `today: ${lastA.state}${lastA.reason ? ' ' + lastA.reason : ''}: no order (fails closed)` }   // review 2026-12-14: a refused day must not show green (hr-001, cv-103)
+          : !lastA && lonA.dow >= 1 && lonA.dow <= 5 && lonA.sec >= hmsToSec(10, 26) ? { state: 'WARN', detail: 'no event today after 10:26 London (reader did not run or crashed)' }
+          : { state: 'OK', detail: lastA ? `today: ${lastA.state}${lastA.reason ? ' ' + lastA.reason : ''} / ${lastA.link_status ?? 'pending'}` : `${as.configuredEnabled ? 'seat on' : 'seat off (rehearsal)'}; no event today yet` }) });
+    }
+    {   // 2026-12-14: CRUDE_API_ (register row 542, 1 MCL, ON): the reader decides Tuesdays 17:15-17:45 New York, the row is written at 18:05, the position is held to Wednesday 10:25. Every way the seat can silently not trade must show here (design 9.17, hr-001, cv-103).
+      let stuckC = null, todayC = [], openC = null, lateC = null, noStopC = null, recent = [];
+      try {
+        stuckC = (await query(`SELECT count(*)::int AS n FROM crude_api_events WHERE trade_date >= CURRENT_DATE - 1 AND link_status IS NULL AND fired_at < NOW()::timestamp - interval '60 seconds' AND (state <> 'FIRE' OR fired_at < NOW()::timestamp - interval '5 minutes')`)).rows[0]?.n ?? 0;
+        todayC = (await query(`SELECT state, reason, link_status, id FROM crude_api_events WHERE trade_date = CURRENT_DATE ORDER BY id`)).rows;
+        lateC = (await query(`SELECT count(*)::int AS n FROM crude_api_events WHERE state = 'FIRE' AND link_status IS NULL AND fired_at < NOW()::timestamp - interval '5 minutes' AND fired_at > NOW()::timestamp - interval '12 hours'`)).rows[0]?.n ?? 0;
+        openC = (await query(`SELECT count(*)::int AS n FROM order_placements WHERE position_open = TRUE AND symbol LIKE 'MCL%'`)).rows[0]?.n ?? 0;
+        noStopC = (await query(`SELECT count(*)::int AS n FROM order_placements e WHERE e.purpose = 'ENTRY' AND e.position_open = TRUE AND e.symbol LIKE 'MCL%' AND e.created_at < NOW() - interval '10 minutes'
+                                  AND NOT EXISTS (SELECT 1 FROM order_placements s WHERE s.setup_id = e.setup_id AND s.purpose = 'STOP' AND s.status IN ('PENDING_SUBMIT','SUBMITTED','ORDER_SENT','PENDING_OPEN','OPEN','PARTIALLY_FILLED','PENDING_CANCEL','PENDING_CANCEL_REPLACE'))`)).rows[0]?.n ?? 0;
+        recent = (await query(`SELECT state FROM crude_api_events WHERE state <> 'NO_EVENT' ORDER BY id DESC LIMIT 6`)).rows;
+      } catch { stuckC = null; }
+      const cs = getCrudeApiOrdersStatus(), ck = etClock(), lastC = todayC[todayC.length - 1], badRate = recent.filter((r) => ['STALE', 'ERROR', 'NEAR_EXPIRY'].includes(r.state)).length;
+      const decidedC = todayC.some((r) => r.state !== 'STALE');
+      items.push({ key: 'crudeApi', name: 'Crude after the API report on Sim1 (1 MCL, Tue 18:05 entry, out Wed 10:25 NY)', fix: 'server log [crudeApiOrders]; scripts/gold_crude/crude_api_live.py; restarts with the server (never over an open MCL position)',
+        ...(stuckC == null ? { state: 'WARN', detail: 'cannot read crude_api_events (migration not run?)' }
+          : stuckC > 0 ? { state: 'WARN', detail: `${stuckC} event(s) not handled after 60 s` }
+          : lateC > 0 ? { state: 'WARN', detail: 'a FIRE has no order 5 min after 18:05 (see the server log)' }
+          : openC > 0 && ck.sec >= hmsToSec(10, 30) && ck.sec < hmsToSec(18, 0) ? { state: 'WARN', detail: `an MCL position is still open after 10:30 (${openC}): flat it` }
+          : noStopC > 0 ? { state: 'WARN', detail: 'an open MCL entry has no working stop' }
+          : cs.problem ? { state: 'WARN', detail: String(cs.problem).slice(0, 100) }
+          : cs.reader?.lastExit && cs.reader.lastExit !== 'code 0' ? { state: 'WARN', detail: `the reader ended with ${String(cs.reader.lastExit).slice(0, 60)}` }
+          : ck.dow === CRUDE_API_ORDERS.eventDow && ck.sec >= CRUDE_API_ORDERS.decisionDeadlineSec && !decidedC ? { state: 'WARN', detail: todayC.length ? 'every reader call today was STALE: no order (fails closed)' : 'no event row by 17:50 (reader did not run or crashed)' }
+          : lastC && (lastC.state === 'ERROR' || lastC.state === 'NEAR_EXPIRY' || lastC.reason === 'SKIPPED_SYMBOL') ? { state: 'WARN', detail: `today: ${lastC.state}${lastC.reason ? ' ' + lastC.reason : ''}${lastC.link_status ? ' / ' + lastC.link_status : ''}: no order` }
+          : lastC?.link_status && /^SKIPPED_(SYMBOL|ACCOUNT|DISARMED|STOP_MULT)/.test(lastC.link_status) ? { state: 'WARN', detail: `today: ${lastC.state} / ${lastC.link_status}: no order` }
+          : badRate >= 3 ? { state: 'WARN', detail: `${badRate} of the last 6 decisions were STALE / ERROR / NEAR_EXPIRY` }
+          : { state: 'OK', detail: lastC ? `today: ${lastC.state}${lastC.reason ? ' ' + lastC.reason : ''} / ${lastC.link_status ?? 'pending'}` : `${cs.configuredEnabled ? 'seat on' : 'seat off (rehearsal)'}; no event today yet` }) });
+      let unl = [];
+      try { unl = getUnlistedPositions()?.rows || []; } catch { unl = []; }
+      items.push({ key: 'unlistedPositions', name: 'Broker positions the reconciler does not list (any symbol)', fix: 'server log [connectionManager]; docs/CRUDE_API_SIM1_DESIGN_20261214.md 9.3',
+        ...(unl.length ? { state: 'WARN', detail: `${unl.length} position(s) in a symbol that is not reconciled: ${unl.map((u) => u.symbol).slice(0, 3).join(', ')}` } : { state: 'OK', detail: 'none' }) });
+    }
     let pc = null, vol = null;
     try { [pc, vol] = await Promise.all([getPropCushionState(), getVolRegimeState()]); } catch { pc = null; }
     const effQty = (pc && vol && pc.qty > PROP_CUSHION_SIZING.baseQty && PROP_CUSHION_SIZING.highVolGuardEnabled && (!vol.known || vol.highVol))
@@ -231,6 +348,24 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
     items.push({ key: 'propCushion', name: 'Sim1 prop-mirror cushion sizing (1->2 @ +$1200, HV cap=1)', fix: 'server/services/sierraChart/propCushionSizing.js',
       ...(pc == null ? { state: 'WARN', detail: 'cannot read prop cushion equity' }
         : { state: 'OK', detail: `qty=${effQty} (eq $${pc.equityUsd >= 0 ? '+' : ''}${pc.equityUsd.toFixed(0)} over ${pc.trades} trades since ${PROP_CUSHION_SIZING.sinceDate}; ${pc.scaledUp ? `drop <+$${PROP_CUSHION_SIZING.dropBelowUsd}` : `boost >=+$${PROP_CUSHION_SIZING.scaleUpAtUsd}`}; ${volDesc})` }) });
+  }
+  if (rootDir === ROOT) {   // 2026-12-14: bar feed contract must equal the order contract (the NQZ26 bars vs MNQH7 orders gap went unnoticed 3 sessions); alarm only, isolated so it can never break this response
+    try {
+      const fc = await getFeedContractHealth();
+      items.push({ key: 'feedContract', name: 'Bar feed contract = order contract (NQ, ES)', fix: 'move the Sierra chart that feeds the bars to the order contract (the user); halt Sim1 meanwhile',
+        ...(fc.status === 'bad' ? { state: 'DOWN', detail: fc.detail } : fc.status === 'warn' ? { state: 'WARN', detail: fc.detail } : fc.status === 'idle' ? { state: 'IDLE', detail: fc.detail } : { state: 'OK', detail: fc.detail }) });
+    } catch (e) {
+      items.push({ key: 'feedContract', name: 'Bar feed contract = order contract (NQ, ES)', fix: 'move the Sierra chart that feeds the bars to the order contract (the user); halt Sim1 meanwhile', state: 'WARN', detail: `the feed-contract check itself failed: ${String(e?.message || e).slice(0, 100)}` });
+    }
+  }
+  if (rootDir === ROOT) {   // 2026-12-14: roll readiness countdown (the first roll with live Sim1 orders ran 4 days on the wrong contract's bars); alarm only, isolated
+    const nm = 'Next contract roll ready (Sierra recording + chart move)', fx = 'docs/ROLL_WEEK_PROCESS.md (the user moves the Sierra charts)';
+    try {
+      const rr = await getRollReadiness();
+      items.push({ key: 'rollReady', name: nm, fix: fx, state: rr.status === 'bad' ? 'DOWN' : rr.status === 'warn' ? 'WARN' : 'OK', detail: rr.detail });
+    } catch (e) {
+      items.push({ key: 'rollReady', name: nm, fix: fx, state: 'WARN', detail: `the roll-readiness check itself failed: ${String(e?.message || e).slice(0, 100)}` });
+    }
   }
   const value = { state: 'OK', checkedAt: new Date(nowMs).toISOString(), down: items.filter((i) => i.state === 'DOWN').length, warn: items.filter((i) => i.state === 'WARN').length, items };
   if (useCache) cache = { at: Date.now(), value };

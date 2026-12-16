@@ -1,141 +1,367 @@
 {
- "state": "NO_FORWARD_DAYS",
- "asOf": "2026-12-09 21:26",
+ "state": "OK",
+ "asOf": "2026-12-13 14:28",
  "forwardFrom": "2026-12-10",
- "lastSession": null,
- "sessionsScored": 0,
+ "lastSession": "2026-12-11",
+ "sessionsScored": 2,
  "note": "Paper only: no orders, no Sim1. Numbers are shown as they come (not blind) but nothing is judged until each entry's read.",
  "entries": [
   {
+   "readCut": null,
    "id": "T1",
    "code": "SQUEEZE_1H",
    "name": "Squeeze breakout, 1-hour",
    "plain": "When the 1-hour price range has been squeezed tight and then releases, trade the direction of the release: 1 ATR stop and target, 12 hours at most.",
-   "sessions": 0,
-   "lastSession": null,
-   "trades": 0,
-   "perWeek": null,
-   "meanNet": null,
-   "totalNet": null,
-   "hitRate": null,
-   "rth": null,
-   "globex": null,
-   "daysSince": 0,
+   "sessions": 2,
+   "lastSession": "2026-12-11",
+   "trades": 1,
+   "perWeek": 2.5,
+   "meanNet": 185.5,
+   "totalNet": 185.5,
+   "hitRate": 1.0,
+   "rth": {
+    "n": 1,
+    "meanNet": 185.5
+   },
+   "globex": {
+    "n": 0,
+    "meanNet": null
+   },
+   "daysSince": 3,
    "readNotBefore": "2027-03-11",
    "readTrades": 60,
-   "tradesToRead": 60,
+   "tradesToRead": 59,
    "readReady": false,
    "notJudged": "Not judged until 2027-03-11 (13 weeks) and 60 trades, whichever is later",
    "nextStep": "Holding up at the read: your call (paper longer, Sim1, size). Not holding up: it stays on the board as a reference until you remove it. A broken feed or a parity gap: fix the wiring, do not judge the entry.",
-   "feed": "minute bars (stitched NQ), complete sessions through none yet",
-   "status": "no forward days yet"
+   "feed": "minute bars (stitched NQ), complete sessions through 2026-12-11",
+   "status": "tracking",
+   "latest": [
+    {
+     "date": "2026-12-10",
+     "time": "13:00",
+     "side": "short",
+     "net": 185.5
+    }
+   ]
   },
   {
+   "readCut": null,
    "id": "T2",
    "code": "SQUEEZE_4H",
    "name": "Squeeze breakout, 4-hour",
    "plain": "The same squeeze-and-release trade on 4-hour bars: slow, a few a month.",
-   "sessions": 0,
-   "lastSession": null,
-   "trades": 0,
-   "perWeek": null,
-   "meanNet": null,
-   "totalNet": null,
-   "hitRate": null,
-   "rth": null,
-   "globex": null,
-   "daysSince": 0,
+   "sessions": 2,
+   "lastSession": "2026-12-11",
+   "trades": 1,
+   "perWeek": 2.5,
+   "meanNet": -689.89,
+   "totalNet": -689.89,
+   "hitRate": 0.0,
+   "rth": {
+    "n": 0,
+    "meanNet": null
+   },
+   "globex": {
+    "n": 1,
+    "meanNet": -689.89
+   },
+   "daysSince": 3,
    "readNotBefore": "2027-06-10",
    "readTrades": null,
    "tradesToRead": null,
    "readReady": false,
    "notJudged": "Not judged until 2027-06-10 (26 weeks)",
    "nextStep": "Holding up at the read: your call (paper longer, Sim1, size). Not holding up: it stays on the board as a reference until you remove it. A broken feed or a parity gap: fix the wiring, do not judge the entry.",
-   "feed": "minute bars (stitched NQ), complete sessions through none yet",
-   "status": "no forward days yet"
+   "feed": "minute bars (stitched NQ), complete sessions through 2026-12-11",
+   "status": "tracking",
+   "latest": [
+    {
+     "date": "2026-12-11",
+     "time": "22:00",
+     "side": "short",
+     "net": -689.89
+    }
+   ]
   },
   {
+   "readCut": null,
    "id": "T3",
    "code": "CVD_DIV_LEVEL",
    "name": "Buyers and sellers disagree at a level",
    "plain": "At a key level, when price makes a new extreme but buying pressure does not and price turns back, trade the bounce (cash hours only).",
-   "sessions": 0,
-   "lastSession": null,
-   "trades": 0,
-   "perWeek": null,
-   "meanNet": null,
-   "totalNet": null,
-   "hitRate": null,
-   "rth": null,
-   "globex": null,
-   "daysSince": 0,
+   "sessions": 2,
+   "lastSession": "2026-12-11",
+   "trades": 4,
+   "perWeek": 10.0,
+   "meanNet": -65.45,
+   "totalNet": -261.79,
+   "hitRate": 0.5,
+   "rth": {
+    "n": 4,
+    "meanNet": -65.45
+   },
+   "globex": {
+    "n": 0,
+    "meanNet": null
+   },
+   "daysSince": 3,
    "readNotBefore": "2027-03-11",
    "readTrades": 60,
-   "tradesToRead": 60,
+   "tradesToRead": 56,
    "readReady": false,
    "notJudged": "Not judged until 2027-03-11 (13 weeks) and 60 trades, whichever is later",
    "nextStep": "Holding up at the read: your call (paper longer, Sim1, size). Not holding up: it stays on the board as a reference until you remove it. A broken feed or a parity gap: fix the wiring, do not judge the entry.",
-   "feed": "no forward day yet",
-   "status": "no forward days yet"
+   "feed": "500V bars from the tick store, ticks ready through 2026-12-11",
+   "status": "tracking",
+   "latest": [
+    {
+     "date": "2026-12-10",
+     "time": "09:47",
+     "side": "long",
+     "net": -226.0
+    },
+    {
+     "date": "2026-12-10",
+     "time": "11:02",
+     "side": "long",
+     "net": -340.0
+    },
+    {
+     "date": "2026-12-10",
+     "time": "15:33",
+     "side": "short",
+     "net": 50.5
+    },
+    {
+     "date": "2026-12-11",
+     "time": "13:12",
+     "side": "short",
+     "net": 253.71
+    }
+   ]
   },
   {
+   "readCut": null,
    "id": "T4",
    "code": "DELTA_FLIP_LEVEL",
    "name": "Order flow flips at a level",
    "plain": "At a key level, when the flow of buying and selling flips direction within 3 bars of the touch, trade the bounce (cash hours only).",
-   "sessions": 0,
-   "lastSession": null,
-   "trades": 0,
-   "perWeek": null,
-   "meanNet": null,
-   "totalNet": null,
-   "hitRate": null,
-   "rth": null,
-   "globex": null,
-   "daysSince": 0,
+   "sessions": 2,
+   "lastSession": "2026-12-11",
+   "trades": 16,
+   "perWeek": 40.0,
+   "meanNet": -25.24,
+   "totalNet": -403.79,
+   "hitRate": 0.438,
+   "rth": {
+    "n": 16,
+    "meanNet": -25.24
+   },
+   "globex": {
+    "n": 0,
+    "meanNet": null
+   },
+   "daysSince": 3,
    "readNotBefore": "2027-03-11",
    "readTrades": 60,
-   "tradesToRead": 60,
+   "tradesToRead": 44,
    "readReady": false,
    "notJudged": "Not judged until 2027-03-11 (13 weeks) and 60 trades, whichever is later",
    "nextStep": "Holding up at the read: your call (paper longer, Sim1, size). Not holding up: it stays on the board as a reference until you remove it. A broken feed or a parity gap: fix the wiring, do not judge the entry.",
-   "feed": "no forward day yet",
-   "status": "no forward days yet"
+   "feed": "500V bars from the tick store, ticks ready through 2026-12-11",
+   "status": "tracking",
+   "latest": [
+    {
+     "date": "2026-12-11",
+     "time": "11:01",
+     "side": "short",
+     "net": -215.0
+    },
+    {
+     "date": "2026-12-11",
+     "time": "11:29",
+     "side": "short",
+     "net": 207.07
+    },
+    {
+     "date": "2026-12-11",
+     "time": "11:50",
+     "side": "long",
+     "net": 14.0
+    },
+    {
+     "date": "2026-12-11",
+     "time": "14:58",
+     "side": "long",
+     "net": -163.0
+    },
+    {
+     "date": "2026-12-11",
+     "time": "15:34",
+     "side": "short",
+     "net": -3.5
+    }
+   ]
   },
   {
+   "readCut": null,
    "id": "T5",
    "code": "SEQ_NET_4H",
    "name": "Pattern net, 4-hour",
    "plain": "A small neural net reads the last 64 four-hour bars and trades only its most confident calls (net frozen as trained through mid-2020).",
-   "sessions": 0,
-   "lastSession": null,
-   "trades": 0,
-   "perWeek": null,
-   "meanNet": null,
-   "totalNet": null,
-   "hitRate": null,
-   "rth": null,
-   "globex": null,
-   "daysSince": 0,
+   "sessions": 2,
+   "lastSession": "2026-12-11",
+   "trades": 1,
+   "perWeek": 2.5,
+   "meanNet": 683.29,
+   "totalNet": 683.29,
+   "hitRate": 1.0,
+   "rth": {
+    "n": 0,
+    "meanNet": null
+   },
+   "globex": {
+    "n": 1,
+    "meanNet": 683.29
+   },
+   "daysSince": 3,
    "readNotBefore": "2027-06-10",
    "readTrades": null,
    "tradesToRead": null,
    "readReady": false,
    "notJudged": "Not judged until 2027-06-10 (26 weeks)",
    "nextStep": "Holding up at the read: your call (paper longer, Sim1, size). Not holding up: it stays on the board as a reference until you remove it. A broken feed or a parity gap: fix the wiring, do not judge the entry.",
-   "feed": "minute bars (stitched NQ), complete sessions through none yet",
-   "status": "no forward days yet"
+   "feed": "minute bars (stitched NQ), complete sessions through 2026-12-11",
+   "status": "tracking",
+   "latest": [
+    {
+     "date": "2026-12-11",
+     "time": "02:00",
+     "side": "long",
+     "net": 683.29
+    }
+   ],
+   "confidence": {
+    "meanConf": 0.526,
+    "realisedHit": 1.0
+   }
   }
  ],
+ "sideLogs": {
+  "llmDayRead": {
+   "status": "ok",
+   "source": "board.json",
+   "updated": "2026-12-11T16:40:08.398054-05:00",
+   "firstRead": null,
+   "read1Due": null,
+   "read2Due": null,
+   "readers": [
+    {
+     "id": "T10",
+     "name": "Claude",
+     "ok": 0,
+     "missed": 0,
+     "late": 0,
+     "errors": 4,
+     "degraded": 0
+    },
+    {
+     "id": "T11",
+     "name": "Gemini",
+     "ok": 4,
+     "missed": 0,
+     "late": 0,
+     "errors": 0,
+     "degraded": 1
+    }
+   ],
+   "readRule": "Read 1 is due 26 weeks after the first scored day, Read 2 at 52 weeks (docs/LLM_DAY_READ_PREREG_20261209.md). Nothing is judged before then."
+  },
+  "unfinishedBreak": {
+   "status": "ok",
+   "updated": "2026-12-11T16:50:07-05:00",
+   "forwardFrom": "2026-12-11",
+   "sessions": 0,
+   "counts": {
+    "long": {
+     "unfinished": 0,
+     "finished": 0,
+     "unmatched": 0
+    },
+    "short": {
+     "unfinished": 0,
+     "finished": 0,
+     "unmatched": 0
+    }
+   },
+   "readRule": "40 unfinished longs or 52 weeks",
+   "readDue": false
+  },
+  "boxBreak": {
+   "status": "ok",
+   "updated": "2026-12-11 20:28",
+   "forwardFrom": "2026-12-11",
+   "sessions": 0,
+   "glxBreaks": 0,
+   "fires": 0,
+   "verdict": "NOT_DECIDED",
+   "bar": 20.0,
+   "nMax": 270,
+   "skipped": 1
+  },
+  "tussleBook": {
+   "status": "ok",
+   "updated": "2026-12-11 22:31",
+   "forwardFrom": "2026-12-14",
+   "sessions": 0,
+   "rthBreaks": 0,
+   "flowAgrees": 0,
+   "fires": 0,
+   "pulled": 0,
+   "noBook": 0,
+   "verdict": "NOT_DECIDED",
+   "bar": 20.0,
+   "nMax": 305,
+   "skipped": 0
+  },
+  "tussle10": {
+   "status": "not started"
+  }
+ },
  "feeds": {
-  "minutesThrough": null,
+  "minutesThrough": "2026-12-11",
   "partialSessionDropped": [],
-  "ticks": null,
+  "ticks": {
+   "ticks_ready_through": "2026-12-11",
+   "pending_days": [],
+   "ready_days": 2,
+   "skipped_previous_session_ticks": [],
+   "episodes": 135,
+   "unmapped": 0,
+   "bars": 11608,
+   "signals_without_tick_file": {
+    "T3": 0,
+    "T4": 0
+   },
+   "flagged_signals": {
+    "T3": 9,
+    "T4": 97
+   }
+  },
   "warmFrom": "2026-08-22"
  },
- "knownGaps": [
-  "FOMC blackout: the repo FOMC list ends 2025-05-07, so T3 / T4 do not skip FOMC release windows until scripts/edge_plan/tracking_tournament_fomc_forward.csv is filled (event_date,release_et). The Fed calendar must be checked first (hr-027); this note stays on the board until the file is filled."
- ],
+ "knownGaps": [],
+ "codeChanged": [],
+ "historyChanged": {
+  "count": 0,
+  "dates": [],
+  "entries": [],
+  "sessionsDropped": [],
+  "runs": 0,
+  "lastAt": null,
+  "thisRun": 0
+ },
  "plannedNotInV1": [
   {
    "name": "T6 CONTEXT_MODEL",
@@ -148,7 +374,7 @@
    "2020-10-01",
    "2020-12-31"
   ],
-  "at": "2026-12-09 21:26:10"
+  "at": "2026-12-10 03:53:38"
  },
  "family": "tracking_tournament_20261209",
  "prereg": "docs/TRACKING_TOURNAMENT_PREREG_20261209.md",

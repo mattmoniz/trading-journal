@@ -9,7 +9,7 @@
 import { isSimForwardTest } from './setupEligibility.js';
 import { query } from '../db.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
-import { resolveDirection, DESIGNED_TIMEOUT_EXIT_PREFIXES, isExpiryTradeType, isGoldMonthType, isMesSetupType } from '../config/setupTypes.js';
+import { resolveDirection, DESIGNED_TIMEOUT_EXIT_PREFIXES, isExpiryTradeType, isGoldMonthType, isMesSetupType, isNoiseBandType, isGapReversalType, isGoldAuctionType, isCrudeApiType, isPayrollsAmType, isRetailEveType } from '../config/setupTypes.js';
 import { dropToTimeline } from './acdShared.js';
 import { getLatestBars } from './priceRetrieval.js';
 
@@ -19,6 +19,12 @@ import { getLatestBars } from './priceRetrieval.js';
 export function markToMarketPnl(row, close) {
   if (isGoldMonthType(row.setup_type)) return null;   // 2026-12-13: `close` is the NQ close; a gold (MGC) row is never marked to it (its P&L is the broker's)
   if (isExpiryTradeType(row.setup_type)) return null;   // 2026-12-13 (register row 487): `close` is the DB's NQ close (possibly the expiring contract, ~280 pts off the order contract); no expiry row (MNQ or MES seat) is marked to it, its P&L is the broker's
+  if (isNoiseBandType(row.setup_type)) return null;   // 2026-12-13 (register rows 500 / 505): the same for the noise-band seat (1 MNQ, broker P&L only)
+  if (isGapReversalType(row.setup_type)) return null;   // 2026-12-14 (register rows 519 / 521): the same for the gap-reversal seat (1 MNQ, broker P&L only)
+  if (isGoldAuctionType(row.setup_type)) return null;   // 2026-12-14 (register rows 514 / 536): the same for the gold auction seat (1 MGC, broker P&L only)
+  if (isRetailEveType(row.setup_type)) return null;   // 2026-12-15 (register row 598): the same for the retail-sales eve seats (1 MES / 1 MNQ, broker P&L only): `close` is the NQ close, never an ES price
+  if (isPayrollsAmType(row.setup_type)) return null;   // 2026-12-15 (register row 593): the same for the payrolls-morning seats (1 MNQ / MES / M2K, broker P&L only): `close` is the NQ close, never an ES or Russell price
+  if (isCrudeApiType(row.setup_type)) return null;   // 2026-12-14 (register row 542, design 9.10): the same for the crude seat (1 MCL, $100 a point): `close` is the NQ close, never an MCL price; its P&L is the broker's
   const direction = resolveDirection(row);
   const entry = row.entry_zone_high ?? row.entry_zone_low;
   if (direction == null || close == null || entry == null) return null;
@@ -104,9 +110,9 @@ export async function expireStaleSetups(io) {
     // first encounters the row; this backstop just inherits the same null outcome.
     // MGC (2026-12-13, GOLD_MONTH_): the same shape as MES, with its own gate name (MGC_MISSING_FILL); never priced off the NQ close.
     // EXPIRY_ (2026-12-13, register row 487): all four seats (MNQ too) take this branch with their own gate name; the two _MES_ names are also isMesSetupType.
-    if (isMesSetupType(row.setup_type) || isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type)) {
+    if (isMesSetupType(row.setup_type) || isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type) || isNoiseBandType(row.setup_type) || isGapReversalType(row.setup_type) || isGoldAuctionType(row.setup_type) || isCrudeApiType(row.setup_type) || isPayrollsAmType(row.setup_type) || isRetailEveType(row.setup_type)) {   // RETAIL_EVE_ (2026-12-15): gate name RETAIL_MISSING_FILL. PAYROLLS_AM_ (2026-12-15): gate name PAY_MISSING_FILL. CRUDE_API_ (2026-12-14): gate name MCL_MISSING_FILL. NOISE_BAND_ (2026-12-13): gate name NB_MISSING_FILL; GAP_REVERSAL_ (2026-12-14): GAP_MISSING_FILL; GOLD_AUCTION_ (2026-12-14): MGC_MISSING_FILL (as GOLD_MONTH_)
       const reason = `setup_id=${row.id} ${row.setup_type} reached expireStaleSetups without broker fill; never priced off NQ`;
-      const gateName = isGoldMonthType(row.setup_type) ? 'MGC_MISSING_FILL' : isExpiryTradeType(row.setup_type) ? 'EXPIRY_MISSING_FILL' : 'MES_MISSING_FILL';
+      const gateName = isCrudeApiType(row.setup_type) ? 'MCL_MISSING_FILL' : (isGoldMonthType(row.setup_type) || isGoldAuctionType(row.setup_type)) ? 'MGC_MISSING_FILL' : isExpiryTradeType(row.setup_type) ? 'EXPIRY_MISSING_FILL' : isNoiseBandType(row.setup_type) ? 'NB_MISSING_FILL' : isGapReversalType(row.setup_type) ? 'GAP_MISSING_FILL' : isPayrollsAmType(row.setup_type) ? 'PAY_MISSING_FILL' : isRetailEveType(row.setup_type) ? 'RETAIL_MISSING_FILL' : 'MES_MISSING_FILL';
       await query(
         `INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)
          SELECT $1::date, $2::varchar, $4::varchar, $3::text
@@ -239,6 +245,12 @@ export async function structurallyInvalidateSetups(io) {
   for (const row of activeWithTime.rows) {
     if (row.setup_type.startsWith('GOLD_MONTH_')) continue;   // GOLD_MONTH_ (2026-12-13, cv-076 item 2, HIGH): an NQ opening-range break must never INVALIDATE a gold row and mark it to the NQ price (the row's P&L is the broker's)
     if (isExpiryTradeType(row.setup_type)) continue;   // EXPIRY_ (2026-12-13, register row 487, cv-076 item 2, HIGH): an NQ opening-range break must never INVALIDATE an expiry row (MNQ or MES seat) and mark it to the NQ price; the trade is entered at 10:00 and its P&L is the broker's
+    if (isRetailEveType(row.setup_type)) continue;   // RETAIL_EVE_ (2026-12-15, register row 598, cv-076 item 2, HIGH): it enters at 09:30:00 INSIDE the opening range by design and is held to 15:55; the universal opening-range rule below must never INVALIDATE it and mark it to the NQ price
+    if (isPayrollsAmType(row.setup_type)) continue;   // PAYROLLS_AM_ (2026-12-15, register row 593, cv-076 item 2, HIGH): the ES seat is held until 10:30, past the RTH open: the universal opening-range rule below must never INVALIDATE it and mark it to the NQ price
+    if (isCrudeApiType(row.setup_type)) continue;   // CRUDE_API_ (2026-12-14, design 9.10): likewise, an NQ opening-range break must never INVALIDATE a crude row or mark it to the NQ price
+    if (isGoldAuctionType(row.setup_type)) continue;   // GOLD_AUCTION_ (2026-12-14, cv-076 item 2, HIGH): an NQ opening-range break must never INVALIDATE a gold row and mark it to the NQ price (the row's P&L is the broker's)
+    if (isGapReversalType(row.setup_type)) continue;   // GAP_REVERSAL_ (2026-12-14, cv-076 item 2, HIGH): it enters at 09:30 inside the opening range by design; the universal opening-range rule below would INVALIDATE it and mark it to the NQ price
+    if (isNoiseBandType(row.setup_type)) continue;   // NOISE_BAND_ (2026-12-13, cv-076 item 2, HIGH): it enters on a range break by design; the universal opening-range rule below would INVALIDATE it and mark it to the NQ price
     // AMT_TELL_ rows trade THROUGH the opening-range break by design (the V1 rule's exits are the detector's, written by amtTellOrders.js): the universal OR-break rule below would invalidate them on exactly that break.
     if (row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('BREAK_RETEST_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_') || row.setup_type.startsWith('OOB_ORB_')) continue;   // BREAK_RETEST_ (2026-12-08): its own resolver branch (breakRetest.js)   // STRONG_OPEN_ (2026-12-05): its exits are its own stop / target / 11:59 timeout (resolveSetups.js)   // GRIND_UP_ (2026-11-30): SHADOW only, never reaches this ACTIVE-only loop; skipped explicitly (cv-076)
     if (isSimForwardTest(row.setup_type)) continue;   // A30c (2026-11-12): the Sim1 forward-test types resolve by stop / target / expiry exactly as their SHADOW record did (that record never faced this ACTIVE-only check)

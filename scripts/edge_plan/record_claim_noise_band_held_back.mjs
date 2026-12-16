@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-13: register row 502, the one held-back look at row 500's rule (docs/NOISE_BAND_MOMENTUM_PREREG_20261213.md section 9). No bar after 2025-05-16 read yet for a result.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'noise_band_held_back_20261213', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-13', sourceFile: 'scripts/edge_plan/noise_band_held_back.py',
+  unblockCondition: 'Run check, then (as its own command) run --user-go: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/noise_band_held_back.py; then update this claim with the result.',
+  claimText: 'REGISTERED, NOT RUN (register row 502; frozen plan docs/NOISE_BAND_MOMENTUM_PREREG_20261213.md section 9; user go 2026-12-13). The row 500 noise-band whole-day trend rule, unchanged, on the held-back sessions 2025-05-17..2026-12-11 (end pinned; the sealed year spent once, the months after read with it). One counted test: NQ on one MNQ, mean net dollars a session as traded after 2.00 USD cost, one-sided 0.05; ES beside. Verdicts fixed in advance: HELD UP ON ITS OWN / CLEARLY NEGATIVE / WEAKER THAN ITS HISTORY / NOT TOLD APART.' });
+console.log('claim recorded'); process.exit(0);

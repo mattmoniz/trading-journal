@@ -26,13 +26,15 @@ const evShort = { ...evLong, id: 2, level_name: 'MS1', action: 'SHORT', dir: -1,
 const okCtx = { off: false, sim: true, armed: true, earlyClose: false, ref: { close: 4101.6, age_sec: 5 }, busyRow: false, busyBroker: false, rosterLogOnly: false };
 const withEnv = async (k, v, fn) => { const old = process.env[k]; if (v === undefined) delete process.env[k]; else process.env[k] = v; try { return await fn(); } finally { if (old === undefined) delete process.env[k]; else process.env[k] = old; } };
 
-await t('shipped OFF, rehearsal on, config sane', () => {
+await t('PAPER on Sim1 (user 2026-12-15: delayed-feed setups on paper), rehearsal backup on, config sane', () => {
   assert.equal(GOLD_MONTH_ORDERS.enabled, false);
   assert.equal(GOLD_MONTH_ORDERS.scanWhenDisabled, true);
   assert.equal(getGoldMonthOrdersStatus().configuredEnabled, false);
   assert.equal(GOLD_MONTH_ORDERS.maxAgeSec, 90); assert.equal(GOLD_MONTH_ORDERS.refMaxAgeSec, 120); assert.equal(GOLD_MONTH_ORDERS.maxPriceGapFrac, 0.5);
   assert.equal(GOLD_MONTH_ORDERS.scanStartSec, 8 * 3600 + 21 * 60 + 5); assert.equal(GOLD_MONTH_ORDERS.scanEndSec, 13 * 3600 + 28 * 60); assert.equal(GOLD_MONTH_ORDERS.prepAtSec, 7 * 3600 + 30 * 60);
 });
+
+GOLD_MONTH_ORDERS.enabled = true;   // the tests below exercise the ON path; the shipped default is PAPER since 2026-12-15
 
 await t('root lookups: rootOfSetupType / type helpers / instruments / tick', () => {
   assert.equal(GOLD_MONTH_PREFIX, 'GOLD_MONTH_');

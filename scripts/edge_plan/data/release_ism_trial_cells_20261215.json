@@ -1,0 +1,155 @@
+{
+ "source": "row 596 look 1602, frozen 2026-12-15",
+ "cells": [
+  {
+   "key": "ISM_M/GC/DAY_BEFORE",
+   "report": "ISM_M",
+   "root": "GC",
+   "window": "DAY_BEFORE",
+   "dir": "SHORT",
+   "check_t": 2.056,
+   "usd_trade": 26.5,
+   "n_check": 39
+  },
+  {
+   "key": "ISM_M/CL/REST_OF_DAY",
+   "report": "ISM_M",
+   "root": "CL",
+   "window": "REST_OF_DAY",
+   "dir": "WITH",
+   "check_t": 1.839,
+   "usd_trade": 31.8,
+   "n_check": 41
+  },
+  {
+   "key": "ISM_S/ES/REST_OF_DAY",
+   "report": "ISM_S",
+   "root": "ES",
+   "window": "REST_OF_DAY",
+   "dir": "AGAINST",
+   "check_t": 1.838,
+   "usd_trade": 41.62,
+   "n_check": 40
+  },
+  {
+   "key": "ISM_S/6J/REST_OF_DAY",
+   "report": "ISM_S",
+   "root": "6J",
+   "window": "REST_OF_DAY",
+   "dir": "AGAINST",
+   "check_t": 1.799,
+   "usd_trade": 1.48,
+   "n_check": 41
+  },
+  {
+   "key": "ISM_S/ZN/AFTER_1H",
+   "report": "ISM_S",
+   "root": "ZN",
+   "window": "AFTER_1H",
+   "dir": "WITH",
+   "check_t": 1.742,
+   "usd_trade": 7.77,
+   "n_check": 40
+  },
+  {
+   "key": "ISM_M/GC/PRE_2H",
+   "report": "ISM_M",
+   "root": "GC",
+   "window": "PRE_2H",
+   "dir": "LONG",
+   "check_t": 1.656,
+   "usd_trade": 32.72,
+   "n_check": 41
+  },
+  {
+   "key": "ISM_S/NQ/UNWIND",
+   "report": "ISM_S",
+   "root": "NQ",
+   "window": "UNWIND",
+   "dir": "WITH",
+   "check_t": 1.58,
+   "usd_trade": 28.29,
+   "n_check": 41
+  },
+  {
+   "key": "ISM_M/CL/DURING",
+   "report": "ISM_M",
+   "root": "CL",
+   "window": "DURING",
+   "dir": "AGAINST",
+   "check_t": 1.545,
+   "usd_trade": 1.7,
+   "n_check": 40
+  },
+  {
+   "key": "ISM_M/GC/REST_OF_DAY",
+   "report": "ISM_M",
+   "root": "GC",
+   "window": "REST_OF_DAY",
+   "dir": "WITH",
+   "check_t": 1.476,
+   "usd_trade": 13.74,
+   "n_check": 41
+  },
+  {
+   "key": "ISM_S/NQ/REST_OF_DAY",
+   "report": "ISM_S",
+   "root": "NQ",
+   "window": "REST_OF_DAY",
+   "dir": "AGAINST",
+   "check_t": 1.42,
+   "usd_trade": 48.8,
+   "n_check": 40
+  },
+  {
+   "key": "ISM_M/6J/NEXT_DAY",
+   "report": "ISM_M",
+   "root": "6J",
+   "window": "NEXT_DAY",
+   "dir": "AGAINST",
+   "check_t": 1.339,
+   "usd_trade": 3.95,
+   "n_check": 40
+  },
+  {
+   "key": "ISM_M/6J/REST_OF_DAY",
+   "report": "ISM_M",
+   "root": "6J",
+   "window": "REST_OF_DAY",
+   "dir": "WITH",
+   "check_t": 1.33,
+   "usd_trade": 0.02,
+   "n_check": 40
+  },
+  {
+   "key": "ISM_S/RTY/REST_OF_DAY",
+   "report": "ISM_S",
+   "root": "RTY",
+   "window": "REST_OF_DAY",
+   "dir": "AGAINST",
+   "check_t": 1.269,
+   "usd_trade": 14.55,
+   "n_check": 40
+  },
+  {
+   "key": "ISM_M/GC/UNWIND",
+   "report": "ISM_M",
+   "root": "GC",
+   "window": "UNWIND",
+   "dir": "AGAINST",
+   "check_t": 1.125,
+   "usd_trade": 4.91,
+   "n_check": 41
+  },
+  {
+   "key": "ISM_M/SI/PRE_2H",
+   "report": "ISM_M",
+   "root": "SI",
+   "window": "PRE_2H",
+   "dir": "LONG",
+   "check_t": 1.118,
+   "usd_trade": 62.06,
+   "n_check": 41
+  }
+ ]
+}

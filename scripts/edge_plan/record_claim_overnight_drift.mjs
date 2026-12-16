@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-13: register row 506 (docs/OVERNIGHT_DRIFT_PREREG_20261213.md). No signed outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'overnight_drift_20261213', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-13', sourceFile: 'scripts/edge_plan/overnight_drift.py',
+  unblockCondition: 'Build and audit scripts/edge_plan/overnight_drift.py, append its power line to the prereg, then run it once; update this claim with the result.',
+  claimText: 'REGISTERED, NOT RUN (register row 506; frozen prereg docs/OVERNIGHT_DRIFT_PREREG_20261213.md). The published overnight drift (Boyarchenko, Larsen, Whelan; New York Fed Staff Report 917) on the Nasdaq future, explore years 2016-09..2025-05-16: T1 long 02:00 to 03:00 New York every night; T2 long 01:30 to 03:30 only after a US close with negative relative signed volume (15:15 to 16:15). Two counted one-sided tests on the move after costs as a share of ADR20, Holm 0.10, clock baseline, both halves. ES beside. Mechanism: dealers who absorbed selling into the US close sell inventory down as European traders arrive.' });
+console.log('claim recorded'); process.exit(0);

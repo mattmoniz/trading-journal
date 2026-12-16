@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-13: register row 501, the forward paper log of row 500 (docs/NOISE_BAND_MOMENTUM_PREREG_20261213.md section 8). No forward session exists yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'noise_band_forward_20261213', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-13', sourceFile: 'scripts/edge_plan/noise_band_forward.py',
+  unblockCondition: 'The one read: scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/noise_band_forward.py read, at 60 NQ paper trades or on 2027-03-31; refused before that and after one read.',
+  claimText: 'REGISTERED, NO FORWARD SESSION YET (register row 501; prereg docs/NOISE_BAND_MOMENTUM_PREREG_20261213.md section 8). Forward paper log of the row 500 noise-band whole-day trend rule on NQ (judged) and ES (beside) from 2026-12-14, nightly, through the row 500 functions; no orders; counts only until the one read at 60 NQ paper trades or 2027-03-31; NEGATIVE = mean under minus 100 USD a trade on one MNQ after costs. Saved on the user instruction of 2026-12-13 to save positive setups regardless.' });
+console.log('claim recorded'); process.exit(0);

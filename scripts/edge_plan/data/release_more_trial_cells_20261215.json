@@ -1,0 +1,175 @@
+{
+ "source": "row 602 look 1609, frozen 2026-12-15",
+ "cells": [
+  {
+   "key": "FOMC_MIN/6E/AFTER_2H",
+   "report": "FOMC_MIN",
+   "root": "6E",
+   "window": "AFTER_2H",
+   "dir": "AGAINST",
+   "check_t": 2.473,
+   "usd_trade": 1.34,
+   "n_check": 26
+  },
+  {
+   "key": "FOMC_MIN/ZN/NEXT_DAY",
+   "report": "FOMC_MIN",
+   "root": "ZN",
+   "window": "NEXT_DAY",
+   "dir": "WITH",
+   "check_t": 2.462,
+   "usd_trade": 91.01,
+   "n_check": 21
+  },
+  {
+   "key": "FOMC_MIN/6J/PRE_2H",
+   "report": "FOMC_MIN",
+   "root": "6J",
+   "window": "PRE_2H",
+   "dir": "SHORT",
+   "check_t": 2.221,
+   "usd_trade": 3.83,
+   "n_check": 27
+  },
+  {
+   "key": "FOMC_MIN/6E/AFTER_1H",
+   "report": "FOMC_MIN",
+   "root": "6E",
+   "window": "AFTER_1H",
+   "dir": "AGAINST",
+   "check_t": 2.157,
+   "usd_trade": 0.84,
+   "n_check": 26
+  },
+  {
+   "key": "FOMC_MIN/6J/OVERNIGHT",
+   "report": "FOMC_MIN",
+   "root": "6J",
+   "window": "OVERNIGHT",
+   "dir": "SHORT",
+   "check_t": 2.148,
+   "usd_trade": 20.13,
+   "n_check": 27
+  },
+  {
+   "key": "FOMC_MIN/ZN/PRE_2H",
+   "report": "FOMC_MIN",
+   "root": "ZN",
+   "window": "PRE_2H",
+   "dir": "SHORT",
+   "check_t": 2.064,
+   "usd_trade": 6.41,
+   "n_check": 26
+  },
+  {
+   "key": "PHILLY/SI/AFTER_2H",
+   "report": "PHILLY",
+   "root": "SI",
+   "window": "AFTER_2H",
+   "dir": "WITH",
+   "check_t": 2.041,
+   "usd_trade": 28.78,
+   "n_check": 39
+  },
+  {
+   "key": "PHILLY/6J/AFTER_2H",
+   "report": "PHILLY",
+   "root": "6J",
+   "window": "AFTER_2H",
+   "dir": "WITH",
+   "check_t": 2.016,
+   "usd_trade": 1.21,
+   "n_check": 39
+  },
+  {
+   "key": "FOMC_MIN/GC/PRE_2H",
+   "report": "FOMC_MIN",
+   "root": "GC",
+   "window": "PRE_2H",
+   "dir": "SHORT",
+   "check_t": 1.981,
+   "usd_trade": 20.77,
+   "n_check": 27
+  },
+  {
+   "key": "FOMC_MIN/GC/REST_OF_DAY",
+   "report": "FOMC_MIN",
+   "root": "GC",
+   "window": "REST_OF_DAY",
+   "dir": "WITH",
+   "check_t": 1.968,
+   "usd_trade": 10.78,
+   "n_check": 26
+  },
+  {
+   "key": "FOMC_MIN/NQ/REST_OF_DAY",
+   "report": "FOMC_MIN",
+   "root": "NQ",
+   "window": "REST_OF_DAY",
+   "dir": "AGAINST",
+   "check_t": 1.741,
+   "usd_trade": 62.74,
+   "n_check": 25
+  },
+  {
+   "key": "PHILLY/GC/AFTER_2H",
+   "report": "PHILLY",
+   "root": "GC",
+   "window": "AFTER_2H",
+   "dir": "WITH",
+   "check_t": 1.634,
+   "usd_trade": 10.21,
+   "n_check": 41
+  },
+  {
+   "key": "PHILLY/ES/UNWIND",
+   "report": "PHILLY",
+   "root": "ES",
+   "window": "UNWIND",
+   "dir": "AGAINST",
+   "check_t": 1.56,
+   "usd_trade": 0.04,
+   "n_check": 41
+  },
+  {
+   "key": "FOMC_MIN/RTY/REST_OF_DAY",
+   "report": "FOMC_MIN",
+   "root": "RTY",
+   "window": "REST_OF_DAY",
+   "dir": "AGAINST",
+   "check_t": 1.46,
+   "usd_trade": 5.2,
+   "n_check": 25
+  },
+  {
+   "key": "FOMC_MIN/NQ/AFTER_1H",
+   "report": "FOMC_MIN",
+   "root": "NQ",
+   "window": "AFTER_1H",
+   "dir": "AGAINST",
+   "check_t": 1.434,
+   "usd_trade": 8.86,
+   "n_check": 25
+  },
+  {
+   "key": "PHILLY/ES/DAY_BEFORE",
+   "report": "PHILLY",
+   "root": "ES",
+   "window": "DAY_BEFORE",
+   "dir": "SHORT",
+   "check_t": 1.306,
+   "usd_trade": 35.16,
+   "n_check": 40
+  },
+  {
+   "key": "PHILLY/SI/DAY_BEFORE",
+   "report": "PHILLY",
+   "root": "SI",
+   "window": "DAY_BEFORE",
+   "dir": "SHORT",
+   "check_t": 1.116,
+   "usd_trade": 62.65,
+   "n_check": 40
+  }
+ ]
+}

@@ -1,0 +1,161 @@
+date,report,clock_et,source
+2026-12-16,RETAIL,08:30,census.gov/retail/release_schedule.html (November 2026 data; fetched 2026-12-15 19:4x ET)
+2026-12-23,GDP,08:30,bea.gov/news/schedule/full (2026 rows end December 23; fetched 2026-12-15)
+2027-01-28,GDP,08:30,bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-02-25,GDP,08:30,bea.gov/news/schedule/next-year
+2027-03-31,GDP,08:30,bea.gov/news/schedule/next-year
+2027-04-29,GDP,08:30,bea.gov/news/schedule/next-year
+2027-05-27,GDP,08:30,bea.gov/news/schedule/next-year
+2027-06-25,GDP,08:30,bea.gov/news/schedule/next-year
+2027-07-29,GDP,08:30,bea.gov/news/schedule/next-year
+2027-08-25,GDP,08:30,bea.gov/news/schedule/next-year
+2027-09-30,GDP,08:30,bea.gov/news/schedule/next-year
+2027-10-28,GDP,08:30,bea.gov/news/schedule/next-year
+2027-11-24,GDP,08:30,bea.gov/news/schedule/next-year
+2027-12-22,GDP,08:30,bea.gov/news/schedule/next-year
+2027-01-15,RETAIL,08:30,census.gov/retail/release_schedule.html (December 2026 data; fetched 2026-12-15)
+2027-02-17,RETAIL,08:30,census.gov/retail/release_schedule.html
+2027-03-16,RETAIL,08:30,census.gov/retail/release_schedule.html
+2027-04-16,RETAIL,08:30,census.gov/retail/release_schedule.html
+2027-05-14,RETAIL,08:30,census.gov/retail/release_schedule.html
+2027-06-16,RETAIL,08:30,census.gov/retail/release_schedule.html
+2027-07-16,RETAIL,08:30,census.gov/retail/release_schedule.html
+2027-08-16,RETAIL,08:30,census.gov/retail/release_schedule.html
+2027-09-16,RETAIL,08:30,census.gov/retail/release_schedule.html
+2027-10-15,RETAIL,08:30,census.gov/retail/release_schedule.html
+2027-11-16,RETAIL,08:30,census.gov/retail/release_schedule.html
+2027-12-15,RETAIL,08:30,census.gov/retail/release_schedule.html
+2027-01-05,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2027-02-02,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2027-03-09,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2027-03-30,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2027-05-04,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2027-06-02,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2027-06-29,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2027-08-03,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2027-08-31,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2027-10-05,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2027-11-02,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2027-12-01,JOLTS,10:00,https://www.bls.gov/schedule/news_release/jolts.htm (fetched 2026-12-15)
+2026-12-18,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=79628 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-01-22,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-02-26,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-03-25,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-04-23,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-05-21,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-06-25,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-07-30,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-08-27,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-09-24,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-10-22,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-11-19,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2027-12-17,UMICH,10:00,"https://data.sca.isr.umich.edu/fetchdoc.php?docid=81621 (Final release only, as the history has one date a month) (fetched 2026-12-15)"
+2026-12-17,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview-2026.html (fetched 2026-12-15)
+2027-01-20,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-02-18,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-03-17,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-04-20,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-05-18,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-06-17,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-07-20,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-08-17,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-09-21,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-10-19,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-11-17,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-12-16,HOUSING,08:30,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2026-12-23,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview-2026.html (fetched 2026-12-15)
+2027-01-27,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-02-24,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-03-23,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-04-23,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-05-25,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-06-24,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-07-26,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-08-24,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-09-24,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-10-26,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-11-24,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-12-22,NEWHOME,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (fetched 2026-12-15)
+2027-01-07,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2027-02-03,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2027-03-04,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2027-04-02,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2027-05-04,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2027-06-03,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2027-07-02,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2027-08-03,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2027-09-02,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2027-10-04,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2027-11-03,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2027-12-02,FACTORY,10:00,https://www.census.gov/economic-indicators/calendar-listview.html (M3 full report) (fetched 2026-12-15)
+2026-12-16,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-01-15,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-02-17,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-03-15,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-04-15,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-05-17,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-06-16,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-07-16,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-08-17,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-09-16,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-10-18,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-11-17,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2027-12-16,INDPRO,09:15,https://www.federalreserve.gov/releases/g17/release_dates.htm (fetched 2026-12-15)
+2026-12-23,PCE,08:30,https://www.bea.gov/news/schedule/full (fetched 2026-12-15)
+2027-01-28,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-02-25,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-03-31,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-04-29,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-05-27,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-06-25,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-07-29,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-08-25,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-09-30,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-10-28,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-11-24,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-12-22,PCE,08:30,https://www.bea.gov/news/schedule/next-year (fetched 2026-12-15)
+2027-01-04,ISM_M,10:00,RULE 1st business day
+2027-01-06,ISM_S,10:00,RULE 3rd business day
+2027-02-01,ISM_M,10:00,RULE 1st business day
+2027-02-03,ISM_S,10:00,RULE 3rd business day
+2027-03-01,ISM_M,10:00,RULE 1st business day
+2027-03-03,ISM_S,10:00,RULE 3rd business day
+2027-04-01,ISM_M,10:00,RULE 1st business day
+2027-04-05,ISM_S,10:00,RULE 3rd business day
+2027-05-03,ISM_M,10:00,RULE 1st business day
+2027-05-05,ISM_S,10:00,RULE 3rd business day
+2027-06-01,ISM_M,10:00,RULE 1st business day
+2027-06-03,ISM_S,10:00,RULE 3rd business day
+2027-07-01,ISM_M,10:00,RULE 1st business day
+2027-07-06,ISM_S,10:00,RULE 3rd business day
+2027-08-02,ISM_M,10:00,RULE 1st business day
+2027-08-04,ISM_S,10:00,RULE 3rd business day
+2027-09-01,ISM_M,10:00,RULE 1st business day
+2027-09-03,ISM_S,10:00,RULE 3rd business day
+2027-10-01,ISM_M,10:00,RULE 1st business day
+2027-10-05,ISM_S,10:00,RULE 3rd business day
+2027-11-01,ISM_M,10:00,RULE 1st business day
+2027-11-03,ISM_S,10:00,RULE 3rd business day
+2027-12-01,ISM_M,10:00,RULE 1st business day
+2027-12-03,ISM_S,10:00,RULE 3rd business day
+2026-12-30,FOMC_MIN,14:00,RULE event_calendar FOMC_DECISION + 21 days (row 602; volume-validated x1.58)
+2027-02-17,FOMC_MIN,14:00,RULE event_calendar FOMC_DECISION + 21 days (row 602; volume-validated x1.58)
+2027-04-07,FOMC_MIN,14:00,RULE event_calendar FOMC_DECISION + 21 days (row 602; volume-validated x1.58)
+2027-05-19,FOMC_MIN,14:00,RULE event_calendar FOMC_DECISION + 21 days (row 602; volume-validated x1.58)
+2027-06-30,FOMC_MIN,14:00,RULE event_calendar FOMC_DECISION + 21 days (row 602; volume-validated x1.58)
+2027-08-18,FOMC_MIN,14:00,RULE event_calendar FOMC_DECISION + 21 days (row 602; volume-validated x1.58)
+2027-10-06,FOMC_MIN,14:00,RULE event_calendar FOMC_DECISION + 21 days (row 602; volume-validated x1.58)
+2027-12-08,FOMC_MIN,14:00,RULE event_calendar FOMC_DECISION + 21 days (row 602; volume-validated x1.58)
+2026-12-17,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-01-21,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-02-18,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-03-18,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-04-15,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-05-20,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-06-17,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-07-15,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-08-19,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-09-16,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-10-21,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-11-18,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)
+2027-12-16,PHILLY,08:30,RULE 3rd Thursday (row 602; volume-validated x1.78)

@@ -169,6 +169,8 @@ All four are RTH by construction (10:00 entry). The only Globex piece, the expir
 5. A restart only when truly flat, with the user's OK.
 6. Confirm the first live order's symbol (MNQH27 / MESH27) and its fill. Watch the first stop placement from the fill.
 
+**2026-12-13 15:23, steps 4-5 done for the Friday seats.** Review-only pass (Sonnet, read-only): no blocking defect. Taken: F1, the live reader no longer decides on a forward-filled close (a missing 09:59 bar = STALE, no order; replay keeps the paper log's forward fill). Recorded, not changed: the NQ feed gate also covers the MES seats (fail-closed), expiry rows are read by the main model's shared gates, the clock exit writes its P&L from the exit fill a moment later (same as gold), a zero / tiny ADR has no plausibility floor, one transient reader failure loses the day (fail-closed). The user's pick (decision `expiry_sim1_vs_prop_mirror_20261213`): **Friday short seats ON (MNQ + MES), outside the prop mirror; morning long seats OFF (paper only).** Step 6 is owed on Fri 2026-12-18 at 10:00 ET, and needs the SierraChart-DTC charts on NQH27 / ESH27 first.
+
 ## 8. The paper log mirrors Sim1
 
 Row 485 already logs K1A / K1B with no stop. Before the first forward session, Addendum B adds the stopped versions as described arms:

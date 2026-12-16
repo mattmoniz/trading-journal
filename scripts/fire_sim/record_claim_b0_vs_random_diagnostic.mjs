@@ -1,0 +1,7 @@
+// Claim at registration (co-023), 2026-12-13: register row 490 (docs/B0_VS_RANDOM_DIAGNOSTIC_PREREG_20261213.md), look 1370. No cut read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'b0_vs_random_diagnostic_20261213', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-13',
+  sourceFile: 'scripts/fire_sim/b0_vs_random_diagnostic.py',
+  unblockCondition: 'Run: scratch/.venv/bin/python -I -W ignore scripts/fire_sim/b0_vs_random_diagnostic.py (look 1370 is logged); then update this claim with the result.',
+  claimText: 'REGISTERED, RUNNING (register row 490, look 1370). Asked by the user 2026-12-13: why does the tournament champion B0 lose to its own day-matched random placebo (forward 2026-11-26..12-11: B0 minus 1,498.50 dollars on 125 trades vs placebo median plus 490; replay 2026-07-09..11-25: minus 5,358 vs plus 4,206). Ten frozen descriptive cuts on scratch/lab/b0_context.pkl, replay and forward side by side (B0 reason, ON vs benched unit-days with a day-blocked CI, switch age, prior unit result, unit, session / style / side, time of day, VIX1D and env, daily lean, fire order). Descriptive only: a cell is a lead when the sign agrees in both windows, replay N is at least 20 and it survives dropping the best and the worst day. Output feeds the B9 composite design. No result yet.' });
+console.log('claim recorded'); process.exit(0);

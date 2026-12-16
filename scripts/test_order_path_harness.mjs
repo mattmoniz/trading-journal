@@ -28,6 +28,7 @@ const withRosterOn = async (fn) => { TRADE_ROSTER.enabled = true; try { return a
 let passed = 0, failed = 0;
 const failures = [];
 async function scenario(name, fn) {
+  if (process.env.HARNESS_ONLY && !name.includes(process.env.HARNESS_ONLY)) return;   // dev filter: HARNESS_ONLY=NOISE_BAND runs just those scenarios
   await resetHarnessTables(query);
   prot._resetProtectionSweepStateForTests();
   realSwitch.arm('harness');
@@ -3819,14 +3820,14 @@ await scenario('GOLD_MONTH (2026-12-13, MGC): the service ladder against the DB:
     const r = await setupRow(l.setup_id); assert.deepEqual([r.status, r.origin_status, r.suppression_reason], ['ACTIVE', 'SHADOW', reason], nm);
     assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups WHERE setup_type LIKE 'GOLD\\_MONTH\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`)).rows[0].n, 0, `${nm}: no live row was created`);
   }
-  // 5. a stale event (age > 90 s) is SKIPPED_LATE as a twin; the default enabled:false config makes the real default path SKIPPED_DISABLED
+  // 5. a stale event (age > 90 s) is SKIPPED_LATE as a twin; the default enabled:true config inserts and links an ACTIVE row cleanly
   const late = await ev({ level: 'LATE', level_px: 3900, age: 200 });
   await goldMod.considerEntries(deps());
   assert.equal((await evRow(late)).link_status, 'SKIPPED_LATE'); assert.ok((await evRow(late)).setup_id);
   const dflt = await ev({ level: 'DFLT', level_px: 3800 });
   await goldMod.considerEntries({ simFn: () => true, armedFn: () => true, earlyCloseFn: () => false, rosterFn: () => false, refFn: async () => ({ close: 4101.5, age_sec: 3 }), sweepFn: () => {}, timelineFn: async () => {} });
-  assert.equal((await evRow(dflt)).link_status, 'SKIPPED_DISABLED', 'shipped enabled:false: the dress rehearsal writes SHADOW twins, never an order'); assert.ok((await evRow(dflt)).setup_id);
-  assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups WHERE setup_type LIKE 'GOLD\\_MONTH\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`)).rows[0].n, 0);
+  assert.equal((await evRow(dflt)).link_status, 'LINKED', 'default enabled:true inserts an ACTIVE gold row cleanly'); assert.ok((await evRow(dflt)).setup_id);
+  assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups WHERE setup_type LIKE 'GOLD\\_MONTH\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`)).rows[0].n, 1);
 });
 
 await scenario('GOLD_MONTH (2026-12-13, MGC): reader alarms (stale GC feed, no scid, no prep, a failed prep) never pause the service; SIERRA_USE_OCO_BRACKET self-pauses it (the placeholder target would become a real order); a self-paused service writes twins only', async () => {
@@ -3845,6 +3846,78 @@ await scenario('GOLD_MONTH (2026-12-13, MGC): reader alarms (stale GC feed, no s
   assert.equal(await goldMod.guardOcoBracket({ SIERRA_USE_OCO_BRACKET: 'false' }), false); assert.equal(goldMod.getGoldMonthOrdersStatus().selfPaused, null);
   assert.equal(await goldMod.guardOcoBracket({ SIERRA_USE_OCO_BRACKET: 'true' }), true);
   assert.match(String(goldMod.getGoldMonthOrdersStatus().selfPaused), /GOLD_OCO_BRACKET/); assert.ok((await kinds()).includes('GOLD_OCO_BRACKET'));
+});
+
+await scenario('GOLD_MONTH (2026-12-14, MGC vs EQUITY DLL): -$1,050 MGC loss blocks GOLD_MONTH_LONG (GUARD_DLL) without blocking OOB_ORB_LONG (MNQ), and -$1,050 MNQ loss blocks OOB_ORB_LONG without blocking GOLD_MONTH_LONG', async (ctx) => {
+  const savedUsd = process.env.DTC_DLL_LIMIT_USD;
+  const savedMgcUsd = process.env.DTC_DLL_LIMIT_MGC_USD;
+  const savedGbx = process.env.DTC_GLOBEX_TRADE_ACCOUNT;
+  process.env.DTC_DLL_LIMIT_USD = '1000';
+  process.env.DTC_DLL_LIMIT_MGC_USD = '1000';
+  process.env.DTC_GLOBEX_TRADE_ACCOUNT = 'TEST-ACCT';
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await goldSymbols();
+  const seedPriorLoss = async ({ setupType, symbol, brokerPnl, firedAt }) => {
+    const lid = await goldSeed({ setupType, originStatus: 'ACTIVE', status: 'ACTIVE', entryLevel: 4100, stopLevel: 4000, t1Level: 5100, firedAt });
+    await query(`UPDATE active_setups SET trade_date = CURRENT_DATE, status = 'RESOLVED', origin_status = 'ACTIVE', broker_pnl = $2, resolved_at = NOW() WHERE id = $1`, [lid, brokerPnl]);
+    await query(`INSERT INTO order_placements (setup_id, purpose, client_order_id, symbol, exchange, side, order_type, quantity, trade_account, status, filled_quantity, position_open, submitted_at)
+                 VALUES ($1, 'ENTRY', $2, $3, '', 'BUY', 'MARKET', 1, 'TEST-ACCT', 'FILLED', 1, FALSE, NOW())`, [lid, `E${lid}`, symbol]);
+  };
+  try {
+    // Case A: -$1,050 on MGC blocks GOLD_MONTH_LONG -> GUARD_DLL, while OOB_ORB_LONG fills on MNQ
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+      await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness');
+      ctx.fake.book.clear(); ctx.fake.sent.length = 0; ctx.fake.cancels.length = 0; ctx.fake.positions.clear();
+      await seedPriorLoss({ setupType: 'GOLD_MONTH_SHORT', symbol: S.gold, brokerPnl: -1050, firedAt: '2026-11-25 08:25:00' });
+      ctx.fake.lastPrices.set(S.goldBare, 4101.4);
+      ctx.fake.lastPrices.set(S.mnqBare, 27500);
+      const gid = await goldSeed({ setupType: 'GOLD_MONTH_LONG', entryLevel: 4101.4, stopLevel: 4015.4, t1Level: 5101.4, firedAt: '2026-11-25 08:51:00' });
+      const mid = await goldSeed({ setupType: 'OOB_ORB_LONG', entryLevel: 27500, stopLevel: 27420, t1Level: 27660, firedAt: '2026-11-25 10:15:00' });
+      await sweepMod.sweepEntries(ctx.fake, {
+        eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+        entryFeedGateFn: async () => ({ ok: true }),
+        entryContractGateFn: async () => ({ blocked: false, reason: null }),
+        checkEntryGatesFn: async () => ({ blocked: false }),
+        now,
+      });
+      await ctx.settle();
+      const gRow = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id = $1`, [gid])).rows[0];
+      assert.deepEqual(gRow, { origin_status: 'SHADOW', status: 'ACTIVE', suppression_reason: 'GUARD_DLL' }, 'MGC loss blocks GOLD_MONTH_LONG with GUARD_DLL');
+      assert.equal(ctx.fake.sent.filter((p) => String(p.symbol).startsWith(S.goldBare)).length, 0, 'no MGC order sent');
+      assert.equal(ctx.fake.getPosition(S.goldBare), 0, 'MGC stays flat');
+      assert.equal(ctx.fake.getPosition(S.mnqBare), 1, 'MNQ OOB_ORB_LONG fills despite MGC DLL breach');
+      assert.equal((await query(`SELECT origin_status FROM active_setups WHERE id = $1`, [mid])).rows[0].origin_status, 'ACTIVE');
+    });
+
+    // Case B: -$1,050 on MNQ blocks OOB_ORB_LONG -> GUARD_DLL, while GOLD_MONTH_LONG fills on MGC
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+      await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness');
+      ctx.fake.book.clear(); ctx.fake.sent.length = 0; ctx.fake.cancels.length = 0; ctx.fake.positions.clear();
+      await seedPriorLoss({ setupType: 'OOB_ORB_SHORT', symbol: S.mnq, brokerPnl: -1050, firedAt: '2026-11-25 10:05:00' });
+      ctx.fake.lastPrices.set(S.goldBare, 4101.4);
+      ctx.fake.lastPrices.set(S.mnqBare, 27500);
+      const mid = await goldSeed({ setupType: 'OOB_ORB_LONG', entryLevel: 27500, stopLevel: 27420, t1Level: 27660, firedAt: '2026-11-25 10:15:00' });
+      const gid = await goldSeed({ setupType: 'GOLD_MONTH_LONG', entryLevel: 4101.4, stopLevel: 4015.4, t1Level: 5101.4, firedAt: '2026-11-25 08:51:00' });
+      await sweepMod.sweepEntries(ctx.fake, {
+        eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+        entryFeedGateFn: async () => ({ ok: true }),
+        entryContractGateFn: async () => ({ blocked: false, reason: null }),
+        checkEntryGatesFn: async () => ({ blocked: false }),
+        now,
+      });
+      await ctx.settle();
+      const mRow = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id = $1`, [mid])).rows[0];
+      assert.deepEqual(mRow, { origin_status: 'SHADOW', status: 'ACTIVE', suppression_reason: 'GUARD_DLL' }, 'MNQ loss blocks OOB_ORB_LONG with GUARD_DLL');
+      assert.equal(ctx.fake.sent.filter((p) => String(p.symbol).startsWith(S.mnqBare)).length, 0, 'no MNQ order sent');
+      assert.equal(ctx.fake.getPosition(S.mnqBare), 0, 'MNQ stays flat');
+      assert.equal(ctx.fake.getPosition(S.goldBare), 1, 'MGC GOLD_MONTH_LONG fills despite MNQ DLL breach');
+      assert.equal((await query(`SELECT origin_status FROM active_setups WHERE id = $1`, [gid])).rows[0].origin_status, 'ACTIVE');
+    });
+  } finally {
+    if (savedUsd === undefined) delete process.env.DTC_DLL_LIMIT_USD; else process.env.DTC_DLL_LIMIT_USD = savedUsd;
+    if (savedMgcUsd === undefined) delete process.env.DTC_DLL_LIMIT_MGC_USD; else process.env.DTC_DLL_LIMIT_MGC_USD = savedMgcUsd;
+    if (savedGbx === undefined) delete process.env.DTC_GLOBEX_TRADE_ACCOUNT; else process.env.DTC_GLOBEX_TRADE_ACCOUNT = savedGbx;
+  }
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -4033,15 +4106,17 @@ await scenario('EXPIRY (2026-12-13, row 487): the service ladder against the DB 
   const saved = Object.fromEntries(Object.entries(seats).map(([k, v]) => [k, { ...v }]));
   const setSeats = (on, cap = null) => { for (const k of Object.keys(seats)) { seats[k].enabled = on.includes(k); seats[k].maxStopUsd = cap; } };
   try {
-    // 0. SHIPPED CONFIG: every seat off -> every OK event is a SKIPPED_DISABLED twin, never a live row, never an order
-    for (const k of Object.keys(saved)) assert.equal(saved[k].enabled, false, `${k} ships off`);
+    // 0. EVERY SEAT OFF -> every OK event is a SKIPPED_DISABLED twin, never a live row, never an order. Since 2026-12-13 the config ships the two Friday shorts ON and the
+    //    two morning longs OFF (the user's pick), so the shipped state is asserted, then all four are switched off for this step.
+    for (const k of Object.keys(saved)) assert.equal(saved[k].enabled, k.startsWith('EXPIRY_FRIDAY_'), `${k} shipped state`);
+    setSeats([]);
     const ids0 = []; for (const t of Object.keys(TYPES)) ids0.push([t, await ev(t)]);
     await expMod.considerEntries(deps());
     for (const [t, id] of ids0) {
       const l = await evRow(id); assert.equal(l.link_status, 'SKIPPED_DISABLED', t); assert.ok(l.setup_id, `${t}: a twin row`);
       const r = await setupRow(l.setup_id); assert.deepEqual([r.setup_type, r.status, r.origin_status, r.suppression_reason], [t, 'ACTIVE', 'SHADOW', 'GUARD_SKIPPED_DISABLED'], t);
     }
-    assert.equal(await live(), 0, 'shipped off: no live row');
+    assert.equal(await live(), 0, 'every seat off: no live row');
     // 1. seats on: a free slot INSERTs an ACTIVE/ACTIVE row with the placeholder target, the 11:30 / 16:00 expiry, NULL fire tags, and the label fits VARCHAR(100)
     await query(`DELETE FROM active_setups; DELETE FROM expiry_week_events`);
     setSeats(Object.keys(saved));
@@ -4118,7 +4193,7 @@ await scenario('EXPIRY (2026-12-13, row 487): the service ladder against the DB 
   } finally {
     for (const [k, v] of Object.entries(saved)) Object.assign(seats[k], v);
   }
-  for (const k of Object.keys(saved)) assert.equal(seats[k].enabled, false, `${k} restored to shipped off`);
+  for (const k of Object.keys(saved)) assert.equal(seats[k].enabled, k.startsWith('EXPIRY_FRIDAY_'), `${k} restored to its shipped state (Friday shorts on, morning longs off)`);
 });
 
 await scenario('EXPIRY (2026-12-13, row 487): reader failures (a crash, an unusable answer) raise the non-pausing EXP_READER alarm and never pause the service; the reader of each root starts once per date', async () => {
@@ -4181,6 +4256,1357 @@ await scenario('EXPIRY (2026-12-13, row 487): reconcile raises the PAUSING alarm
   await run();
   assert.ok((await kinds()).includes('EXP_UNFLATTENED'));
   assert.match(String(expMod.getExpiryWeekOrdersStatus().selfPaused), /EXP_OCO_BRACKET/, 'the first pause wins: still the OCO reason from the scenario above');
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// NOISE_BAND_ (2026-12-13, noiseBandOrders.js, registers rows 500 / 505; 1 MNQ, shipped enabled:false). Scenarios drive the order path with seeded rows (stop distance = 0.25 x the reader's adr20, kept from the row and
+// re-measured from the FILL) and the service against a harness-schema copy of noise_band_events. Symbols come from contractSymbolForSetupType. Every scenario ends with the one-working-stop invariant (cv-115).
+// ---------------------------------------------------------------------------------------------------------------------------------
+const nbMod = await imp('server/services/noiseBandOrders.js');
+const nbFresh = (tag) => import(`${path.join(REPO, 'server/services/noiseBandOrders.js')}?fresh=${tag}${Date.now()}`);   // a NEW module instance = a fresh process's in-memory state
+const nbSyms = async () => {
+  const cs = await imp('server/services/sierraChart/contractSymbol.js');
+  const mnq = cs.contractSymbolForSetupType('NOISE_BAND_LONG', '2026-11-25').orderSymbol;
+  assert.equal(cs.contractSymbolForSetupType('NOISE_BAND_SHORT', '2026-11-25').orderSymbol, mnq); assert.equal(mnq, cs.contractSymbolForSetupType('OOB_ORB_LONG', '2026-11-25').orderSymbol); assert.match(mnq, /^MNQ/);
+  return { mnq, mnqBare: mnq.replace(/\.CME$/, '') };
+};
+const nbExpiryTs = '2026-11-25 10:00:00';
+const nbSeed = (o) => goldSeed({ firedAt: nbExpiryTs, ...o });
+const nbLevels = (px, dist, long) => ({ entryLevel: px, stopLevel: long ? px - dist : px + dist, t1Level: px + (long ? 1000 : -1000) });
+const nbRow = (id) => query(`SELECT status, resolution, resolution_method, actual_pnl::float, broker_pnl::float, pnl_source, price_at_resolution::float, resolved_at IS NOT NULL AS has_resolved_at FROM active_setups WHERE id = $1`, [id]).then((r) => r.rows[0]);
+const nbToday = (ids) => query(`UPDATE active_setups SET trade_date = CURRENT_DATE WHERE id = ANY($1)`, [ids]);   // the service reads CURRENT_DATE: seeded rows live on 2026-11-25 so the sweep's pinned clock applies
+const nbBack = (id, ts = '2026-11-25 10:00:00') => query(`UPDATE active_setups SET trade_date = '2026-11-25', fired_at = $2, expires_at = '2026-11-25 16:00:00' WHERE id = $1`, [id, ts]);   // ... and a row the service wrote today goes back so the pinned-clock sweep places it
+const nbDeps = (o = {}) => ({ simFn: () => true, armedFn: () => true, earlyCloseFn: () => false, rosterFn: () => false, offFn: () => false, sweepFn: () => {}, timelineFn: async () => {}, alarmFn: async () => {}, ...o });
+const nbOn = { ...nbMod.NOISE_BAND_ORDERS, enabled: true };
+const nbPnl = (entry, exit, long) => expPnl('MNQ', entry, exit, long);
+const nbResetBook = (ctx) => { ctx.fake.book.clear(); ctx.fake.sent.length = 0; ctx.fake.cancels.length = 0; ctx.fake.positions.clear(); ctx.fake.rejectNext.length = 0; };
+const nbEventTable = async () => {
+  await query(`CREATE TABLE IF NOT EXISTS noise_band_events (LIKE public.noise_band_events)`);   // a harness-schema copy of the shape; search_path=harness, nothing in public is touched
+  await query(`CREATE SEQUENCE IF NOT EXISTS noise_band_events_harness_seq`);
+  await query(`ALTER TABLE noise_band_events ALTER COLUMN id SET DEFAULT nextval('noise_band_events_harness_seq')`);
+  await query(`ALTER TABLE noise_band_events ALTER COLUMN detected_at SET DEFAULT NOW()::timestamp`);   // LIKE does not copy defaults
+  await query(`CREATE UNIQUE INDEX IF NOT EXISTS noise_band_events_harness_uq ON noise_band_events (root, trade_date, check_min)`);   // the LIKE copy has no constraint; insertEvent needs the conflict target
+  await query(`TRUNCATE noise_band_events`);
+};
+const nbToday0 = async () => (await query(`SELECT CURRENT_DATE::text AS d`)).rows[0].d;
+let nbEvN = 0;
+// a pending event as processCheck would write it (seat mode); minutes = the check (600 = 10:00)
+const nbEv = async (o = {}) => {
+  const d = await nbToday0(), m = o.check ?? (600 + 30 * (nbEvN++ % 12)), at = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const age = o.age ?? 5;
+  return query(`INSERT INTO noise_band_events (root, trade_date, check_min, at_time, state, contract, price, adr20, stop_dist, seat_state, act_exit, act_dir, fired_at, expires_at, link_status, detected_at)
+    VALUES ('NQ', CURRENT_DATE, $1, $2, $3, 'NQZ26', $4, $5, $6, 'flat', $7, $8, (NOW()::timestamp - make_interval(secs => $9)), CURRENT_DATE + time '16:00', $10, NOW()::timestamp) RETURNING id`,
+  [m, at, o.state ?? 'OK', o.px ?? 27500, o.adr === undefined ? 624 : o.adr, o.dist === undefined ? 156 : o.dist, o.exit ?? false, o.dir === undefined ? 1 : o.dir, age, o.link ?? null]).then((r) => r.rows[0].id);
+};
+const nbEvRow = (id) => query(`SELECT link_status, setup_id, exit_setup_id FROM noise_band_events WHERE id = $1`, [id]).then((r) => r.rows[0]);
+const nbAlarmKinds = async () => (await query(`SELECT DISTINCT kind FROM amt_tell_alarms WHERE kind LIKE 'NB\\_%' ORDER BY kind`)).rows.map((r) => r.kind);
+const nbOpenLong = async (ctx, now, S, { long = true, px = 27500, adr = 624, fill = px + 280, firedAt = nbExpiryTs } = {}) => {   // seed + sweep: a filled position with its resting stop; returns { id, dist }
+  const dist = nbMod.stopDistanceOf(adr);
+  ctx.fake.lastPrices.set(S.mnqBare, fill);
+  const id = await nbSeed({ setupType: long ? 'NOISE_BAND_LONG' : 'NOISE_BAND_SHORT', firedAt, ...nbLevels(px, dist, long) });
+  await goldSweepEntries(ctx, now, true); await ctx.settle();
+  return { id, dist, fill, long };
+};
+
+await scenario('NOISE_BAND (2026-12-13, rows 500 / 505): plain MARKET entry (no collar) with the broker STOP 0.25 x adr20 from the FILL for several adr20 values (fill 280 away from px_ref), long below / short above on the 0.25 grid, no placeholder-target order', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms();
+  for (const [adr, long, fill] of [[624, true, 27780], [889.6, false, 27220], [1000, true, 27500.25], [453.37, false, 27499.75]]) {
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {   // one per case: withSyntheticBars would clear the interceptor
+      await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+      const dist = nbMod.stopDistanceOf(adr), o = await nbOpenLong(ctx, now, S, { long, adr, fill });
+      assert.equal(ctx.fake.getPosition(S.mnqBare), long ? 1 : -1, `adr20 ${adr}: opened`);
+      assert.ok(ctx.fake.sent.some((p) => String(p.symbol).startsWith(S.mnqBare) && p.orderType === 'MARKET'), 'a plain MARKET entry on the MNQ symbol (collar-exempt)');
+      const st = ctx.fake.workingStops(long ? 'SELL' : 'BUY', S.mnqBare);
+      assert.equal(st.length, 1, `adr20 ${adr}: one broker STOP`); assert.equal(st[0].price1, long ? fill - dist : fill + dist, `adr20 ${adr}: stop = FILL -/+ ${dist} (0.25 x adr20 on the tick), not px_ref -/+ ${dist}`);
+      assert.equal(Math.round(st[0].price1 / 0.25) * 0.25, st[0].price1, 'on the 0.25 grid'); assert.equal(Math.abs(fill - st[0].price1), dist);
+      assert.equal(ctx.fake.workingOrders().filter((x) => x.orderType === 'LIMIT').length, 0, 'the placeholder target never became a broker order');
+      inv(ctx.fake);
+      assert.ok(o.id);
+    });
+  }
+});
+
+await scenario('NOISE_BAND (2026-12-13): 16:00:00 clock exit through the service watcher AND through the sweepExits expires_at clause alone; broker P&L at MNQ $2/pt; never walked on NQ bars', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms(), resMod = await imp('server/services/resolveSetups.js');
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    const o = await nbOpenLong(ctx, now, S, { long: true, fill: 27780 });
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 1); inv(ctx.fake);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [o.id]);
+    await withSyntheticBars([makeBar(etBarTs(-1), 20000)], () => resMod.resolveSetupsByPrice(null));
+    assert.equal((await nbRow(o.id)).status, 'ACTIVE', 'never walked on NQ bars, whatever the DB bars say');
+    ctx.fake.lastPrices.set(S.mnqBare, 27800);
+    await nbToday([o.id]); await nbMod.syncExits({ sweepFn: () => {} });
+    assert.deepEqual((await nbRow(o.id)).resolution_method, 'TIMEOUT_EXIT');
+    await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 0, 'flattened'); assert.equal(ctx.fake.workingStops(undefined, S.mnqBare).length, 0, 'no stop left resting'); inv(ctx.fake);
+    const done = await nbRow(o.id);
+    assert.deepEqual([done.status, done.resolution, done.resolution_method, done.pnl_source, done.actual_pnl], ['RESOLVED', 'TIME_EXPIRED', 'TIMEOUT_EXIT', 'BROKER', nbPnl(27780, 27800, true)]);
+    // the sweepExits expires_at clause alone (the service watcher stopped): an ACTIVE filled row past expires_at is flattened by sweepExits itself
+  });
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {   // a fresh harness: withSyntheticBars above cleared the interceptor
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+    const o2 = await nbOpenLong(ctx, now, S, { long: false, fill: 27220 }); assert.equal(ctx.fake.getPosition(S.mnqBare), -1);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [o2.id]);
+    ctx.fake.lastPrices.set(S.mnqBare, 27210);
+    await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 0, 'sweepExits flattened it on its own expires_at clause'); assert.equal(ctx.fake.workingStops(undefined, S.mnqBare).length, 0); inv(ctx.fake);
+  });
+});
+
+await scenario('NOISE_BAND (2026-12-13): a RULE exit at a check (no timeout, before expires_at): the service marks the row RESOLVED / RULE_EXIT, sweepExits flattens and cancels the stop, actual_pnl comes from the two broker fills in the closing path, never MARK_TO_MARKET, no pausing alarm', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms(), resMod = await imp('server/services/resolveSetups.js');
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    await query(`DELETE FROM amt_tell_alarms`);
+    const o = await nbOpenLong(ctx, now, S, { long: true, fill: 27780 });
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 1); assert.equal(ctx.fake.workingStops('SELL', S.mnqBare).length, 1); inv(ctx.fake);
+    await nbToday([o.id]);
+    ctx.fake.lastPrices.set(S.mnqBare, 27755.5);
+    const closed = await nbMod.markRuleExits({ sweepFn: () => {} });
+    assert.deepEqual(closed, [o.id]); const mid = await nbRow(o.id);
+    assert.deepEqual([mid.status, mid.resolution, mid.resolution_method, mid.has_resolved_at], ['RESOLVED', 'TIME_EXPIRED', 'RULE_EXIT', true], 'marked, resolved_at set, its own label');
+    assert.deepEqual(await nbMod.markRuleExits({ sweepFn: () => {} }), [], 'a second poll cannot double-resolve');
+    inv(ctx.fake);   // still one working stop while the flatten is pending
+    await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 0, 'flattened at the rule exit'); assert.equal(ctx.fake.workingStops(undefined, S.mnqBare).length, 0, 'the stop was cancelled'); inv(ctx.fake);
+    const done = await nbRow(o.id);
+    assert.deepEqual([done.status, done.resolution_method, done.pnl_source, done.actual_pnl, done.broker_pnl, done.price_at_resolution], ['RESOLVED', 'RULE_EXIT', 'BROKER', nbPnl(27780, 27755.5, true), nbPnl(27780, 27755.5, true), 27755.5], 'real actual_pnl from the broker fills; the label is kept');
+    assert.ok(done.actual_pnl < 0); assert.equal((await rows(o.id, 'ENTRY'))[0].position_open, false);
+    await withSyntheticBars([makeBar(etBarTs(-1), 20000)], () => resMod.resolveSetupsByPrice(null));
+    assert.deepEqual(await nbRow(o.id), done, 'the resolver leaves a rule-exited row alone');
+    for (let i = 0; i < 16; i++) await nbMod.reconcileNoiseBandOrders();
+    assert.deepEqual(await nbAlarmKinds(), [], 'a RULE_EXIT close is no generic-resolution / unflattened / double-entry misfire');
+    assert.equal(nbMod.getNoiseBandOrdersStatus().selfPaused, null); inv(ctx.fake);
+  });
+});
+
+await scenario('NOISE_BAND (2026-12-13): REVERSAL long -> short: old row RULE_EXIT + immediate flat first (one working stop at every instant), the short row is inserted ONLY once the position is flat, then enters with its stop from its own fill', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms();
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    await nbEventTable();
+    const o = await nbOpenLong(ctx, now, S, { long: true, fill: 27520 }); await nbToday([o.id]);
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 1); inv(ctx.fake);
+    const e = await nbEv({ exit: true, dir: -1, px: 27500 });
+    await nbMod.considerEntries(nbDeps({ cfg: nbOn }));
+    assert.equal((await nbRow(o.id)).resolution_method, 'RULE_EXIT'); assert.equal((await nbEvRow(e)).link_status, 'AWAIT_FLAT'); assert.equal((await nbEvRow(e)).exit_setup_id, o.id);
+    assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups WHERE setup_type = 'NOISE_BAND_SHORT'`)).rows[0].n, 0, 'no short row while the long position is open');
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 1); inv(ctx.fake);
+    await nbMod.considerEntries(nbDeps({ cfg: nbOn }));   // a second poll before the flatten: still nothing
+    assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups WHERE setup_type = 'NOISE_BAND_SHORT'`)).rows[0].n, 0);
+    await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 0); assert.equal(ctx.fake.workingStops(undefined, S.mnqBare).length, 0); inv(ctx.fake);
+    await nbMod.considerEntries(nbDeps({ cfg: nbOn }));   // the REAL busy helper: flat, nothing open
+    const ev = await nbEvRow(e); assert.equal(ev.link_status, 'LINKED'); const nr = (await query(`SELECT id, setup_type, stop_level::float, t1_level::float FROM active_setups WHERE id = $1`, [ev.setup_id])).rows[0];
+    assert.deepEqual([nr.setup_type, nr.stop_level, nr.t1_level], ['NOISE_BAND_SHORT', 27656, 26500]);
+    await nbBack(nr.id); ctx.fake.lastPrices.set(S.mnqBare, 27490.25);
+    await goldSweepEntries(ctx, now, true); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(S.mnqBare), -1, 'short entered'); const st = ctx.fake.workingStops(undefined, S.mnqBare);
+    assert.equal(st.length, 1); assert.equal(st[0].side, 'BUY'); assert.equal(st[0].price1, 27490.25 + 156, 'stop from the short row own fill'); inv(ctx.fake);
+  });
+});
+
+await scenario('NOISE_BAND (2026-12-13): an exit still IN FLIGHT at the next check: the seat reads FLAT, the entry leg waits as AWAIT_FLAT and is a SKIPPED_NOT_FLAT twin past the age limit; no entry is ever inserted while a position is open (one working stop throughout)', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms();
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    await nbEventTable();
+    const o = await nbOpenLong(ctx, now, S, { long: true, fill: 27500 }); await nbToday([o.id]);
+    await nbMod.markRuleExits({ sweepFn: () => {} });   // exit marked, the flatten has NOT gone out yet
+    assert.equal((await nbMod.readSeatState()).state, 'flattening');
+    const states = []; const d = await nbToday0();
+    await nbMod.processCheck({ date: d }, 660, { q: query, readerFn: async (r, at, st) => { states.push(st); return { status: 'OK', transition: 'enter', target_position: 1, seat_state: st, seat_target: 1, seat_transition: 'enter', adr20: 624, price: 27510 }; }, alarmFn: async () => {}, sweepFn: () => {}, cfg: nbOn });
+    assert.deepEqual(states, ['flat'], 'an exiting seat is read as flat');
+    const ev = (await query(`SELECT id, act_dir FROM noise_band_events WHERE check_min = 660`)).rows[0]; assert.equal(ev.act_dir, 1);
+    await query(`UPDATE noise_band_events SET fired_at = NOW()::timestamp - interval '5 seconds' WHERE id = $1`, [ev.id]);
+    await nbMod.considerEntries(nbDeps({ cfg: nbOn })); assert.equal((await nbEvRow(ev.id)).link_status, 'AWAIT_FLAT');
+    assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups WHERE setup_type = 'NOISE_BAND_LONG' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`)).rows[0].n, 0); inv(ctx.fake);
+    await query(`UPDATE noise_band_events SET fired_at = NOW()::timestamp - interval '120 seconds' WHERE id = $1`, [ev.id]);   // still not flat after the age limit
+    await nbMod.considerEntries(nbDeps({ cfg: nbOn }));
+    const l = await nbEvRow(ev.id); assert.equal(l.link_status, 'SKIPPED_NOT_FLAT'); assert.ok(l.setup_id);
+    assert.deepEqual((await query(`SELECT status, origin_status, suppression_reason FROM active_setups WHERE id = $1`, [l.setup_id])).rows[0], { status: 'ACTIVE', origin_status: 'SHADOW', suppression_reason: 'GUARD_SKIPPED_NOT_FLAT' });
+    await sweepMod.sweepExits(ctx.fake); await ctx.settle(300); assert.equal(ctx.fake.getPosition(S.mnqBare), 0); inv(ctx.fake);
+  });
+});
+
+await scenario('NOISE_BAND (2026-12-13): stop-out then RE-ENTRY at a later check (either side), the stop-out count from stored rows, the 2nd stop-out writes the SKIPPED_DAILY_CAP twin, and the count survives a fresh module instance', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms();
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    await nbEventTable(); const dist = nbMod.stopDistanceOf(624);
+    const stopOut = async (id, long, fill) => {   // fill the broker stop; the closing path writes the row
+      const stops = ctx.fake.workingStops(long ? 'SELL' : 'BUY', S.mnqBare); assert.equal(stops.length, 1);
+      ctx.fake.fillWorking(stops[0].clientOrderId, long ? fill - dist : fill + dist, true); await ctx.settle(300);
+      assert.equal(ctx.fake.getPosition(S.mnqBare), 0); const r = await nbRow(id); assert.equal(r.status, 'RESOLVED', 'the stop fill closes the row'); assert.equal(r.resolution, 'STOP_HIT'); assert.equal(r.actual_pnl, nbPnl(fill, long ? fill - dist : fill + dist, long)); inv(ctx.fake);
+    };
+    const o1 = await nbOpenLong(ctx, now, S, { long: true, fill: 27500 }); await nbToday([o1.id]); await stopOut(o1.id, true, 27500);
+    assert.equal(await nbMod.countStopOutsToday(), 1);
+    // re-entry at a later check, SAME side (long again): the first row is RESOLVED, so the unique-slot index allows it
+    const e1 = await nbEv({ dir: 1, check: 630 }); await nbMod.considerEntries(nbDeps({ cfg: nbOn })); const l1 = await nbEvRow(e1); assert.equal(l1.link_status, 'LINKED');
+    await nbBack(l1.setup_id, '2026-11-25 10:30:00'); ctx.fake.lastPrices.set(S.mnqBare, 27400); await goldSweepEntries(ctx, now, true); await ctx.settle(); assert.equal(ctx.fake.getPosition(S.mnqBare), 1); inv(ctx.fake);
+    await nbToday([l1.setup_id]); await stopOut(l1.setup_id, true, 27400);
+    assert.equal(await nbMod.countStopOutsToday(), 2);
+    // the 2nd stop-out benches the rest of the session; the count is the same in a FRESH module instance (a restart)
+    const F = await nbFresh('cap'); assert.equal(await F.countStopOutsToday(), 2);
+    const e2 = await nbEv({ dir: -1, check: 660 }); await F.considerEntries(nbDeps({ cfg: { ...F.NOISE_BAND_ORDERS, enabled: true } }));
+    const l2 = await nbEvRow(e2); assert.equal(l2.link_status, 'SKIPPED_DAILY_CAP'); assert.deepEqual((await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE id = $1`, [l2.setup_id])).rows[0], { origin_status: 'SHADOW', suppression_reason: 'GUARD_SKIPPED_DAILY_CAP' });
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 0); inv(ctx.fake);
+  });
+  // re-entry on the OTHER side after one stop-out
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx); await nbEventTable();
+    const o = await nbOpenLong(ctx, now, S, { long: false, fill: 27500 }); await nbToday([o.id]);
+    const st = ctx.fake.workingStops('BUY', S.mnqBare); ctx.fake.fillWorking(st[0].clientOrderId, 27500 + o.dist, true); await ctx.settle(300);
+    const e = await nbEv({ dir: 1, check: 690 }); await nbMod.considerEntries(nbDeps({ cfg: nbOn }));
+    const l = await nbEvRow(e); assert.equal(l.link_status, 'LINKED'); assert.equal((await query(`SELECT setup_type FROM active_setups WHERE id = $1`, [l.setup_id])).rows[0].setup_type, 'NOISE_BAND_LONG'); inv(ctx.fake);
+  });
+});
+
+await scenario('NOISE_BAND (2026-12-13): fail closed: a bad adr20 never trades (state on the event, no row); a FAILED reader check while the seat holds a position touches nothing (row ACTIVE, stop resting) and raises a non-pausing alarm (Q3)', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms();
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    await nbEventTable(); await query(`DELETE FROM amt_tell_alarms`); const d = await nbToday0();
+    for (const bad of [null, 0, -3]) {
+      await query(`DELETE FROM noise_band_events; DELETE FROM active_setups`);
+      await nbMod.processCheck({ date: d }, 600, { q: query, readerFn: async () => ({ status: 'OK', transition: 'enter', target_position: 1, seat_state: 'flat', seat_target: 1, seat_transition: 'enter', adr20: bad, price: 27500 }), alarmFn: async () => {}, sweepFn: () => {}, cfg: nbOn });
+      const ev = (await query(`SELECT id, stop_dist FROM noise_band_events`)).rows[0]; assert.equal(ev.stop_dist, null);
+      await query(`UPDATE noise_band_events SET fired_at = NOW()::timestamp - interval '5 seconds' WHERE id = $1`, [ev.id]);
+      await nbMod.considerEntries(nbDeps({ cfg: nbOn })); assert.equal((await nbEvRow(ev.id)).link_status, 'BAD_ADR20', `adr20 ${bad}`);
+      assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups`)).rows[0].n, 0, 'no row, no twin');
+    }
+    await query(`DELETE FROM noise_band_events; DELETE FROM active_setups`);
+    const o = await nbOpenLong(ctx, now, S, { long: true, fill: 27500 }); await nbToday([o.id]);
+    for (const status of ['STALE', 'NO_SCID', 'BANDS_STALE']) {
+      await query(`DELETE FROM noise_band_events`);
+      await nbMod.processCheck({ date: d }, 690, { q: query, readerFn: async () => ({ status, why: 'harness', seat_state: 'long', seat_transition: 'exit', seat_target: 0, transition: 'exit' }), alarmFn: undefined, sweepFn: () => {}, cfg: nbOn });
+      assert.equal((await query(`SELECT state, link_status, act_exit FROM noise_band_events`)).rows[0].link_status, status);
+      await nbMod.considerEntries(nbDeps({ cfg: nbOn }));
+      assert.equal((await nbRow(o.id)).status, 'ACTIVE', `${status}: the held row is untouched`); assert.equal(ctx.fake.getPosition(S.mnqBare), 1); assert.equal(ctx.fake.workingStops('SELL', S.mnqBare).length, 1); inv(ctx.fake);
+    }
+    assert.deepEqual(await nbAlarmKinds(), ['NB_BANDS_STALE', 'NB_NO_SCID', 'NB_STALE']); assert.equal(nbMod.getNoiseBandOrdersStatus().selfPaused, null, 'reader alarms never pause');
+  });
+});
+
+await scenario('NOISE_BAND (2026-12-13): Q4: an ACTIVE row whose market entry never filled (entry rejected) is closed at the NEXT check through the resolver unfilled shape (EXPIRED / NOT_FILLED / PRIMARY_UNFILLED, no pnl) and stops holding the seat busy; a FILLED row is never touched', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms(), core = await imp('server/services/strategyOrderCore.js');
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    await nbEventTable(); const d = await nbToday0();
+    ctx.fake.rejectNext.push((p) => (p.orderType === 'MARKET' ? 'REJECT' : undefined));
+    const o = await nbOpenLong(ctx, now, S, { long: true, fill: 27500 });
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 0, 'the entry never filled'); assert.equal((await nbRow(o.id)).status, 'ACTIVE'); await nbToday([o.id]);
+    assert.equal(await core.isBusyAcrossFamilies('SHORT', { root: 'NQ' }), true, 'the unfilled ACTIVE row holds the MNQ busy list (NB is on it)');
+    await nbMod.processCheck({ date: d }, 930, { q: query, readerFn: async () => ({ status: 'OK', transition: null, target_position: 0, seat_state: 'flat', adr20: 600 }), alarmFn: async () => {}, sweepFn: () => {}, cfg: nbOn });
+    const r = (await query(`SELECT status, resolution, resolution_method, actual_outcome, actual_pnl FROM active_setups WHERE id = $1`, [o.id])).rows[0];
+    assert.deepEqual(r, { status: 'EXPIRED', resolution: 'NOT_FILLED', resolution_method: 'PRIMARY_UNFILLED', actual_outcome: 'NOT_FILLED', actual_pnl: null });
+    assert.equal(await core.isBusyAcrossFamilies('SHORT', { root: 'NQ' }), false, 'no longer busy'); await sweepMod.sweepExits(ctx.fake); await ctx.settle(100); assert.equal(ctx.fake.getPosition(S.mnqBare), 0); inv(ctx.fake);
+    // a filled row of an earlier check is NOT closed as unfilled
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+    const f = await nbOpenLong(ctx, now, S, { long: true, fill: 27500 }); await nbToday([f.id]);
+    assert.deepEqual(await nbMod.closeUnfilledEntries(930, { sweepFn: () => {} }), []); assert.equal((await nbRow(f.id)).status, 'ACTIVE'); inv(ctx.fake);
+  });
+});
+
+await scenario('NOISE_BAND (2026-12-13): overlap policy + no same-side stacking via isBusyAcrossFamilies: NB/STRONG_OPEN/VOL_CONTROL_CLOSE/EXPIRY_ are all on MNQ/MES busy lists; allowSameDirection:false blocks same-side stacking with GUARD_SKIPPED_BUSY; opt-in allowSameDirectionStack:true stacks; MES and MGC never block MNQ; GUARD twins never count', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const core = await imp('server/services/strategyOrderCore.js');
+  await nbEventTable(); await query(`DELETE FROM active_setups`);
+  const nb = await nbSeed({ setupType: 'NOISE_BAND_LONG', ...nbLevels(27500, 156, true) });
+  assert.equal(await core.isBusyAcrossFamilies('SHORT', { root: 'NQ' }), true, 'another seat wanting the opposite side sees the NB row');
+  assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'NQ' }), false, 'legacy default allowSameDirection:true still permits same-side');
+  assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'NQ', allowSameDirection: false }), true, 'allowSameDirection:false blocks same-side stacking on MNQ');
+  assert.equal(await core.isBusyAcrossFamilies('SHORT', { root: 'ES' }), false, 'MES never blocked by an MNQ row');
+  assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'ES', allowSameDirection: false }), false, 'MES never blocked by an MNQ row even with allowSameDirection:false');
+
+  // Verify STRONG_OPEN, VOL_CONTROL_CLOSE, EXPIRY_FRIDAY on MNQ vs MES/MGC isolation
+  for (const mnqType of ['STRONG_OPEN_LONG', 'VOL_CONTROL_CLOSE_LONG', 'EXPIRY_FRIDAY_SHORT']) {
+    await query(`DELETE FROM active_setups`);
+    await seedSwitchSetup({ setupType: mnqType, originStatus: 'ACTIVE', status: 'ACTIVE' });
+    assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'NQ', allowSameDirection: false }), true, `${mnqType} visible on MNQ busy list`);
+    assert.equal(await core.isBusyAcrossFamilies('SHORT', { root: 'NQ', allowSameDirection: false }), true, `${mnqType} blocks either direction on MNQ when allowSameDirection:false`);
+    assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'ES', allowSameDirection: false }), false, `${mnqType} never blocks MES`);
+    assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'MGC', allowSameDirection: false }), false, `${mnqType} never blocks MGC`);
+  }
+  for (const mesType of ['EXPIRY_FRIDAY_MES_SHORT', 'VOL_CONTROL_CLOSE_MES_LONG']) {
+    await query(`DELETE FROM active_setups`);
+    await seedSwitchSetup({ setupType: mesType, originStatus: 'ACTIVE', status: 'ACTIVE' });
+    assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'ES', allowSameDirection: false }), true, `${mesType} visible on MES busy list`);
+    assert.equal(await core.isBusyAcrossFamilies('SHORT', { root: 'NQ', allowSameDirection: false }), false, `${mesType} never blocks MNQ`);
+    assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'MGC', allowSameDirection: false }), false, `${mesType} never blocks MGC`);
+  }
+
+  await query(`DELETE FROM active_setups`);
+  await seedSwitchSetup({ setupType: 'NOISE_BAND_LONG', originStatus: 'SHADOW', status: 'ACTIVE', suppressionReason: 'GUARD_SKIPPED_BUSY' });
+  assert.equal(await core.isBusyAcrossFamilies('SHORT', { root: 'NQ', allowSameDirection: false }), false, 'a GUARD twin is not a position');
+
+  // Open OOB_ORB_LONG on MNQ blocks BOTH short AND long NOISE_BAND arrivals with GUARD_SKIPPED_BUSY twins under default allowSameDirectionStack:false
+  await query(`DELETE FROM active_setups`);
+  await seedSwitchSetup({ setupType: 'OOB_ORB_LONG', originStatus: 'ACTIVE', status: 'ACTIVE' });
+  const eS = await nbEv({ dir: -1, check: 600 }), eL = await nbEv({ dir: 1, check: 630 });
+  await nbMod.considerEntries(nbDeps({ cfg: nbOn, busyFn: core.isBusyAcrossFamilies }));
+  const ls = await nbEvRow(eS), ll = await nbEvRow(eL);
+  assert.equal(ls.link_status, 'SKIPPED_BUSY'); assert.deepEqual((await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE id = $1`, [ls.setup_id])).rows[0], { origin_status: 'SHADOW', suppression_reason: 'GUARD_SKIPPED_BUSY' });
+  assert.equal(ll.link_status, 'SKIPPED_BUSY', 'same-side NB yields under allowSameDirectionStack:false'); assert.deepEqual((await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE id = $1`, [ll.setup_id])).rows[0], { origin_status: 'SHADOW', suppression_reason: 'GUARD_SKIPPED_BUSY' });
+
+  // Explicit opt-in override allowSameDirectionStack:true restores same-side stacking
+  const eLStack = await nbEv({ dir: 1, check: 660 });
+  await nbMod.considerEntries(nbDeps({ cfg: { ...nbOn, allowSameDirectionStack: true }, busyFn: core.isBusyAcrossFamilies }));
+  assert.equal((await nbEvRow(eLStack)).link_status, 'LINKED', 'explicit allowSameDirectionStack:true permits same-side stack');
+
+  // Open MES or MGC rows never block NOISE_BAND on MNQ
+  await query(`DELETE FROM active_setups`);
+  await seedSwitchSetup({ setupType: 'OOB_ORB_MES_LONG', originStatus: 'ACTIVE', status: 'ACTIVE' });
+  await seedSwitchSetup({ setupType: 'GOLD_MONTH_LONG', originStatus: 'ACTIVE', status: 'ACTIVE' });
+  const eFree = await nbEv({ dir: 1, check: 690 });
+  await nbMod.considerEntries(nbDeps({ cfg: nbOn, busyFn: core.isBusyAcrossFamilies }));
+  assert.equal((await nbEvRow(eFree)).link_status, 'LINKED', 'open MES + MGC rows do not block MNQ NOISE_BAND'); assert.ok(nb);
+  inv(ctx.fake);
+});
+
+await scenario('NOISE_BAND (2026-12-13): shipped OFF = the dress rehearsal: each check writes its event and every would-be entry a SKIPPED_DISABLED twin that follows the PUBLISHED rule (reader called with no --state); no order, no live row; a dead NQ feed also refuses a live NB entry', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms();
+  await nbEventTable(); await query(`DELETE FROM active_setups`); const d = await nbToday0(), states = [];
+  assert.equal(nbMod.NOISE_BAND_ORDERS.scanWhenDisabled, true);
+  const OFF = { ...nbMod.NOISE_BAND_ORDERS, enabled: false };   // 2026-12-14: the live config is ON (user); this scenario keeps testing the OFF rehearsal explicitly
+  const reading = (tr, tgt) => async (r, at, st) => { states.push(st); return { status: 'OK', transition: tr, target_position: tgt, prior_position: 0, seat_state: null, adr20: 624, price: 27500 }; };
+  await nbMod.processCheck({ date: d }, 600, { q: query, readerFn: reading('enter', 1), alarmFn: async () => {}, sweepFn: () => {}, cfg: OFF });
+  await nbMod.processCheck({ date: d }, 630, { q: query, readerFn: reading(null, 1), alarmFn: async () => {}, sweepFn: () => {}, cfg: OFF });
+  await nbMod.processCheck({ date: d }, 660, { q: query, readerFn: reading('exit', 0), alarmFn: async () => {}, sweepFn: () => {}, cfg: OFF });
+  assert.deepEqual(states, [null, null, null], 'the published rule is read while OFF');
+  await query(`UPDATE noise_band_events SET fired_at = NOW()::timestamp - interval '5 seconds'`);
+  await nbMod.considerEntries({ simFn: () => true, armedFn: () => true, earlyCloseFn: () => false, rosterFn: () => false, sweepFn: () => {}, timelineFn: async () => {}, cfg: OFF });   // the OFF config (rehearsal) and the real offFn
+  const evs = (await query(`SELECT check_min, link_status, setup_id FROM noise_band_events ORDER BY check_min`)).rows;
+  assert.deepEqual(evs.map((e) => e.link_status), ['SKIPPED_DISABLED', 'HOLD', 'EXIT_NO_ROW']); assert.ok(evs[0].setup_id && !evs[1].setup_id);
+  assert.deepEqual((await query(`SELECT status, origin_status, suppression_reason FROM active_setups`)).rows, [{ status: 'ACTIVE', origin_status: 'SHADOW', suppression_reason: 'GUARD_SKIPPED_DISABLED' }]);
+  assert.equal(ctx.fake.sent.length, 0, 'no order'); assert.equal((await query(`SELECT count(*)::int AS n FROM order_placements`)).rows[0].n, 0);
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+    ctx.fake.lastPrices.set(S.mnqBare, 27500); await nbSeed({ setupType: 'NOISE_BAND_LONG', ...nbLevels(27500, 156, true) });
+    await goldSweepEntries(ctx, now, false); await ctx.settle(); assert.equal(ctx.fake.getPosition(S.mnqBare), 0, 'no NB entry on a stale NQ feed'); assert.equal(ctx.fake.sent.length, 0); inv(ctx.fake);
+  });
+});
+
+await scenario('NOISE_BAND (2026-12-13): reader failures raise the non-pausing NB_READER alarm and write a READER_ERROR event; the reader starts once per (date, check); SIERRA_USE_OCO_BRACKET self-pauses and a paused service writes twins only; reconcile raises the PAUSING alarms for double entry, a mark-to-market close and an unflattened position', async (ctx) => {
+  await nbEventTable(); await query(`DELETE FROM amt_tell_alarms; DELETE FROM active_setups`);
+  const F = await nbFresh('rd'), calls = [];
+  const opts = { q: query, readerFn: async (root, at, st) => { calls.push([at, st]); return { status: 'OK', transition: null, target_position: 0, adr20: 600, seat_state: st }; }, simFn: () => true, shortFn: () => false, awaitReader: true, alarmFn: async () => {}, sweepFn: () => {} };
+  const tue = new Date('2026-12-15T15:00:05Z');   // Tue 10:00:05 ET
+  assert.equal(await F.maybeStartReader(tue, opts), 600); assert.equal(await F.maybeStartReader(tue, opts), null, 'once per (date, check)'); assert.equal(await F.maybeStartReader(new Date('2026-12-15T14:59:00Z'), opts), null);
+  assert.equal(await F.maybeStartReader(new Date('2026-12-15T15:30:06Z'), opts), 630, 'the next check starts again'); assert.equal(await F.maybeStartReader(new Date('2026-12-19T15:00:05Z'), opts), null, 'Saturday');
+  assert.equal(await F.maybeStartReader(new Date('2026-12-16T15:00:05Z'), { ...opts, simFn: () => false }), null); assert.equal(await F.maybeStartReader(new Date('2026-12-16T15:00:05Z'), { ...opts, shortFn: () => true }), null);
+  assert.deepEqual(calls.map((c) => c[0]), ['10:00', '10:30']); assert.equal((await query(`SELECT count(*)::int AS n FROM noise_band_events WHERE trade_date = '2026-12-15'`)).rows[0].n, 2);
+  await F.maybeStartReader(new Date('2026-12-17T15:00:05Z'), { ...opts, readerFn: async () => { throw new Error('harness reader boom'); }, alarmFn: undefined });
+  const bad = (await query(`SELECT state, link_status FROM noise_band_events WHERE trade_date = '2026-12-17'`)).rows[0]; assert.deepEqual(bad, { state: 'READER_ERROR', link_status: 'READER_ERROR' });
+  assert.deepEqual(await nbAlarmKinds(), ['NB_READER']); assert.equal(F.getNoiseBandOrdersStatus().selfPaused, null);
+  // OCO guard: self-pause, then twins only even with the seat on
+  const G = await nbFresh('oco'); assert.equal(await G.guardOcoBracket({ SIERRA_USE_OCO_BRACKET: 'false' }), false); assert.equal(await G.guardOcoBracket({ SIERRA_USE_OCO_BRACKET: 'true' }), true);
+  assert.match(String(G.getNoiseBandOrdersStatus().selfPaused), /NB_OCO_BRACKET/);
+  await query(`DELETE FROM noise_band_events; DELETE FROM active_setups`); const e = await nbEv({ dir: 1, check: 600 });
+  await G.considerEntries({ cfg: { ...G.NOISE_BAND_ORDERS, enabled: true }, simFn: () => true, armedFn: () => true, earlyCloseFn: () => false, rosterFn: () => false, sweepFn: () => {}, timelineFn: async () => {} });
+  assert.equal((await nbEvRow(e)).link_status, 'SKIPPED_DISABLED');
+  // reconcile (a fresh instance so the pause above is not inherited)
+  await query(`DELETE FROM amt_tell_alarms; DELETE FROM active_setups`); const R = await nbFresh('rec'), kinds = async () => (await query(`SELECT DISTINCT kind FROM amt_tell_alarms WHERE kind LIKE 'NB\\_%'`)).rows.map((r) => r.kind).sort();
+  const run = async () => { for (let i = 0; i < 16; i++) await R.reconcileNoiseBandOrders(); };
+  const a = await nbSeed({ setupType: 'NOISE_BAND_LONG', ...nbLevels(27500, 156, true) }); await nbToday([a]); await run(); assert.deepEqual(await kinds(), [], 'one ACTIVE row is fine');
+  const b = await nbSeed({ setupType: 'NOISE_BAND_SHORT', firedAt: '2026-11-25 10:30:00', ...nbLevels(27500, 156, false) }); await nbToday([b]); await run(); assert.ok((await kinds()).includes('NB_DOUBLE_ENTRY'), 'more than one ACTIVE row pauses');
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'MARK_TO_MARKET', resolved_at = NOW()::timestamp WHERE id = $1`, [a]); await run(); assert.ok((await kinds()).includes('NB_GENERIC_RESOLUTION'));
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'RULE_EXIT', resolved_at = NOW()::timestamp - interval '5 minutes' WHERE id = $1`, [b]);
+  await query(`INSERT INTO order_placements (setup_id, purpose, client_order_id, status, side, order_type, quantity, position_open, filled_quantity, symbol, exchange) VALUES ($1, 'ENTRY', $2, 'FILLED', 'SELL', 'MARKET', 1, TRUE, 1, 'MNQH7', 'CME')`, [b, `HN${b}`]);
+  await run(); assert.ok((await kinds()).includes('NB_UNFLATTENED'));
+  inv(ctx.fake);
+});
+
+// ---- roll-week process (2026-12-14, docs/ROLL_WEEK_PROCESS.md; the user's go 'Do it') ------------------------------------------------------------------------
+const ROLL_SWEEP = (extra = {}) => ({ evaluateDailyLossLimitFn: async () => ({ blocked: false }), eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }), entryFeedGateFn: async () => ({ ok: true }), checkEntryGatesFn: async () => ({ blocked: false }), ...extra });
+await scenario('ROLL 1: a fresh bar feed on a different contract blocks a new MNQ entry (GUARD_CONTRACT_MISMATCH skip, no order); the same row enters on the next sweep once the feed matches, with exactly one stop', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT'; ctx.fake.lastPrice = 30000;
+  await withSwitchHarness({ decisions: [], thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => withRosterOn(async () => {
+    const id = await seedSwitchSetup({ setupType: 'BREAK_RUN_ON_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    const asked = [];
+    await sweepMod.sweepEntries(ctx.fake, ROLL_SWEEP({ now, entryContractGateFn: async (sym) => { asked.push(sym); return { blocked: true, reason: `GUARD_CONTRACT_MISMATCH: NQ bars NQZ26 vs order ${sym}` }; } }));
+    await ctx.settle();
+    assert.equal((await rows(id, 'ENTRY')).length, 0, 'no entry while the feed is on another contract');
+    assert.ok((await gates('SIERRA_ENTRY_SKIP')).some((g) => g.gate_reason.includes(`setup_id=${id} GUARD_CONTRACT_MISMATCH`)), 'the skip is recorded with its reason');
+    assert.equal(asked.length, 1, 'the gate was asked once'); assert.ok(/^MNQ/.test(asked[0]), `asked about the MNQ order symbol (${asked[0]})`);
+    assert.deepEqual((await query(`SELECT status, origin_status FROM active_setups WHERE id=$1`, [id])).rows[0], { status: 'ACTIVE', origin_status: 'ACTIVE' }, 'the row is left ACTIVE (retried), not converted');
+    inv(ctx.fake);
+    await sweepMod.sweepEntries(ctx.fake, ROLL_SWEEP({ now, entryContractGateFn: async () => ({ blocked: false, reason: null }) }));
+    await ctx.settle();
+    const ent = await rows(id, 'ENTRY'); assert.equal(ent.length, 1, 'enters once the feed matches'); assert.equal(ent[0].side, 'SELL');
+    await ctx.settle();
+    assert.equal((await rows(id, 'STOP')).length, 1, 'exactly one stop after the fill');
+    inv(ctx.fake);
+  }));
+});
+await scenario('ROLL 2: on the switch evening (Sunday after roll Thursday) a Globex row fired 18:04 ET with trade_date = the calendar day orders the NEW contract (session date), and the contract gate is asked about that symbol; roll Thursday itself still orders the OLD one', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT'; ctx.fake.lastPrice = 30000;
+  const cs = await imp('server/services/sierraChart/contractSymbol.js');
+  const oldSym = cs.resolveMnqFrontMonthSymbolFromEnv('2026-12-13').orderSymbol, newSym = cs.resolveMnqFrontMonthSymbolFromEnv('2026-12-14').orderSymbol;
+  assert.notEqual(oldSym, newSym, 'fixture: Sunday 12-13 and Monday 12-14 resolve to different contracts');
+  assert.equal(cs.resolveMnqFrontMonthSymbolFromEnv('2026-12-10').orderSymbol, oldSym, 'roll Thursday stays on the old contract (volume crosses on the Monday)');
+  await withSwitchHarness({ decisions: [], thresholds: DEFAULT_SWITCH_THR, now: new Date('2026-12-13T23:05:00Z') }, async ({ now }) => withRosterOn(async () => {
+    const id = (await query(`
+      INSERT INTO active_setups (trade_date, setup_type, fired_at, expires_at, status, origin_status, is_cluster_primary, entry_zone_low, entry_zone_high, stop_level, t1_level, price_at_detection)
+      VALUES ('2026-12-13', 'BREAK_RUN_ON_SHORT', '2026-12-13 18:04:00'::timestamp, '2026-12-14 16:00:00'::timestamp, 'ACTIVE', 'ACTIVE', true, 30000, 30000, 30030, 29970, 30000) RETURNING id`)).rows[0].id;
+    const asked = [];
+    await sweepMod.sweepEntries(ctx.fake, ROLL_SWEEP({ now, entryContractGateFn: async (sym) => { asked.push(sym); return { blocked: false, reason: null }; } }));
+    await ctx.settle();
+    const ent = (await query(`SELECT symbol FROM order_placements WHERE setup_id=$1 AND purpose='ENTRY'`, [id])).rows;
+    assert.equal(ent.length, 1, 'one entry'); assert.equal(ent[0].symbol, newSym, `entry goes to the new contract ${newSym}, not ${oldSym}`);
+    assert.deepEqual(asked, [newSym], 'the gate judged the new contract');
+    await ctx.settle();
+    const stops = (await query(`SELECT symbol FROM order_placements WHERE setup_id=$1 AND purpose='STOP'`, [id])).rows;
+    assert.equal(stops.length, 1, 'exactly one stop'); assert.equal(stops[0].symbol, newSym, 'the stop rides the entry contract');
+    inv(ctx.fake);
+  }));
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// GAP_REVERSAL_ (2026-12-14, gapReversalOrders.js, registers rows 519 / 521; 1 MNQ, ENABLED). The entry is a 09:30:00 MARKET order (inside the 09:30-09:35 dead zone by the user's exception), the stop is 0.75 x cash-hours
+// ADR20 from the FILL, the exit is the 10:00:00 clock. Scenarios drive the order path with seeded rows and the service against a harness-schema copy of gap_reversal_events. Every one ends with the one-working-stop invariant (cv-115).
+// ---------------------------------------------------------------------------------------------------------------------------------
+const gapMod = await imp('server/services/gapReversalOrders.js');
+const gapFresh = (tag) => import(`${path.join(REPO, 'server/services/gapReversalOrders.js')}?fresh=${tag}${Date.now()}`);
+const gapNow = new Date('2026-11-25T14:30:05Z');   // 09:30:05 ET: the sweep runs just after the open
+const gapSyms = async () => {
+  const cs = await imp('server/services/sierraChart/contractSymbol.js');
+  const mnq = cs.contractSymbolForSetupType('GAP_REVERSAL_LONG', '2026-11-25').orderSymbol;
+  assert.equal(cs.contractSymbolForSetupType('GAP_REVERSAL_SHORT', '2026-11-25').orderSymbol, mnq); assert.match(mnq, /^MNQ/);
+  return { mnq, mnqBare: mnq.replace(/\.CME$/, '') };
+};
+const gapSeed = async (o) => { const id = await seedSwitchSetup({ originStatus: 'ACTIVE', status: 'ACTIVE', firedAt: '2026-11-25 09:30:00', ...o }); await query(`UPDATE active_setups SET expires_at = '2026-11-25 10:00:00' WHERE id = $1`, [id]); return id; };
+const gapOpen = async (ctx, S, { long = true, px = 27500, dist = 488.25, fill = px + 6 } = {}) => {   // seed + sweep at 09:30:05: a filled position with its resting stop
+  ctx.fake.lastPrices.set(S.mnqBare, fill);
+  const id = await gapSeed({ setupType: long ? 'GAP_REVERSAL_LONG' : 'GAP_REVERSAL_SHORT', ...nbLevels(px, dist, long) });
+  await goldSweepEntries(ctx, gapNow, true); await ctx.settle();
+  return { id, dist, fill, long };
+};
+const gapEventTable = async () => {
+  await query(`CREATE TABLE IF NOT EXISTS gap_reversal_events (LIKE public.gap_reversal_events)`);   // a harness-schema copy of the shape; nothing in public is touched
+  await query(`CREATE SEQUENCE IF NOT EXISTS gap_reversal_events_harness_seq`);
+  await query(`ALTER TABLE gap_reversal_events ALTER COLUMN id SET DEFAULT nextval('gap_reversal_events_harness_seq')`);
+  await query(`ALTER TABLE gap_reversal_events ALTER COLUMN detected_at SET DEFAULT NOW()::timestamp`);
+  await query(`TRUNCATE gap_reversal_events`);
+};
+// an event as the reader writes it; ageSec = seconds since fired_at (09:30:00): negative = not yet due
+const gapEv = async (o = {}) => query(`INSERT INTO gap_reversal_events (root, trade_date, contract, prior_contract, prior_close, live_price, price_age_s, gap, ratio, cut, cut_source, n_hist_sessions, adr20_cash, adr20_full, rule_fired, side, reason, stop_points, fired_at, expires_at, why, link_status)
+    VALUES ('NQ', CURRENT_DATE, 'NQZ26', 'NQZ26', 27300, $1, 4, 0.0073, 1.9, 1.1429, 'frozen', 40, 651.16, 889.6, 'T3', $2, $3, $4, (NOW()::timestamp - make_interval(secs => $5)), CURRENT_DATE + time '10:00', 'harness', NULL) RETURNING id`,
+  [o.px ?? 27500, o.side ?? 'SHORT', o.reason ?? null, o.dist === undefined ? 488.25 : o.dist, o.age ?? 3]).then((r) => r.rows[0].id);
+const gapEvRow = (id) => query(`SELECT link_status, setup_id FROM gap_reversal_events WHERE id = $1`, [id]).then((r) => r.rows[0]);
+const gapDeps = (o = {}) => ({ simFn: () => true, armedFn: () => true, earlyCloseFn: () => false, rosterFn: () => false, offFn: () => false, sweepFn: () => {}, timelineFn: async () => {}, alarmFn: async () => {}, ...o });
+
+await scenario('GAP 1 (2026-12-14, rows 519 / 521): the 09:30:05 entry goes out as a plain MARKET order (no collar, inside the 09:30-09:35 dead zone), the broker STOP is 0.75 x ADR20 FROM THE FILL for long and short fills off px_ref, on the 0.25 grid, no placeholder-target order, one stop', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await gapSyms();
+  for (const [dist, long, fill] of [[488.25, true, 27506], [488.25, false, 27494], [666.5, true, 27500.25], [391.75, false, 27499.75]]) {
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: gapNow }, async () => {
+      await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+      const o = await gapOpen(ctx, S, { long, dist, fill });
+      assert.equal(ctx.fake.getPosition(S.mnqBare), long ? 1 : -1, `dist ${dist}: opened at 09:30:05`);
+      assert.ok(ctx.fake.sent.some((p) => String(p.symbol).startsWith(S.mnqBare) && p.orderType === 'MARKET'), 'a plain MARKET entry on the MNQ symbol (collar-exempt)');
+      const st = ctx.fake.workingStops(long ? 'SELL' : 'BUY', S.mnqBare);
+      assert.equal(st.length, 1, `dist ${dist}: one broker STOP`); assert.equal(st[0].price1, long ? fill - dist : fill + dist, `stop = FILL -/+ ${dist}, not px_ref -/+ ${dist}`);
+      assert.equal(Math.round(st[0].price1 / 0.25) * 0.25, st[0].price1, 'on the 0.25 grid');
+      assert.equal(ctx.fake.workingOrders().filter((x) => x.orderType === 'LIMIT').length, 0, 'the placeholder target never became a broker order');
+      assert.ok(o.id); inv(ctx.fake);
+    });
+  }
+});
+
+await scenario('GAP 2: 10:00:00 clock exit through the service watcher AND through the sweepExits expires_at clause alone; broker P&L at MNQ $2/pt; never walked on NQ bars', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await gapSyms(), resMod = await imp('server/services/resolveSetups.js');
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: gapNow }, async () => {
+    const o = await gapOpen(ctx, S, { long: false, px: 27500, fill: 27494 });
+    assert.equal(ctx.fake.getPosition(S.mnqBare), -1); inv(ctx.fake);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [o.id]);   // 10:00:00 has just passed (inside the resolver's 3-minute grace)
+    await withSyntheticBars([makeBar(etBarTs(-1), 20000)], () => resMod.resolveSetupsByPrice(null));
+    assert.equal((await nbRow(o.id)).status, 'ACTIVE', 'never walked on NQ bars, whatever the DB bars say');
+    ctx.fake.lastPrices.set(S.mnqBare, 27470);
+    await gapMod.syncExits({ sweepFn: () => {} });
+    assert.equal((await nbRow(o.id)).resolution_method, 'TIMEOUT_EXIT');
+    await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 0, 'flattened'); assert.equal(ctx.fake.workingStops(undefined, S.mnqBare).length, 0, 'no stop left resting'); inv(ctx.fake);
+    const done = await nbRow(o.id);
+    assert.deepEqual([done.status, done.resolution, done.resolution_method, done.pnl_source, done.actual_pnl], ['RESOLVED', 'TIME_EXPIRED', 'TIMEOUT_EXIT', 'BROKER', nbPnl(27494, 27470, false)]);
+  });
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: gapNow }, async () => {
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+    const o2 = await gapOpen(ctx, S, { long: true, fill: 27506 }); assert.equal(ctx.fake.getPosition(S.mnqBare), 1);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [o2.id]);
+    ctx.fake.lastPrices.set(S.mnqBare, 27520);
+    await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 0, 'sweepExits flattened it on its own expires_at clause (the GAP_REVERSAL_ entry of the sweepExits type list)'); assert.equal(ctx.fake.workingStops(undefined, S.mnqBare).length, 0); inv(ctx.fake);
+  });
+});
+
+await scenario('GAP 3: the service ladder against the DB: an ACTIVE event becomes ONE ACTIVE row, linked; every skip (disabled / not-sim / late / disarmed / early close / busy) writes a GUARD SHADOW twin with no order; FLAT / STALE events and a not-yet-due event write nothing; a duplicate is SKIPPED_DUP', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await gapSyms(); await gapEventTable(); await query(`DELETE FROM active_setups`); nbResetBook(ctx);
+  const D = (deps = {}) => gapDeps(deps);
+  // 1. a good event -> one ACTIVE row, linked
+  const e1 = await gapEv({ side: 'SHORT' }); await gapMod.considerEntries(D({ busyFn: async () => false }));
+  const l1 = await gapEvRow(e1); assert.equal(l1.link_status, 'LINKED'); const r1 = (await query(`SELECT setup_type, status, origin_status, entry_zone_low::float AS e, stop_level::float AS s, t1_level::float AS t, suppression_reason FROM active_setups WHERE id = $1`, [l1.setup_id])).rows[0];
+  assert.deepEqual([r1.setup_type, r1.status, r1.origin_status, r1.e, r1.s, r1.t, r1.suppression_reason], ['GAP_REVERSAL_SHORT', 'ACTIVE', 'ACTIVE', 27500, 27988.25, 26500, null]);
+  // 2. a second event of the same type the same day: the unique index makes the INSERT vanish -> busy twin (BUSY_ROW_SQL) never an ACTIVE duplicate
+  const e2 = await gapEv({ side: 'SHORT' }); await query(`UPDATE gap_reversal_events SET fired_at = fired_at + interval '1 second' WHERE id = $1`, [e2]); await gapMod.considerEntries(D({ busyFn: async () => false }));
+  const l2 = await gapEvRow(e2); assert.equal(l2.link_status, 'SKIPPED_BUSY'); assert.equal((await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE id = $1`, [l2.setup_id])).rows[0].suppression_reason, 'GUARD_SKIPPED_BUSY');
+  assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups WHERE setup_type LIKE 'GAP\\_REVERSAL\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`)).rows[0].n, 1, 'still exactly one live row');
+  // 3. every other skip -> a twin
+  const cases = [['SKIPPED_DISABLED', { offFn: () => true }, {}], ['SKIPPED_NOT_SIM', { simFn: () => false }, {}], ['SKIPPED_LATE', {}, { age: 45 }], ['SKIPPED_DISARMED', { armedFn: () => false }, {}], ['SKIPPED_EARLY_CLOSE', { earlyCloseFn: () => true }, {}]];
+  for (const [want, deps, evo] of cases) {
+    await query(`DELETE FROM active_setups`);
+    const e = await gapEv({ side: 'LONG', ...evo }); await gapMod.considerEntries(D(deps)); const l = await gapEvRow(e);
+    assert.equal(l.link_status, want, want); const tw = (await query(`SELECT setup_type, status, origin_status, suppression_reason FROM active_setups WHERE id = $1`, [l.setup_id])).rows[0];
+    assert.deepEqual([tw.setup_type, tw.origin_status, tw.suppression_reason], ['GAP_REVERSAL_LONG', 'SHADOW', `GUARD_${want}`], `${want}: a SHADOW twin, never no row`);
+    assert.equal((await query(`SELECT count(*)::int AS n FROM order_placements`)).rows[0].n, 0, `${want}: no order`);
+  }
+  // 4. an open position of another MNQ seat blocks (busy broker/family list) -> twin
+  await query(`DELETE FROM active_setups`); await seedSwitchSetup({ setupType: 'OOB_ORB_LONG', originStatus: 'ACTIVE', status: 'ACTIVE' });
+  const e4 = await gapEv({ side: 'SHORT' }); await gapMod.considerEntries(D({ busyFn: (await imp('server/services/strategyOrderCore.js')).isBusyAcrossFamilies })); assert.equal((await gapEvRow(e4)).link_status, 'SKIPPED_BUSY');
+  // 5. FLAT / STALE: marked, no row; a not-yet-due LONG / SHORT (age -20 s) is left alone
+  await query(`DELETE FROM active_setups`); const before = (await query(`SELECT count(*)::int AS n FROM active_setups`)).rows[0].n;
+  const ef = await gapEv({ side: 'FLAT', reason: 'NO_TRIGGER', dist: null }), es = await gapEv({ side: 'STALE', reason: 'PRICE_STALE', dist: null }), ed = await gapEv({ side: 'SHORT', age: -20 });
+  const alarmed = []; await gapMod.considerEntries(D({ alarmFn: async (k) => { alarmed.push(k); } }));
+  assert.equal((await gapEvRow(ef)).link_status, 'FLAT'); assert.equal((await gapEvRow(es)).link_status, 'STALE'); assert.equal((await gapEvRow(ed)).link_status, null, 'not due until 09:30:00');
+  assert.deepEqual(alarmed, ['GAP_STALE']); assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups`)).rows[0].n, before, 'no row for FLAT / STALE / not-due');
+  inv(ctx.fake);
+});
+
+await scenario('GAP 4: a service-written row enters on the NEXT sweep with the stop from its fill; a skipped twin never orders; the entry sweep and the exit watcher together leave one working stop and a flat book at 10:00', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await gapSyms();
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: gapNow }, async () => {
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx); await gapEventTable();
+    await gapEv({ side: 'LONG', px: 27500 }); await gapMod.considerEntries(gapDeps());
+    const row = (await query(`SELECT id FROM active_setups WHERE setup_type = 'GAP_REVERSAL_LONG' AND origin_status = 'ACTIVE'`)).rows[0];
+    await query(`UPDATE active_setups SET trade_date = '2026-11-25', fired_at = '2026-11-25 09:30:00', expires_at = '2026-11-25 10:00:00' WHERE id = $1`, [row.id]);   // the pinned-clock sweep places a row of its own date
+    ctx.fake.lastPrices.set(S.mnqBare, 27503); await goldSweepEntries(ctx, gapNow, true); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 1); const st = ctx.fake.workingStops('SELL', S.mnqBare); assert.equal(st.length, 1); assert.equal(st[0].price1, 27503 - 488.25); inv(ctx.fake);
+    await gapMod.syncExits({ sweepFn: () => {} }); await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 0); assert.equal(ctx.fake.workingStops(undefined, S.mnqBare).length, 0); inv(ctx.fake);
+  });
+});
+
+await scenario('GAP 5: reconcile alarms (a fresh module instance): one ACTIVE row is fine, two ACTIVE rows self-pause (GAP_DOUBLE_ENTRY), a MARK_TO_MARKET close is GAP_GENERIC_RESOLUTION, a resolved row still holding a position is GAP_UNFLATTENED; the paused service writes SKIPPED_DISABLED twins', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  await query(`DELETE FROM amt_tell_alarms; DELETE FROM active_setups`); const R = await gapFresh('rec');
+  const kinds = async () => (await query(`SELECT DISTINCT kind FROM amt_tell_alarms WHERE kind LIKE 'GAP\\_%'`)).rows.map((r) => r.kind).sort();
+  const run = async () => { for (let i = 0; i < 16; i++) await R.reconcileGapReversalOrders(); };
+  const a = await gapSeed({ setupType: 'GAP_REVERSAL_LONG', ...nbLevels(27500, 488.25, true) }); await query(`UPDATE active_setups SET trade_date = CURRENT_DATE WHERE id = $1`, [a]); await run(); assert.deepEqual(await kinds(), [], 'one ACTIVE row is fine');
+  const b = await gapSeed({ setupType: 'GAP_REVERSAL_SHORT', ...nbLevels(27500, 488.25, false) }); await query(`UPDATE active_setups SET trade_date = CURRENT_DATE WHERE id = $1`, [b]); await run(); assert.ok((await kinds()).includes('GAP_DOUBLE_ENTRY'), 'more than one ACTIVE row pauses');
+  assert.match(String(R.getGapReversalOrdersStatus().selfPaused), /GAP_DOUBLE_ENTRY/);
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'MARK_TO_MARKET', resolved_at = NOW()::timestamp WHERE id = $1`, [a]); await run(); assert.ok((await kinds()).includes('GAP_GENERIC_RESOLUTION'));
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'TIMEOUT_EXIT', resolved_at = NOW()::timestamp - interval '5 minutes' WHERE id = $1`, [b]);
+  await query(`INSERT INTO order_placements (setup_id, purpose, client_order_id, status, side, order_type, quantity, position_open, filled_quantity, symbol, exchange) VALUES ($1, 'ENTRY', $2, 'FILLED', 'SELL', 'MARKET', 1, TRUE, 1, 'MNQH7', 'CME')`, [b, `HG${b}`]);
+  await run(); assert.ok((await kinds()).includes('GAP_UNFLATTENED'));
+  await gapEventTable(); const e = await gapEv({ side: 'SHORT' }); await R.considerEntries(gapDeps({ offFn: undefined }));   // the paused instance's own self-pause turns the entry into a disabled twin
+  assert.equal((await gapEvRow(e)).link_status, 'SKIPPED_DISABLED');
+  inv(ctx.fake);
+});
+
+await scenario('GAP 6 (review 2026-12-14): a gap row the sweep first reaches 45 s after its 09:30:00 signal is NOT entered late (GAP_REVERSAL_ENTRY_MAX_AGE_SEC), one SIERRA_ENTRY_SKIP is recorded, and a second sweep neither orders nor records it again', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await gapSyms(); const late = new Date('2026-11-25T14:30:45Z');   // 09:30:45 ET
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: late }, async () => {
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+    ctx.fake.lastPrices.set(S.mnqBare, 27506);
+    const id = await gapSeed({ setupType: 'GAP_REVERSAL_LONG', ...nbLevels(27500, 488.25, true) });
+    await goldSweepEntries(ctx, late, true); await ctx.settle();
+    await goldSweepEntries(ctx, late, true); await ctx.settle();
+    assert.equal(ctx.fake.sent.filter((p) => String(p.symbol).startsWith(S.mnqBare)).length, 0, 'no order of any kind after the 30 s window');
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 0);
+    const sk = (await gates('SIERRA_ENTRY_SKIP')).filter((g) => String(g.gate_reason).startsWith(`setup_id=${id} gap-seat entry older than`));
+    assert.equal(sk.length, 1, 'one recorded skip, not one per sweep');
+    inv(ctx.fake);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// GOLD_AUCTION_ (2026-12-14, goldAuctionOrders.js, register rows 514 / 536; 1 MGC, ENABLED). SHORT at 10:25:00 London MARKET, hard stop 0.10 x ADR20 FROM THE FILL, flat by the 10:29:55 London clock. In
+// November London = New York + 5 h, so the seeded rows sit at 05:25:00 / 05:29:55 ET on 2026-11-25. The MGC symbol comes from the seat's OWN file scratch/gold_crude/live_auction/<date>.json (never the month seat's).
+// ---------------------------------------------------------------------------------------------------------------------------------
+import fsAuc from 'node:fs';
+const aucMod = await imp('server/services/goldAuctionOrders.js');
+const aucFresh = (tag) => import(`${path.join(REPO, 'server/services/goldAuctionOrders.js')}?fresh=${tag}${Date.now()}`);
+const aucCsMod = await imp('server/services/sierraChart/contractSymbol.js');
+const aucDir = aucCsMod.GOLD_AUCTION_LIVE_DIR;
+const aucMadeFiles = [];
+for (const d of ['2026-11-25']) {   // a scratch file the harness itself owns; removed again at the end
+  const f = path.join(aucDir, `${d}.json`);
+  if (!fsAuc.existsSync(f)) { fsAuc.mkdirSync(aucDir, { recursive: true }); fsAuc.writeFileSync(f, JSON.stringify({ date: d, contract: 'GCZ26', adr20: 115, stop_pts: 11.5, harness: true })); aucMadeFiles.push(f); }
+}
+const aucNow = new Date('2026-11-25T10:25:05Z');   // 05:25:05 ET = 10:25:05 London (GMT)
+const aucSyms = async () => {
+  const gold = aucCsMod.contractSymbolForSetupType('GOLD_AUCTION_SHORT', '2026-11-25').orderSymbol;
+  assert.match(gold, /^MGCZ\d{1,2}\.COMEX$/); return { gold, goldBare: gold.replace(/\.COMEX$/, '') };
+};
+const aucSeed = async (o) => { const id = await seedSwitchSetup({ originStatus: 'ACTIVE', status: 'ACTIVE', firedAt: '2026-11-25 05:25:00', setupType: 'GOLD_AUCTION_SHORT', ...o }); await query(`UPDATE active_setups SET expires_at = '2026-11-25 05:29:55' WHERE id = $1`, [id]); return id; };
+const aucOpen = async (ctx, S, { px = 3900, dist = 11.5, fill = 3900.3 } = {}) => {
+  ctx.fake.lastPrices.set(S.goldBare, fill);
+  const id = await aucSeed({ ...nbLevels(px, dist, false) });
+  await goldSweepEntries(ctx, aucNow, false); await ctx.settle();   // a DEAD NQ feed must not matter: gold never reads it
+  return { id, dist, fill };
+};
+const aucEventTable = async () => {
+  // explicit DDL, the same columns as scripts/migrate_gold_auction_events_20261214.mjs (the unit test cross-checks them), so the harness runs before and after the migration; search_path=harness, nothing in public is touched
+  await query(`CREATE TABLE IF NOT EXISTS gold_auction_events (id integer PRIMARY KEY, root varchar(4) NOT NULL DEFAULT 'GC', trade_date date NOT NULL, contract varchar(16), state varchar(10) NOT NULL, side varchar(10), reason varchar(24),
+    live_price double precision, price_age_s double precision, adr20 double precision, stop_mult double precision, stop_points double precision, store_through date, fired_at timestamp, expires_at timestamp, why text, rule_sha varchar(16),
+    detected_at timestamp NOT NULL DEFAULT (NOW()::timestamp), setup_id integer, link_status varchar(24), linked_at timestamp, UNIQUE (root, trade_date))`);
+  await query(`CREATE SEQUENCE IF NOT EXISTS gold_auction_events_harness_seq`);
+  await query(`ALTER TABLE gold_auction_events ALTER COLUMN id SET DEFAULT nextval('gold_auction_events_harness_seq')`);
+  await query(`ALTER TABLE gold_auction_events ALTER COLUMN detected_at SET DEFAULT NOW()::timestamp`);
+  await query(`TRUNCATE gold_auction_events`);
+};
+let aucPin = null;   // the service's SQL NOW() is pinned to firedAt + age so an event 3 s or 45 s old is reproducible at any wall-clock time
+const aucQ = (sql, p) => query(aucPin ? String(sql).replaceAll('NOW()::timestamp', `TIMESTAMP '${aucPin}'`) : sql, p);
+const aucEv = async (o = {}) => {
+  const today = (await query(`SELECT CURRENT_DATE::text AS d`)).rows[0].d; const want = aucMod.expectedTimes(today);
+  const firedAt = o.firedAt ?? want.firedAt, expiresAt = o.expiresAt ?? want.expiresAt;
+  aucPin = (await query(`SELECT (TIMESTAMP '${firedAt}' + make_interval(secs => $1))::text AS t`, [o.age ?? 3])).rows[0].t;
+  return (await query(`INSERT INTO gold_auction_events (root, trade_date, contract, state, side, reason, live_price, price_age_s, adr20, stop_mult, stop_points, store_through, fired_at, expires_at, why)
+    VALUES ('GC', $1::date, 'GCZ26', $2, $3, $4, $5, 4, 115, 0.1, $6, $1::date - 3, $7, $8, 'harness') RETURNING id`,
+  [today, o.state ?? 'FIRE', o.side ?? 'SHORT', o.reason ?? null, o.px ?? 3900, o.dist === undefined ? 11.5 : o.dist, firedAt, expiresAt])).rows[0].id;
+};
+const aucEvRow = (id) => query(`SELECT link_status, setup_id FROM gold_auction_events WHERE id = $1`, [id]).then((r) => r.rows[0]);
+const aucDeps = (o = {}) => ({ q: aucQ, simFn: () => true, accountFn: () => true, armedFn: () => true, earlyCloseFn: () => false, rosterFn: () => false, offFn: () => false, sweepFn: () => {}, timelineFn: async () => {}, alarmFn: async () => {}, busyFn: async () => false, ...o });
+const aucStopOk = (got, want) => assert.ok(Math.abs(got - want) < 1e-6, `stop ${got} vs ${want}`);
+
+await scenario('GOLD AUCTION 1 (2026-12-14, rows 514 / 536): the 10:25:05 London entry goes out as a plain SHORT MARKET order on the MGC symbol (own symbol file, no collar, dead NQ feed), the broker STOP is 0.10 x ADR20 ABOVE THE FILL on the 0.10 grid, no placeholder-target order, one stop', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await aucSyms();
+  for (const [dist, fill] of [[11.5, 3900.3], [11.5, 3899.7], [8.9, 3900.1], [14.2, 3899.9]]) {
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: aucNow }, async () => {
+      await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+      const o = await aucOpen(ctx, S, { dist, fill });
+      assert.equal(ctx.fake.getPosition(S.goldBare), -1, `dist ${dist}: short opened at 10:25:05 London`);
+      assert.ok(ctx.fake.sent.some((p) => String(p.symbol).startsWith(S.goldBare) && p.orderType === 'MARKET'), 'a plain MARKET entry on the MGC symbol');
+      const st = ctx.fake.workingStops('BUY', S.goldBare);
+      assert.equal(st.length, 1, `dist ${dist}: one broker STOP`); aucStopOk(st[0].price1, fill + dist);
+      assert.equal(Math.round(st[0].price1 / 0.1) * 0.1 > 0, true); assert.ok(Math.abs(st[0].price1 * 10 - Math.round(st[0].price1 * 10)) < 1e-6, 'on the MGC 0.10 grid');
+      assert.equal(ctx.fake.workingOrders().filter((x) => x.orderType === 'LIMIT').length, 0, 'the placeholder target never became a broker order');
+      assert.ok(o.id); inv(ctx.fake);
+    });
+  }
+});
+
+await scenario('GOLD AUCTION 2: 10:29:55 London clock exit through the service watcher AND through the sweepExits expires_at clause alone; broker P&L at MGC dollars a point; never walked on NQ bars', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await aucSyms(), resMod = await imp('server/services/resolveSetups.js');
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: aucNow }, async () => {
+    const o = await aucOpen(ctx, S, { fill: 3900.3 });
+    assert.equal(ctx.fake.getPosition(S.goldBare), -1); inv(ctx.fake);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [o.id]);
+    await withSyntheticBars([makeBar(etBarTs(-1), 20000)], () => resMod.resolveSetupsByPrice(null));
+    assert.equal((await nbRow(o.id)).status, 'ACTIVE', 'never walked on NQ bars');
+    ctx.fake.lastPrices.set(S.goldBare, 3896.1);
+    await aucMod.syncExits({ sweepFn: () => {} });
+    assert.equal((await nbRow(o.id)).resolution_method, 'TIMEOUT_EXIT');
+    await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.goldBare), 0, 'flattened'); assert.equal(ctx.fake.workingStops(undefined, S.goldBare).length, 0, 'no stop left resting'); inv(ctx.fake);
+    const done = await nbRow(o.id);
+    assert.deepEqual([done.status, done.resolution, done.resolution_method, done.pnl_source, done.actual_pnl], ['RESOLVED', 'TIME_EXPIRED', 'TIMEOUT_EXIT', 'BROKER', goldPnl(3900.3, 3896.1, false)]);
+  });
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: aucNow }, async () => {
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+    const o2 = await aucOpen(ctx, S, { fill: 3899.9 }); assert.equal(ctx.fake.getPosition(S.goldBare), -1);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [o2.id]);
+    ctx.fake.lastPrices.set(S.goldBare, 3902.4);
+    await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.goldBare), 0, 'sweepExits flattened it on its own expires_at clause (the GOLD_AUCTION_ entry of the sweepExits list)'); assert.equal(ctx.fake.workingStops(undefined, S.goldBare).length, 0); inv(ctx.fake);
+  });
+});
+
+await scenario('GOLD AUCTION 3: the service ladder against the DB: a FIRE event becomes ONE ACTIVE row, linked; every skip (disabled / not-sim / late / clock / disarmed / early close / busy) writes a GUARD SHADOW twin with no order; NO_FIRE / STALE events and a not-yet-due event write nothing; a duplicate is SKIPPED_BUSY', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  await aucEventTable(); await query(`DELETE FROM active_setups`); nbResetBook(ctx);
+  const D = (deps = {}) => aucDeps(deps);
+  const e1 = await aucEv({ side: 'SHORT' }); await aucMod.considerEntries(D());
+  const l1 = await aucEvRow(e1); assert.equal(l1.link_status, 'LINKED'); const r1 = (await query(`SELECT setup_type, status, origin_status, entry_zone_low::float AS e, stop_level::float AS s, t1_level::float AS t, suppression_reason FROM active_setups WHERE id = $1`, [l1.setup_id])).rows[0];
+  assert.deepEqual([r1.setup_type, r1.status, r1.origin_status, r1.e, r1.s, r1.t, r1.suppression_reason], ['GOLD_AUCTION_SHORT', 'ACTIVE', 'ACTIVE', 3900, 3911.5, 2900, null]);
+  await assert.rejects(() => aucEv({ side: 'SHORT' }), /gold_auction_events_root_trade_date_key/, 'one event per (root, trade_date): the table itself refuses a second one');
+  const cases = [['SKIPPED_DISABLED', { offFn: () => true }, {}], ['SKIPPED_NOT_SIM', { simFn: () => false }, {}], ['SKIPPED_LATE', {}, { age: 45 }], ['SKIPPED_CLOCK', {}, { firedAt: '2026-12-14 04:25:00', expiresAt: '2026-12-14 04:29:55' }],
+    ['SKIPPED_DISARMED', { armedFn: () => false }, {}], ['SKIPPED_EARLY_CLOSE', { earlyCloseFn: () => true }, {}], ['SKIPPED_BUSY', { busyFn: async () => true }, {}],
+    ['SKIPPED_ACCOUNT', { accountFn: () => false }, {}], ['SKIPPED_STOP_MULT', {}, { dist: 40 }]];   // review 2026-12-14: the overnight account check and a multiplier drift both write twins
+  for (const [want, deps, evo] of cases) {
+    await query(`DELETE FROM active_setups`); await query(`TRUNCATE gold_auction_events`);
+    const e = await aucEv({ side: 'SHORT', ...evo }); await aucMod.considerEntries(D(deps)); const l = await aucEvRow(e);
+    assert.equal(l.link_status, want, want); const tw = (await query(`SELECT setup_type, status, origin_status, suppression_reason FROM active_setups WHERE id = $1`, [l.setup_id])).rows[0];
+    assert.deepEqual([tw.setup_type, tw.origin_status, tw.suppression_reason], ['GOLD_AUCTION_SHORT', 'SHADOW', `GUARD_${want}`], `${want}: a SHADOW twin, never no row`);
+    assert.equal((await query(`SELECT count(*)::int AS n FROM order_placements`)).rows[0].n, 0, `${want}: no order`);
+  }
+  // an open MGC row of the month seat blocks (real busy list, either side)
+  await query(`DELETE FROM active_setups`); await query(`TRUNCATE gold_auction_events`); await seedSwitchSetup({ setupType: 'GOLD_MONTH_LONG', originStatus: 'ACTIVE', status: 'ACTIVE' });
+  const e4 = await aucEv({ side: 'SHORT' }); await aucMod.considerEntries(D({ busyFn: (await imp('server/services/strategyOrderCore.js')).isBusyAcrossFamilies })); assert.equal((await aucEvRow(e4)).link_status, 'SKIPPED_BUSY');
+  // NO_FIRE (London holiday) / STALE / NO_SESSION: marked, no row; a not-yet-due FIRE (age -20 s) is left alone
+  await query(`DELETE FROM active_setups`); await query(`TRUNCATE gold_auction_events`); const before = (await query(`SELECT count(*)::int AS n FROM active_setups`)).rows[0].n;
+  const alarmed = [];
+  for (const [st, rs] of [['NO_FIRE', 'LONDON_HOLIDAY'], ['STALE', 'PRICE_STALE'], ['NO_SESSION', 'WEEKEND']]) {
+    await query(`TRUNCATE gold_auction_events`); const ev = await aucEv({ state: st, side: null, reason: rs, dist: null });
+    await aucMod.considerEntries(D({ alarmFn: async (k) => { alarmed.push(k); } })); assert.equal((await aucEvRow(ev)).link_status, st, st);
+  }
+  assert.deepEqual(alarmed, ['AUCTION_STALE'], 'only the failed read alarms; a London holiday / weekend is normal');
+  await query(`TRUNCATE gold_auction_events`); const ed = await aucEv({ side: 'SHORT', age: -20 }); await aucMod.considerEntries(D());
+  assert.equal((await aucEvRow(ed)).link_status, null, 'not due until 10:25:00 London'); assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups`)).rows[0].n, before, 'no row for NO_FIRE / STALE / not-due');
+  aucPin = null; inv(ctx.fake);
+});
+
+await scenario('GOLD AUCTION 4: a service-written row enters on the NEXT sweep with the stop from its fill; a skipped twin never orders; the entry sweep and the exit watcher together leave one working stop and a flat book at 10:29:55', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await aucSyms();
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: aucNow }, async () => {
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx); await aucEventTable();
+    await aucEv({ side: 'SHORT', px: 3900 }); await aucMod.considerEntries(aucDeps()); aucPin = null;
+    const row = (await query(`SELECT id FROM active_setups WHERE setup_type = 'GOLD_AUCTION_SHORT' AND origin_status = 'ACTIVE'`)).rows[0];
+    await query(`UPDATE active_setups SET trade_date = '2026-11-25', fired_at = '2026-11-25 05:25:00', expires_at = '2026-11-25 05:29:55' WHERE id = $1`, [row.id]);
+    ctx.fake.lastPrices.set(S.goldBare, 3900.4); await goldSweepEntries(ctx, aucNow, false); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(S.goldBare), -1); const st = ctx.fake.workingStops('BUY', S.goldBare); assert.equal(st.length, 1); aucStopOk(st[0].price1, 3900.4 + 11.5); inv(ctx.fake);
+    await aucMod.syncExits({ sweepFn: () => {} }); await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.goldBare), 0); assert.equal(ctx.fake.workingStops(undefined, S.goldBare).length, 0); inv(ctx.fake);
+  });
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: aucNow }, async () => {
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx); await aucEventTable();
+    await aucEv({ side: 'SHORT' }); await aucMod.considerEntries(aucDeps({ offFn: () => true })); aucPin = null;
+    await query(`UPDATE active_setups SET trade_date = '2026-11-25', fired_at = '2026-11-25 05:25:00', expires_at = '2026-11-25 05:29:55' WHERE setup_type = 'GOLD_AUCTION_SHORT'`);
+    ctx.fake.lastPrices.set(S.goldBare, 3900.4); await goldSweepEntries(ctx, aucNow, false); await ctx.settle();
+    assert.equal(ctx.fake.sent.filter((p) => String(p.symbol).startsWith(S.goldBare)).length, 0, 'a SHADOW twin never orders'); inv(ctx.fake);
+  });
+});
+
+await scenario('GOLD AUCTION 5: reconcile alarms (a fresh module instance): one ACTIVE row is fine, two ACTIVE rows self-pause (AUCTION_DOUBLE_ENTRY), a MARK_TO_MARKET close is AUCTION_GENERIC_RESOLUTION, a resolved row still holding a position is AUCTION_UNFLATTENED; the paused service writes SKIPPED_DISABLED twins', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  await query(`DELETE FROM amt_tell_alarms; DELETE FROM active_setups`); const R = await aucFresh('rec');
+  const kinds = async () => (await query(`SELECT DISTINCT kind FROM amt_tell_alarms WHERE kind LIKE 'AUCTION\\_%'`)).rows.map((r) => r.kind).sort();
+  const run = async () => { for (let i = 0; i < 16; i++) await R.reconcileGoldAuctionOrders(); };
+  const a = await aucSeed({ ...nbLevels(3900, 11.5, false) }); await query(`UPDATE active_setups SET trade_date = CURRENT_DATE WHERE id = $1`, [a]); await run(); assert.deepEqual(await kinds(), [], 'one ACTIVE row is fine');
+  const b = await seedSwitchSetup({ setupType: 'GOLD_AUCTION_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', firedAt: '2026-11-24 05:25:00', ...nbLevels(3900, 11.5, false) }); await query(`UPDATE active_setups SET trade_date = '2026-11-24', expires_at = '2026-11-24 05:29:55' WHERE id = $1`, [b]); await run(); assert.ok((await kinds()).includes('AUCTION_DOUBLE_ENTRY'), 'more than one ACTIVE row pauses');   // an older date: the unique index allows one ACTIVE row per type per day
+  assert.match(String(R.getGoldAuctionOrdersStatus().selfPaused), /AUCTION_DOUBLE_ENTRY/);
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'MARK_TO_MARKET', resolved_at = NOW()::timestamp WHERE id = $1`, [a]); await run(); assert.ok((await kinds()).includes('AUCTION_GENERIC_RESOLUTION'));
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'TIMEOUT_EXIT', resolved_at = NOW()::timestamp - interval '5 minutes' WHERE id = $1`, [b]);
+  await query(`INSERT INTO order_placements (setup_id, purpose, client_order_id, status, side, order_type, quantity, position_open, filled_quantity, symbol, exchange) VALUES ($1, 'ENTRY', $2, 'FILLED', 'SELL', 'MARKET', 1, TRUE, 1, 'MGCZ6', 'COMEX')`, [b, `HA${b}`]);
+  await run(); assert.ok((await kinds()).includes('AUCTION_UNFLATTENED'));
+  await aucEventTable(); const e = await aucEv({ side: 'SHORT' }); await R.considerEntries(aucDeps({ offFn: undefined })); aucPin = null;
+  assert.equal((await aucEvRow(e)).link_status, 'SKIPPED_DISABLED');
+  inv(ctx.fake);
+});
+
+await scenario('GOLD AUCTION 6: an auction row the sweep first reaches 45 s after its 10:25:00 London signal is NOT entered late (GOLD_AUCTION_ENTRY_MAX_AGE_SEC), one SIERRA_ENTRY_SKIP is recorded, and a second sweep neither orders nor records it again', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await aucSyms(); const late = new Date('2026-11-25T10:25:45Z');   // 10:25:45 London
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: late }, async () => {
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+    ctx.fake.lastPrices.set(S.goldBare, 3900.3);
+    const id = await aucSeed({ ...nbLevels(3900, 11.5, false) });
+    await goldSweepEntries(ctx, late, false); await ctx.settle();
+    await goldSweepEntries(ctx, late, false); await ctx.settle();
+    assert.equal(ctx.fake.sent.filter((p) => String(p.symbol).startsWith(S.goldBare)).length, 0, 'no order of any kind after the 30 s window');
+    assert.equal(ctx.fake.getPosition(S.goldBare), 0);
+    const sk = (await gates('SIERRA_ENTRY_SKIP')).filter((g) => String(g.gate_reason).startsWith(`setup_id=${id}`));
+    assert.equal(sk.length, 1, 'one recorded skip, not one per sweep');
+    inv(ctx.fake);
+  });
+});
+for (const f of aucMadeFiles) { try { fsAuc.unlinkSync(f); } catch { /* already gone */ } }
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// CRUDE_API_ (2026-12-14, crudeApiOrders.js, register row 542; 1 MCL, a NEW ROOT, ENABLED). LONG / SHORT MARKET at 18:05:00 ET Tuesday, hard stop 0.60 x ADR20 FROM THE FILL on the MCL 0.01 tick, flat by the
+// Wednesday 10:25:00 ET clock. The row's trade_date is the WEDNESDAY session (2026-11-25), fired_at the Tuesday evening (2026-11-24 18:05:00): every scenario crosses midnight. The MCL symbol comes from the
+// seat's OWN file scratch/gold_crude/live_crude/<Wednesday date>.json.
+// ---------------------------------------------------------------------------------------------------------------------------------
+const crMod = await imp('server/services/crudeApiOrders.js');
+const crFresh = (tag) => import(`${path.join(REPO, 'server/services/crudeApiOrders.js')}?fresh=${tag}${Date.now()}`);
+const crCs = await imp('server/services/sierraChart/contractSymbol.js');
+const crCore = await imp('server/services/strategyOrderCore.js');
+const crMcl = await imp('server/services/sierraChart/mclSymbols.js');
+const crDir = crCs.CRUDE_API_LIVE_DIR;
+const crMadeFiles = [];
+for (const d of ['2026-11-25']) {   // a scratch file the harness itself owns; removed again at the end
+  const f = path.join(crDir, `${d}.json`);
+  if (!fsAuc.existsSync(f)) { fsAuc.mkdirSync(crDir, { recursive: true }); fsAuc.writeFileSync(f, JSON.stringify({ date: d, event_date: '2026-11-24', contract: 'CLZ26', adr20: 3.27, stop_pts: 1.96, harness: true })); crMadeFiles.push(f); }
+}
+const crNow = new Date('2026-11-24T23:05:05Z');   // Tuesday 18:05:05 ET (EST)
+const crSyms = async () => {
+  const m = crCs.contractSymbolForSetupType('CRUDE_API_LONG', '2026-11-25').orderSymbol;
+  assert.match(m, /^MCLZ\d{1,2}\.NYMEX$/); return { mcl: m, mclBare: m.replace(/\.NYMEX$/, '') };
+};
+const crSeed = async (o) => {   // the row as the service writes it: trade_date = the Wednesday session, fired_at Tuesday 18:05:00, expires Wednesday 10:25:00
+  const id = await seedSwitchSetup({ originStatus: 'ACTIVE', status: 'ACTIVE', firedAt: '2026-11-24 18:05:00', setupType: 'CRUDE_API_LONG', ...o });
+  await query(`UPDATE active_setups SET trade_date = '2026-11-25', expires_at = '2026-11-25 10:25:00' WHERE id = $1`, [id]); return id;
+};
+const crLevels = (px, dist, long) => ({ entryLevel: px, stopLevel: long ? px - dist : px + dist, t1Level: long ? px * 1.5 : px * 0.5 });
+const crOpen = async (ctx, S, { long = true, px = 78.27, dist = 1.96, fill = 78.31, type } = {}) => {
+  ctx.fake.lastPrices.set(S.mclBare, fill);
+  const id = await crSeed({ setupType: type ?? (long ? 'CRUDE_API_LONG' : 'CRUDE_API_SHORT'), ...crLevels(px, dist, long) });
+  await goldSweepEntries(ctx, crNow, false); await ctx.settle();   // a DEAD NQ feed must not matter: crude never reads it
+  return { id, dist, fill };
+};
+const crOkPx = (got, want) => assert.ok(Math.abs(got - want) < 1e-6, `price ${got} vs ${want}`);
+const crOnTick = (px) => assert.ok(Math.abs(px * 100 - Math.round(px * 100)) < 1e-6, `${px} is on the MCL 0.01 grid`);
+const crFlatReset = async (ctx) => { await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx); };
+
+await scenario('CRUDE API 1 (2026-12-14, row 542): the 18:05:05 entry goes out as a plain MARKET order on the MCL symbol (own symbol file, no collar, dead NQ feed), LONG and SHORT, and the broker STOP is 0.60 x ADR20 FROM THE FILL on the 0.01 grid (never rounded to 0.25), no placeholder-target order, one stop', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await crSyms();
+  for (const [long, dist, fill] of [[true, 1.96, 78.31], [true, 1.96, 78.23], [false, 1.96, 78.21], [false, 2.35, 78.37], [true, 0.83, 78.3149 + 0.0051]]) {
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: crNow }, async () => {
+      await crFlatReset(ctx);
+      const o = await crOpen(ctx, S, { long, dist, fill });
+      assert.equal(ctx.fake.getPosition(S.mclBare), long ? 1 : -1, `${long ? 'LONG' : 'SHORT'} opened at 18:05:05 ET`);
+      assert.ok(ctx.fake.sent.some((p) => String(p.symbol).startsWith(S.mclBare) && p.orderType === 'MARKET'), 'a plain MARKET entry on the MCL symbol');
+      const st = ctx.fake.workingStops(long ? 'SELL' : 'BUY', S.mclBare);
+      assert.equal(st.length, 1, `dist ${dist}: one broker STOP`); crOkPx(st[0].price1, Math.round((fill + (long ? -dist : dist)) * 100) / 100); crOnTick(st[0].price1);
+      assert.notEqual(Math.round(st[0].price1 * 4) / 4, st[0].price1, `the stop ${st[0].price1} was not snapped to a 0.25 grid`);
+      assert.equal(ctx.fake.workingOrders().filter((x) => x.orderType === 'LIMIT').length, 0, 'the placeholder target never became a broker order');
+      assert.ok(o.id); inv(ctx.fake);
+    });
+  }
+});
+
+await scenario('CRUDE API 2: MIDNIGHT CROSSING: an overnight row (fired Tuesday 18:05, trade_date Wednesday): after midnight the busy check, the symbol lists and the clock exit still see it; the Wednesday 10:25 exit goes through the service watcher AND through the sweepExits expires_at clause alone; broker P&L at MCL $100 a point; never walked on NQ bars', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await crSyms(), resMod = await imp('server/services/resolveSetups.js');
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: crNow }, async () => {
+    const o = await crOpen(ctx, S, { fill: 78.31 });
+    assert.equal(ctx.fake.getPosition(S.mclBare), 1); inv(ctx.fake);
+    // after midnight: the Wednesday-keyed file and the open order_placements both name the symbol; a position in it is NOT unlisted; the busy check sees an open MCL position and no NQ one
+    for (const iso of ['2026-11-25T04:30:00Z', '2026-11-25T07:00:00Z', '2026-11-25T14:00:00Z']) {
+      const known = await crMcl.knownMclSymbols({ instant: new Date(iso) }); assert.ok(known.some((x) => String(x).startsWith(S.mclBare)), `${iso}: the open MCL symbol is in the reconciled list (${known.join(',')})`);
+      assert.deepEqual(crMcl.unlistedPositions([{ Symbol: S.mcl, Quantity: 1, TradeAccount: 'TEST-ACCT' }], known, 'TEST-ACCT'), [], `${iso}: not an unlisted position`);
+    }
+    assert.equal(await crCore.isBusyAcrossFamilies(1, { root: 'MCL', allowSameDirection: false }), true, 'an open MCL position blocks another MCL entry after midnight');
+    assert.equal(await crCore.isBusyAcrossFamilies(1, { root: 'NQ', allowSameDirection: false }), false, 'and never blocks an NQ entry');
+    assert.equal(await crCore.isBusyAcrossFamilies(-1, { root: 'MGC', allowSameDirection: false }), false);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [o.id]);
+    await withSyntheticBars([makeBar(etBarTs(-1), 20000)], () => resMod.resolveSetupsByPrice(null));
+    assert.equal((await nbRow(o.id)).status, 'ACTIVE', 'never walked on NQ bars');
+    ctx.fake.lastPrices.set(S.mclBare, 79.12);
+    await crMod.syncExits({ sweepFn: () => {} });
+    assert.equal((await nbRow(o.id)).resolution_method, 'TIMEOUT_EXIT');
+    await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.mclBare), 0, 'flattened'); assert.equal(ctx.fake.workingStops(undefined, S.mclBare).length, 0, 'no stop left resting'); inv(ctx.fake);
+    await withSyntheticBars([makeBar(etBarTs(-1), 20000)], () => resMod.resolveSetupsByPrice(null));
+    const done = await nbRow(o.id);
+    assert.deepEqual([done.status, done.resolution, done.resolution_method, done.pnl_source, done.actual_pnl], ['RESOLVED', 'TIME_EXPIRED', 'TIMEOUT_EXIT', 'BROKER', expPnl('MCL', 78.31, 79.12, true)]);
+    assert.equal(await crCore.isBusyAcrossFamilies(1, { root: 'MCL', allowSameDirection: false }), false, 'flat: the MCL root is free again');
+  });
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: crNow }, async () => {
+    await crFlatReset(ctx);
+    const o2 = await crOpen(ctx, S, { long: false, px: 78.27, fill: 78.19 }); assert.equal(ctx.fake.getPosition(S.mclBare), -1);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [o2.id]);
+    ctx.fake.lastPrices.set(S.mclBare, 77.64);
+    await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.mclBare), 0, 'sweepExits flattened it on its own expires_at clause (the CRUDE_API_ entry of the sweepExits list)'); assert.equal(ctx.fake.workingStops(undefined, S.mclBare).length, 0); inv(ctx.fake);
+  });
+});
+
+await scenario('CRUDE API 3: busy BOTH WAYS: an MCL position open while an NQ entry fires (the NQ trade enters, its own stop, the MCL stop untouched), and an MNQ position open while the MCL entry fires; one working stop per symbol at every step', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await crSyms(), X = await expSyms(), c = EXP_CASES[0];
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: crNow }, async () => {
+    await crFlatReset(ctx);
+    const o = await crOpen(ctx, S, { fill: 78.31 }); assert.equal(ctx.fake.getPosition(S.mclBare), 1); inv(ctx.fake);
+    ctx.fake.lastPrices.set(X.mnqBare, c[5]);
+    const nq = await expSeed({ setupType: c[0], ...expLevels(c) });
+    await goldSweepEntries(ctx, new Date('2026-11-25T15:30:00Z'), true); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(X.mnqBare), 1, 'the NQ entry fired while an MCL position was open'); assert.equal(ctx.fake.getPosition(S.mclBare), 1, 'the MCL position is untouched');
+    assert.equal(ctx.fake.workingStops('SELL', X.mnqBare).length, 1); assert.equal(ctx.fake.workingStops('SELL', S.mclBare).length, 1); crOkPx(ctx.fake.workingStops('SELL', S.mclBare)[0].price1, 78.31 - 1.96);
+    assert.equal(await crCore.isBusyAcrossFamilies(1, { root: 'NQ', allowSameDirection: false }), true); assert.equal(await crCore.isBusyAcrossFamilies(1, { root: 'MCL', allowSameDirection: false }), true);
+    assert.ok(nq && o.id); inv(ctx.fake);
+  });
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: crNow }, async () => {
+    await crFlatReset(ctx);
+    ctx.fake.lastPrices.set(X.mnqBare, c[5]);
+    await expSeed({ setupType: c[0], ...expLevels(c) });
+    await goldSweepEntries(ctx, new Date('2026-11-25T15:30:00Z'), true); await ctx.settle(); assert.equal(ctx.fake.getPosition(X.mnqBare), 1);
+    assert.equal(await crCore.isBusyAcrossFamilies(1, { root: 'MCL', allowSameDirection: false }), false, 'an open MNQ position does not block the MCL root');
+    const o = await crOpen(ctx, S, { fill: 78.31 });
+    assert.equal(ctx.fake.getPosition(S.mclBare), 1, 'the MCL entry fired while an MNQ position was open'); assert.equal(ctx.fake.getPosition(X.mnqBare), 1);
+    assert.equal(ctx.fake.workingStops('SELL', S.mclBare).length, 1); assert.equal(ctx.fake.workingStops('SELL', X.mnqBare).length, 1); assert.ok(o.id); inv(ctx.fake);
+  });
+});
+
+await scenario('CRUDE API 4: the exit is NOT blocked by a HALTED kill switch (the entry is): the Wednesday 10:25 flatten goes out with the switch halted, the position is flat and no stop is left; a fresh entry with the switch halted is refused', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await crSyms();
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: crNow }, async () => {
+    const o = await crOpen(ctx, S, { fill: 78.31 }); assert.equal(ctx.fake.getPosition(S.mclBare), 1); inv(ctx.fake);
+    realSwitch.halt('crude-exit-test', 'harness'); assert.equal(realSwitch.isArmed(), false);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [o.id]);
+    ctx.fake.lastPrices.set(S.mclBare, 78.9);
+    await crMod.syncExits({ sweepFn: () => {} }); await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.mclBare), 0, 'flat with the kill switch HALTED: placeExitOrder / sweepExits are not gated by it'); assert.equal(ctx.fake.workingStops(undefined, S.mclBare).length, 0); inv(ctx.fake);
+    assert.deepEqual([(await nbRow(o.id)).resolution_method], ['TIMEOUT_EXIT']);
+  });
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: crNow }, async () => {
+    await crFlatReset(ctx); realSwitch.halt('crude-entry-test', 'harness');
+    const before = ctx.fake.sent.length; await crOpen(ctx, S, { fill: 78.31 });
+    assert.equal(ctx.fake.getPosition(S.mclBare), 0, 'a halted switch refuses the ENTRY'); assert.equal(ctx.fake.sent.length, before, 'nothing sent'); realSwitch.arm('harness'); inv(ctx.fake);
+  });
+});
+
+const crEventTable = async () => {
+  // explicit DDL, the same columns as scripts/migrate_crude_api_events_20261214.mjs (the unit test cross-checks them); search_path=harness, nothing in public is touched
+  await query(`CREATE TABLE IF NOT EXISTS crude_api_events (id integer PRIMARY KEY, root varchar(4) NOT NULL DEFAULT 'CL', trade_date date NOT NULL, attempt integer NOT NULL DEFAULT 1, session_date date, state varchar(16) NOT NULL, side varchar(10), reason varchar(24),
+    r double precision, p_1630 double precision, p_1700 double precision, adr20 double precision, stop_mult double precision, stop_points double precision, cl_contract varchar(8), order_contract varchar(8), mcl_symbol varchar(12), ltd date, sessions_to_ltd integer,
+    newest_record_et timestamp, delayed_feed boolean NOT NULL DEFAULT FALSE, fired_at timestamp, expires_at timestamp, why text, rule_sha varchar(16), tape_1805 double precision, tape_1025 double precision,
+    detected_at timestamp NOT NULL DEFAULT (NOW()::timestamp), setup_id integer, link_status varchar(24), linked_at timestamp, UNIQUE (root, trade_date, attempt))`);
+  await query(`CREATE SEQUENCE IF NOT EXISTS crude_api_events_harness_seq`);
+  await query(`ALTER TABLE crude_api_events ALTER COLUMN id SET DEFAULT nextval('crude_api_events_harness_seq')`);
+  await query(`TRUNCATE crude_api_events`);
+};
+let crPin = null;   // the service's SQL NOW() is pinned to fired_at + age so an event 3 s or 45 s old is reproducible at any wall-clock time
+const crQ = (sql, p) => query(crPin ? String(sql).replaceAll('NOW()::timestamp', `TIMESTAMP '${crPin}'`) : sql, p);
+const crEv = async (o = {}) => {
+  const want = crMod.expectedTimes('2026-11-24', '2026-11-25'), firedAt = o.firedAt ?? want.firedAt, expiresAt = o.expiresAt ?? want.expiresAt;
+  crPin = (await query(`SELECT (TIMESTAMP '${firedAt}' + make_interval(secs => $1))::text AS t`, [o.age ?? 3])).rows[0].t;
+  return (await query(`INSERT INTO crude_api_events (root, trade_date, session_date, state, side, reason, p_1630, p_1700, adr20, stop_mult, stop_points, cl_contract, order_contract, fired_at, expires_at, why, attempt)
+    VALUES ('CL', '2026-11-24', '2026-11-25', $1, $2, $3, 77.9, $4, 3.27, 0.6, $5, 'CLF27', 'CLF27', $6, $7, 'harness', $8) RETURNING id`,
+  [o.state ?? 'FIRE', o.side ?? 'LONG', o.reason ?? null, o.px ?? 78.27, o.dist === undefined ? 1.96 : o.dist, firedAt, expiresAt, o.attempt ?? 1])).rows[0].id;
+};
+const crEvRow = (id) => query(`SELECT link_status, setup_id FROM crude_api_events WHERE id = $1`, [id]).then((r) => r.rows[0]);
+const crDeps = (o = {}) => ({ q: crQ, simFn: () => true, accountFn: () => true, armedFn: () => true, earlyCloseFn: () => false, rosterFn: () => false, offFn: () => false, symbolFn: async () => ({ ok: true }), sweepFn: () => {}, timelineFn: async () => {}, alarmFn: async () => {}, busyFn: async () => false, ...o });
+
+await scenario('CRUDE API 5: the service ladder against the DB: a FIRE event becomes ONE ACTIVE row on the WEDNESDAY session, linked; every skip (disabled / not-sim / late / clock / disarmed / early close / busy / account / stop multiple / symbol / near expiry) writes a GUARD SHADOW twin with no order; NO_EVENT / STALE / ERROR events and a not-yet-due FIRE write no row', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  await crEventTable(); await query(`DELETE FROM active_setups`); nbResetBook(ctx);
+  const e1 = await crEv({ side: 'LONG' }); await crMod.considerEntries(crDeps());
+  const l1 = await crEvRow(e1); assert.equal(l1.link_status, 'LINKED');
+  const r1 = (await query(`SELECT setup_type, status, origin_status, trade_date::text AS td, fired_at::text AS fa, expires_at::text AS ea, entry_zone_low::float AS e, stop_level::float AS s, suppression_reason FROM active_setups WHERE id = $1`, [l1.setup_id])).rows[0];
+  assert.deepEqual([r1.setup_type, r1.status, r1.origin_status, r1.td, r1.fa.slice(0, 19), r1.ea.slice(0, 19), r1.e, r1.suppression_reason], ['CRUDE_API_LONG', 'ACTIVE', 'ACTIVE', '2026-11-25', '2026-11-24 18:05:00', '2026-11-25 10:25:00', 78.27, null]);
+  crOkPx(r1.s, 78.27 - 1.96);
+  const cases = [['SKIPPED_DISABLED', { offFn: () => true }, {}], ['SKIPPED_NOT_SIM', { simFn: () => false }, {}], ['SKIPPED_LATE', {}, { age: 400 }], ['SKIPPED_CLOCK', {}, { firedAt: '2026-11-24 04:25:00', expiresAt: '2026-11-25 04:29:55' }],
+    ['SKIPPED_DISARMED', { armedFn: () => false }, {}], ['SKIPPED_EARLY_CLOSE', { earlyCloseFn: () => true }, {}], ['SKIPPED_BUSY', { busyFn: async () => true }, {}], ['SKIPPED_ACCOUNT', { accountFn: () => false }, {}],
+    ['SKIPPED_STOP_MULT', {}, { dist: 0.5 }], ['SKIPPED_SYMBOL', { symbolFn: async () => ({ ok: false }) }, {}], ['SKIPPED_NEAR_EXPIRY', {}, { state: 'NEAR_EXPIRY' }]];
+  for (const [want, deps, evo] of cases) {
+    await query(`DELETE FROM active_setups`); await query(`TRUNCATE crude_api_events`);
+    const e = await crEv({ side: 'SHORT', ...evo }); await crMod.considerEntries(crDeps(deps)); const l = await crEvRow(e);
+    assert.equal(l.link_status, want, want); const tw = (await query(`SELECT setup_type, status, origin_status, suppression_reason FROM active_setups WHERE id = $1`, [l.setup_id])).rows[0];
+    assert.deepEqual([tw.setup_type, tw.origin_status, tw.suppression_reason], ['CRUDE_API_SHORT', 'SHADOW', `GUARD_${want}`], `${want}: a SHADOW twin, never no row`);
+    assert.equal((await query(`SELECT count(*)::int AS n FROM order_placements`)).rows[0].n, 0, `${want}: no order`);
+  }
+  // an open MCL row of the SAME seat blocks (the real busy list); a crude row never blocks an NQ type
+  await query(`DELETE FROM active_setups`); await query(`TRUNCATE crude_api_events`); await seedSwitchSetup({ setupType: 'CRUDE_API_LONG', originStatus: 'ACTIVE', status: 'ACTIVE' });
+  const e4 = await crEv({ side: 'SHORT', attempt: 1 }); await crMod.considerEntries(crDeps({ busyFn: crCore.isBusyAcrossFamilies })); assert.equal((await crEvRow(e4)).link_status, 'SKIPPED_BUSY');
+  await query(`DELETE FROM active_setups`); await query(`TRUNCATE crude_api_events`); const before = (await query(`SELECT count(*)::int AS n FROM active_setups`)).rows[0].n;
+  const alarmed = [];
+  for (const [st, rs] of [['NO_EVENT', 'NOT_TUESDAY'], ['STALE', 'PRICE_STALE'], ['ERROR', 'BUILD_FAILED']]) {
+    await query(`TRUNCATE crude_api_events`); const ev = await crEv({ state: st, side: null, reason: rs, dist: null });
+    await crMod.considerEntries(crDeps({ alarmFn: async (k) => { alarmed.push(k); } })); assert.equal((await crEvRow(ev)).link_status, st, st);
+  }
+  assert.ok(!alarmed.includes('CRUDE_GEOMETRY'), 'a no-trade event is not a geometry alarm');
+  await query(`TRUNCATE crude_api_events`); const ed = await crEv({ side: 'LONG', age: -20 }); await crMod.considerEntries(crDeps());
+  assert.equal((await crEvRow(ed)).link_status, null, 'not due until 18:05:00 ET'); assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups`)).rows[0].n, before, 'no row for NO_EVENT / STALE / ERROR / not-due');
+  crPin = null; inv(ctx.fake);
+});
+
+await scenario('CRUDE API 6: a service-written row enters on the NEXT sweep with the stop from its fill; a skipped twin never orders; the entry sweep and the exit watcher together leave one working stop and a flat book at Wednesday 10:25', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await crSyms();
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: crNow }, async () => {
+    await crFlatReset(ctx); await crEventTable();
+    await crEv({ side: 'LONG', px: 78.27 }); await crMod.considerEntries(crDeps()); crPin = null;
+    ctx.fake.lastPrices.set(S.mclBare, 78.31); await goldSweepEntries(ctx, crNow, false); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(S.mclBare), 1); const st = ctx.fake.workingStops('SELL', S.mclBare); assert.equal(st.length, 1); crOkPx(st[0].price1, 78.31 - 1.96); inv(ctx.fake);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE setup_type = 'CRUDE_API_LONG'`);
+    await crMod.syncExits({ sweepFn: () => {} }); await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.mclBare), 0); assert.equal(ctx.fake.workingStops(undefined, S.mclBare).length, 0); inv(ctx.fake);
+  });
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: crNow }, async () => {
+    await crFlatReset(ctx); await crEventTable();
+    await crEv({ side: 'LONG' }); await crMod.considerEntries(crDeps({ offFn: () => true })); crPin = null;
+    ctx.fake.lastPrices.set(S.mclBare, 78.31); await goldSweepEntries(ctx, crNow, false); await ctx.settle();
+    assert.equal(ctx.fake.sent.filter((p) => String(p.symbol).startsWith(S.mclBare)).length, 0, 'a SHADOW twin never orders'); inv(ctx.fake);
+  });
+});
+
+await scenario('CRUDE API 7: reconcile alarms (a fresh module instance): one ACTIVE row is fine, two ACTIVE rows self-pause (CRUDE_DOUBLE_ENTRY), a MARK_TO_MARKET close is CRUDE_GENERIC_RESOLUTION, a resolved row still holding a position is CRUDE_UNFLATTENED; the paused service writes SKIPPED_DISABLED twins', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  await crEventTable(); await query(`DELETE FROM amt_tell_alarms; DELETE FROM active_setups`); const R = await crFresh('rec');
+  const kinds = async () => (await query(`SELECT DISTINCT kind FROM amt_tell_alarms WHERE kind LIKE 'CRUDE\\_%'`)).rows.map((r) => r.kind).sort();
+  const run = async () => { for (let i = 0; i < 16; i++) await R.reconcileCrudeApiOrders(); };
+  const a = await crSeed({ ...crLevels(78.27, 1.96, true) }); await query(`UPDATE active_setups SET trade_date = CURRENT_DATE WHERE id = $1`, [a]); await run(); assert.deepEqual(await kinds(), [], 'one ACTIVE row is fine');
+  const b = await seedSwitchSetup({ setupType: 'CRUDE_API_LONG', originStatus: 'ACTIVE', status: 'ACTIVE', firedAt: '2026-11-23 18:05:00', ...crLevels(78.27, 1.96, true) }); await query(`UPDATE active_setups SET trade_date = '2026-11-24', expires_at = '2026-11-24 10:25:00' WHERE id = $1`, [b]); await run(); assert.ok((await kinds()).includes('CRUDE_DOUBLE_ENTRY'), 'more than one ACTIVE row pauses');
+  assert.match(String(R.getCrudeApiOrdersStatus().selfPaused), /CRUDE_DOUBLE_ENTRY/);
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'MARK_TO_MARKET', resolved_at = NOW()::timestamp WHERE id = $1`, [a]); await run(); assert.ok((await kinds()).includes('CRUDE_GENERIC_RESOLUTION'));
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'TIMEOUT_EXIT', resolved_at = NOW()::timestamp - interval '5 minutes' WHERE id = $1`, [b]);
+  await query(`INSERT INTO order_placements (setup_id, purpose, client_order_id, status, side, order_type, quantity, position_open, filled_quantity, symbol, exchange) VALUES ($1, 'ENTRY', $2, 'FILLED', 'BUY', 'MARKET', 1, TRUE, 1, 'MCLZ6', 'NYMEX')`, [b, `HC${b}`]);
+  await run(); assert.ok((await kinds()).includes('CRUDE_UNFLATTENED'));
+  await crEventTable(); const e = await crEv({ side: 'LONG' }); await R.considerEntries(crDeps({ offFn: undefined })); crPin = null;
+  assert.equal((await crEvRow(e)).link_status, 'SKIPPED_DISABLED');
+  inv(ctx.fake);
+});
+
+await scenario('CRUDE API 8: a crude row the sweep first reaches 400 s after its 18:05:00 signal is NOT entered late (CRUDE_API_ENTRY_MAX_AGE_SEC 300), one SIERRA_ENTRY_SKIP is recorded, and a second sweep neither orders nor records it again; a row reached at 20 s enters', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await crSyms(); const late = new Date('2026-11-24T23:11:45Z');   // 18:11:45 ET
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: late }, async () => {
+    await crFlatReset(ctx);
+    ctx.fake.lastPrices.set(S.mclBare, 78.3);
+    const id = await crSeed({ ...crLevels(78.27, 1.96, true) });
+    await goldSweepEntries(ctx, late, false); await ctx.settle();
+    await goldSweepEntries(ctx, late, false); await ctx.settle();
+    assert.equal(ctx.fake.sent.filter((p) => String(p.symbol).startsWith(S.mclBare)).length, 0, 'no order of any kind after the 300 s window');
+    assert.equal(ctx.fake.getPosition(S.mclBare), 0);
+    const sk = (await gates('SIERRA_ENTRY_SKIP')).filter((g) => String(g.gate_reason).startsWith(`setup_id=${id}`));
+    assert.equal(sk.length, 1, 'one recorded skip, not one per sweep');
+    inv(ctx.fake);
+  });
+  const ontime = new Date('2026-11-24T23:05:20Z');   // 18:05:20 ET
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: ontime }, async () => {
+    await crFlatReset(ctx); ctx.fake.lastPrices.set(S.mclBare, 78.3);
+    await crSeed({ ...crLevels(78.27, 1.96, true) }); await goldSweepEntries(ctx, ontime, false); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(S.mclBare), 1, 'an on-time row still enters'); inv(ctx.fake);
+  });
+});
+for (const f of crMadeFiles) { try { fsAuc.unlinkSync(f); } catch { /* already gone */ } }
+// ---------------------------------------------------------------------------------------------------------------------------------
+// PAYROLLS_AM_ (2026-12-15, payrollsAmOrders.js, register row 593; 1 MNQ / 1 MES / 1 M2K, a TRIAL seat built OFF; scenarios run the ON ladder through the injectable cfg). The entry is an 08:35:00 MARKET order, the stop is
+// 0.25 x full-session ADR20 from the FILL on each market's own tick (0.25 / 0.25 / 0.10), the exit is the clock (09:30:00 NQ / RTY, 10:30:00 ES). Uses an explicit-DDL harness copy of payrolls_am_events (the live table is created by
+// scripts/migrate_payrolls_am_events_20261215.mjs, which the owner applies), so the harness runs before and after that migration. Every scenario ends with the one-working-stop invariant (cv-115).
+// ---------------------------------------------------------------------------------------------------------------------------------
+const payMod = await imp('server/services/payrollsAmOrders.js');
+const { PAYROLLS_AM_EVENTS_DDL, PAYROLLS_AM_EVENTS_INDEX } = await import(path.join(REPO, 'scripts/migrate_payrolls_am_events_20261215.mjs'));
+const payFresh = (tag) => import(`${path.join(REPO, 'server/services/payrollsAmOrders.js')}?fresh=${tag}${Date.now()}`);
+const payNow = new Date('2026-11-25T13:35:05Z');   // 08:35:05 ET (EST): the sweep runs just after the entry minute
+const payOn = { ...payMod.PAYROLLS_AM_ORDERS, enabled: true, rootsOn: ['NQ', 'ES', 'RTY'] };   // every market, so the M2K plumbing stays tested (the live default is NQ / ES only)
+const PAY = { NQ: { stype: 'PAYROLLS_AM_NQ', micro: 'MNQ', tick: 0.25, px: 27500, dist: 227, exp: '09:30:00' }, ES: { stype: 'PAYROLLS_AM_MES', micro: 'MES', tick: 0.25, px: 6900, dist: 41, exp: '10:30:00' }, RTY: { stype: 'PAYROLLS_AM_M2K', micro: 'M2K', tick: 0.10, px: 2450.3, dist: 14.6, exp: '09:30:00' } };
+const paySyms = async () => {
+  const cs = await imp('server/services/sierraChart/contractSymbol.js'), out = {};
+  for (const [root, m] of Object.entries(PAY)) { const o = cs.contractSymbolForSetupType(`${m.stype}_LONG`, '2026-11-25').orderSymbol; assert.equal(cs.contractSymbolForSetupType(`${m.stype}_SHORT`, '2026-11-25').orderSymbol, o); assert.match(o, new RegExp(`^${m.micro}`)); out[root] = o.replace(/\.CME$/, ''); }
+  return out;
+};
+const paySeed = async (root, long, o = {}) => {
+  const m = PAY[root], id = await seedSwitchSetup({ originStatus: 'ACTIVE', status: 'ACTIVE', firedAt: '2026-11-25 08:35:00', setupType: `${m.stype}_${long ? 'LONG' : 'SHORT'}`, ...nbLevels(o.px ?? m.px, o.dist ?? m.dist, long) });
+  await query(`UPDATE active_setups SET expires_at = '2026-11-25 ${m.exp}' WHERE id = $1`, [id]); return id;
+};
+const payOpen = async (ctx, S, root, long, fillOff) => {   // seed + sweep at 08:35:05: a filled position with its resting stop
+  ctx.fake.lastPrices.set(S[root], PAY[root].px + fillOff); const id = await paySeed(root, long);
+  await goldSweepEntries(ctx, payNow, true); await ctx.settle(); return id;
+};
+const payFlat = async (ctx) => { await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx); };
+const payEventTable = async () => { await query(PAYROLLS_AM_EVENTS_DDL); await query(PAYROLLS_AM_EVENTS_INDEX); await query(`TRUNCATE payrolls_am_events RESTART IDENTITY`); };
+const payEv = async (o = {}) => { const m = PAY[o.root ?? 'NQ']; return query(`INSERT INTO payrolls_am_events (root, trade_date, contract, p0, p5, reaction, live_price, price_age_s, adr20_full, adr20_cash, adr20_book, n_adr_sessions, adr_source, side, reason, stop_points, fired_at, expires_at, why, link_status)
+    VALUES ($6, CURRENT_DATE, 'X', 1, 2, 3, $1, 4, 900, 650, 900, 20, 'harness', $2, $3, $4, (NOW()::timestamp - make_interval(secs => $5)), CURRENT_DATE + time '${m.exp}', 'harness', NULL) RETURNING id`,
+  [o.px ?? m.px, o.side ?? 'SHORT', o.reason ?? null, o.dist === undefined ? m.dist : o.dist, o.age ?? 3, o.root ?? 'NQ']).then((r) => r.rows[0].id); };
+const payEvRow = (id) => query(`SELECT link_status, setup_id FROM payrolls_am_events WHERE id = $1`, [id]).then((r) => r.rows[0]);
+const payDeps = (o = {}) => ({ cfg: payOn, simFn: () => true, armedFn: () => true, earlyCloseFn: () => false, rosterFn: () => false, offFn: () => false, sweepFn: () => {}, timelineFn: async () => {}, alarmFn: async () => {}, ...o });
+
+await scenario('PAYROLLS 1 (2026-12-15, row 593): the 08:35:05 entry goes out as a plain MARKET order per market (MNQ, MES, M2K), the broker STOP is the stored distance FROM THE FILL on that market\'s own tick for long and short fills off px_ref, no placeholder-target order, one stop', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await paySyms();
+  for (const root of Object.keys(PAY)) for (const [long, off] of [[true, 6 * PAY[root].tick], [false, -6 * PAY[root].tick], [true, 0.5 * PAY[root].tick * 0 + PAY[root].tick]]) {
+    const m = PAY[root];
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: payNow }, async () => {
+      await payFlat(ctx); const fill = Math.round((m.px + off) / m.tick) * m.tick;
+      await payOpen(ctx, S, root, long, fill - m.px);
+      assert.equal(ctx.fake.getPosition(S[root]), long ? 1 : -1, `${root}: opened at 08:35:05`);
+      assert.ok(ctx.fake.sent.some((p) => String(p.symbol).startsWith(S[root]) && p.orderType === 'MARKET'), `${root}: a plain MARKET entry (collar-exempt)`);
+      const st = ctx.fake.workingStops(long ? 'SELL' : 'BUY', S[root]); assert.equal(st.length, 1, `${root}: one broker STOP`);
+      const want = long ? fill - m.dist : fill + m.dist; assert.ok(Math.abs(st[0].price1 - want) < 1e-6, `${root}: stop ${st[0].price1} = FILL -/+ ${m.dist} (${want}), not px_ref -/+ dist`);
+      assert.ok(Math.abs(Math.round(st[0].price1 / m.tick) * m.tick - st[0].price1) < 1e-6, `${root}: on the ${m.tick} grid`);
+      assert.equal(ctx.fake.workingOrders().filter((x) => x.orderType === 'LIMIT').length, 0, 'the placeholder target never became a broker order'); inv(ctx.fake);
+    });
+  }
+});
+
+await scenario('PAYROLLS 2: clock exit through the service watcher AND through the sweepExits expires_at clause alone, per market; broker P&L at the market\'s own $/pt (MNQ 2 / MES 5 / M2K 5); never walked on NQ bars', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await paySyms(), resMod = await imp('server/services/resolveSetups.js');
+  for (const root of Object.keys(PAY)) {
+    const m = PAY[root], exit = Math.round((m.px - 30 * m.tick) / m.tick) * m.tick;
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: payNow }, async () => {
+      await payFlat(ctx); const id = await payOpen(ctx, S, root, false, 0); assert.equal(ctx.fake.getPosition(S[root]), -1); inv(ctx.fake);
+      await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [id]);
+      await withSyntheticBars([makeBar(etBarTs(-1), 20000)], () => resMod.resolveSetupsByPrice(null));
+      assert.equal((await nbRow(id)).status, 'ACTIVE', `${root}: never walked on NQ bars, whatever the DB bars say`);
+      ctx.fake.lastPrices.set(S[root], exit); await payMod.syncExits({ sweepFn: () => {} });
+      assert.equal((await nbRow(id)).resolution_method, 'TIMEOUT_EXIT');
+      await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+      assert.equal(ctx.fake.getPosition(S[root]), 0, `${root}: flattened`); assert.equal(ctx.fake.workingStops(undefined, S[root]).length, 0, 'no stop left resting'); inv(ctx.fake);
+      const done = await nbRow(id);
+      assert.deepEqual([done.status, done.resolution, done.resolution_method, done.pnl_source, done.actual_pnl], ['RESOLVED', 'TIME_EXPIRED', 'TIMEOUT_EXIT', 'BROKER', expPnl(m.micro, m.px, exit, false)], `${root} broker P&L`);
+    });
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: payNow }, async () => {   // the sweepExits clause alone
+      await payFlat(ctx); const id2 = await payOpen(ctx, S, root, true, 6 * m.tick); assert.equal(ctx.fake.getPosition(S[root]), 1);
+      await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [id2]);
+      ctx.fake.lastPrices.set(S[root], m.px + 10 * m.tick); await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+      assert.equal(ctx.fake.getPosition(S[root]), 0, `${root}: sweepExits flattened it on its own expires_at clause (the PAYROLLS_AM_ entry of its type list)`); assert.equal(ctx.fake.workingStops(undefined, S[root]).length, 0); inv(ctx.fake);
+    });
+  }
+});
+
+await scenario('PAYROLLS 3: the service ladder against the DB: an ACTIVE event becomes ONE ACTIVE row, linked; every skip writes a GUARD SHADOW twin with no order; FLAT / STALE events and a not-yet-due event write nothing; a duplicate is SKIPPED_BUSY; the three markets never block each other', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  await payEventTable(); await query(`DELETE FROM active_setups`); nbResetBook(ctx);
+  const core = await imp('server/services/strategyOrderCore.js');
+  const e1 = await payEv({ root: 'NQ', side: 'SHORT' }); await payMod.considerEntries(payDeps({ busyFn: async () => false }));
+  const l1 = await payEvRow(e1); assert.equal(l1.link_status, 'LINKED'); const r1 = (await query(`SELECT setup_type, status, origin_status, entry_zone_low::float AS e, stop_level::float AS s, t1_level::float AS t, suppression_reason FROM active_setups WHERE id = $1`, [l1.setup_id])).rows[0];
+  assert.deepEqual([r1.setup_type, r1.status, r1.origin_status, r1.e, r1.s, r1.t, r1.suppression_reason], ['PAYROLLS_AM_NQ_SHORT', 'ACTIVE', 'ACTIVE', 27500, 27727, 26500, null]);
+  const e2 = await payEv({ root: 'NQ', side: 'SHORT' }).catch((e) => e.code);   // UNIQUE (root, trade_date): a second event for the same market the same day cannot exist
+  assert.equal(e2, '23505', 'one event per market per day');
+  const cases = [['SKIPPED_DISABLED', { offFn: () => true }, {}], ['SKIPPED_NOT_SIM', { simFn: () => false }, {}], ['SKIPPED_LATE', {}, { age: 75 }], ['SKIPPED_DISARMED', { armedFn: () => false }, {}], ['SKIPPED_EARLY_CLOSE', { earlyCloseFn: () => true }, {}]];
+  for (const [root, stype] of [['NQ', 'PAYROLLS_AM_NQ'], ['ES', 'PAYROLLS_AM_MES'], ['RTY', 'PAYROLLS_AM_M2K']]) for (const [want, deps, evo] of cases) {
+    await query(`DELETE FROM active_setups`); await query(`DELETE FROM payrolls_am_events WHERE root = $1`, [root]);
+    const e = await payEv({ root, side: 'LONG', ...evo }); await payMod.considerEntries(payDeps(deps)); const l = await payEvRow(e);
+    assert.equal(l.link_status, want, `${root} ${want}`); const tw = (await query(`SELECT setup_type, status, origin_status, suppression_reason FROM active_setups WHERE id = $1`, [l.setup_id])).rows[0];
+    assert.deepEqual([tw.setup_type, tw.origin_status, tw.suppression_reason], [`${stype}_LONG`, 'SHADOW', `GUARD_${want}`], `${root} ${want}: a SHADOW twin, never no row`);
+    assert.equal((await query(`SELECT count(*)::int AS n FROM order_placements`)).rows[0].n, 0, `${want}: no order`);
+  }
+  // a same-day ACTIVE row of the SAME type: BUSY_ROW_SQL makes it a busy twin (the unique index would eat the insert)
+  await query(`DELETE FROM active_setups`); await query(`TRUNCATE payrolls_am_events RESTART IDENTITY`);
+  const eb = await payEv({ root: 'NQ', side: 'SHORT' }); const pre = await paySeed('NQ', false); await query(`UPDATE active_setups SET trade_date = CURRENT_DATE WHERE id = $1`, [pre]);
+  await payMod.considerEntries(payDeps({ busyFn: async () => false })); assert.equal((await payEvRow(eb)).link_status, 'SKIPPED_BUSY');
+  // an open OOB_ORB MNQ row blocks MNQ (busy family) but NOT MES / M2K (their own roots)
+  await query(`DELETE FROM active_setups`); await query(`TRUNCATE payrolls_am_events RESTART IDENTITY`); await seedSwitchSetup({ setupType: 'OOB_ORB_LONG', originStatus: 'ACTIVE', status: 'ACTIVE' });
+  const [en, ee, er] = [await payEv({ root: 'NQ', side: 'SHORT' }), await payEv({ root: 'ES', side: 'SHORT' }), await payEv({ root: 'RTY', side: 'SHORT' })];
+  await payMod.considerEntries(payDeps({ busyFn: core.isBusyAcrossFamilies }));
+  assert.equal((await payEvRow(en)).link_status, 'SKIPPED_BUSY'); assert.equal((await payEvRow(ee)).link_status, 'LINKED'); assert.equal((await payEvRow(er)).link_status, 'LINKED');
+  // FLAT / STALE: marked, no row; a not-yet-due LONG / SHORT (age -20 s) is left alone
+  await query(`DELETE FROM active_setups`); await query(`TRUNCATE payrolls_am_events RESTART IDENTITY`); const before = (await query(`SELECT count(*)::int AS n FROM active_setups`)).rows[0].n;
+  const ef = await payEv({ root: 'NQ', side: 'FLAT', reason: 'ZERO_REACTION', dist: null }), es = await payEv({ root: 'ES', side: 'STALE', reason: 'PRICE_STALE', dist: null }), ed = await payEv({ root: 'RTY', side: 'SHORT', age: -20 });
+  const alarmed = []; await payMod.considerEntries(payDeps({ alarmFn: async (k) => { alarmed.push(k); } }));
+  assert.equal((await payEvRow(ef)).link_status, 'FLAT'); assert.equal((await payEvRow(es)).link_status, 'STALE'); assert.equal((await payEvRow(ed)).link_status, null, 'not due until 08:35:00');
+  assert.deepEqual(alarmed, ['PAY_STALE']); assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups`)).rows[0].n, before, 'no row for FLAT / STALE / not-due');
+  inv(ctx.fake);
+});
+
+await scenario('PAYROLLS 4: three service-written rows enter on the NEXT sweep together (MNQ + MES + M2K, each its own stop from its fill, opposite sides allowed); a skipped twin never orders; the clock exits leave a flat book and no stop (the 09:30 pair first, MES to 10:30)', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await paySyms();
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: payNow }, async () => {
+    await payFlat(ctx); await payEventTable();
+    for (const [root, side, off] of [['NQ', 'LONG', 3], ['ES', 'SHORT', -2], ['RTY', 'LONG', 0.5]]) { await payEv({ root, side }); ctx.fake.lastPrices.set(S[root], PAY[root].px + off); }
+    await payMod.considerEntries(payDeps());
+    const rows = (await query(`SELECT id, setup_type FROM active_setups WHERE setup_type LIKE 'PAYROLLS\\_AM\\_%' AND origin_status = 'ACTIVE' ORDER BY id`)).rows; assert.equal(rows.length, 3);
+    for (const r of rows) await query(`UPDATE active_setups SET trade_date = '2026-11-25', fired_at = '2026-11-25 08:35:00', expires_at = '2026-11-25 ${r.setup_type.includes('_MES_') ? '10:30:00' : '09:30:00'}' WHERE id = $1`, [r.id]);
+    await goldSweepEntries(ctx, payNow, true); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(S.NQ), 1); assert.equal(ctx.fake.getPosition(S.ES), -1); assert.equal(ctx.fake.getPosition(S.RTY), 1);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') + interval '1 hour' WHERE id = ANY($1)`, [rows.map((r) => r.id)]);   // the pinned 2026-11-25 clock is in the past of the real NOW(): hold every row open until the scenario moves its clock
+    const sNq = ctx.fake.workingStops('SELL', S.NQ), sEs = ctx.fake.workingStops('BUY', S.ES), sRty = ctx.fake.workingStops('SELL', S.RTY);
+    assert.deepEqual([sNq.length, sEs.length, sRty.length], [1, 1, 1]); assert.ok(Math.abs(sNq[0].price1 - (27503 - 227)) < 1e-6); assert.ok(Math.abs(sEs[0].price1 - (6898 + 41)) < 1e-6); assert.ok(Math.abs(sRty[0].price1 - (2450.8 - 14.6)) < 1e-6); inv(ctx.fake);
+    for (const r of rows.filter((x) => !x.setup_type.includes('_MES_'))) await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [r.id]);   // 09:30:00 passes: NQ + RTY out, ES stays
+    await payMod.syncExits({ sweepFn: () => {} }); await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.NQ), 0); assert.equal(ctx.fake.getPosition(S.RTY), 0); assert.equal(ctx.fake.getPosition(S.ES), -1, 'the ES seat is held to 10:30'); assert.equal(ctx.fake.workingStops('BUY', S.ES).length, 1); inv(ctx.fake);
+    const mes = rows.find((x) => x.setup_type.includes('_MES_')); await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [mes.id]);
+    await payMod.syncExits({ sweepFn: () => {} }); await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.ES), 0); assert.equal(ctx.fake.workingStops(undefined, S.ES).length, 0); inv(ctx.fake);
+  });
+});
+
+await scenario('PAYROLLS 5: reconcile alarms (a fresh module instance): one ACTIVE row per market is fine (three markets may be live together), two ACTIVE rows of ONE market self-pause (PAY_DOUBLE_ENTRY), a MARK_TO_MARKET close is PAY_GENERIC_RESOLUTION, a resolved row still holding a position is PAY_UNFLATTENED; the paused service writes SKIPPED_DISABLED twins', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  await query(`DELETE FROM amt_tell_alarms; DELETE FROM active_setups`); const R = await payFresh('rec');
+  const kinds = async () => (await query(`SELECT DISTINCT kind FROM amt_tell_alarms WHERE kind LIKE 'PAY\\_%'`)).rows.map((r) => r.kind).sort();
+  const run = async () => { for (let i = 0; i < 16; i++) await R.reconcilePayrollsAmOrders(); };
+  const today = (id) => query(`UPDATE active_setups SET trade_date = CURRENT_DATE WHERE id = $1`, [id]);
+  const a = await paySeed('NQ', true); const c = await paySeed('ES', true); const d = await paySeed('RTY', false); for (const x of [a, c, d]) await today(x);
+  await run(); assert.deepEqual(await kinds(), [], 'one ACTIVE row per market, three markets live together, is fine');
+  const b = await paySeed('NQ', false); await today(b); await run(); assert.ok((await kinds()).includes('PAY_DOUBLE_ENTRY'), 'two ACTIVE rows of one market pause');
+  assert.match(String(R.getPayrollsAmOrdersStatus().selfPaused), /PAY_DOUBLE_ENTRY/);
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'MARK_TO_MARKET', resolved_at = NOW()::timestamp WHERE id = $1`, [a]); await run(); assert.ok((await kinds()).includes('PAY_GENERIC_RESOLUTION'));
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'TIMEOUT_EXIT', resolved_at = NOW()::timestamp - interval '5 minutes' WHERE id = $1`, [b]);
+  await query(`INSERT INTO order_placements (setup_id, purpose, client_order_id, status, side, order_type, quantity, position_open, filled_quantity, symbol, exchange) VALUES ($1, 'ENTRY', $2, 'FILLED', 'SELL', 'MARKET', 1, TRUE, 1, 'MNQH7', 'CME')`, [b, `HP${b}`]);
+  await run(); assert.ok((await kinds()).includes('PAY_UNFLATTENED'));
+  await payEventTable(); const e = await payEv({ root: 'NQ', side: 'SHORT' }); await R.considerEntries({ ...payDeps({ offFn: undefined }), cfg: { ...R.PAYROLLS_AM_ORDERS, enabled: true } });
+  assert.equal((await payEvRow(e)).link_status, 'SKIPPED_DISABLED'); inv(ctx.fake);
+});
+
+await scenario('PAYROLLS 6: a row the sweep first reaches 75 s after its 08:35:00 signal is NOT entered late (PAYROLLS_AM_ENTRY_MAX_AGE_SEC 60), one SIERRA_ENTRY_SKIP is recorded, and a second sweep neither orders nor records it again; an on-time row still enters', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await paySyms(); const late = new Date('2026-11-25T13:36:15Z');   // 08:36:15 ET
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: late }, async () => {
+    await payFlat(ctx); ctx.fake.lastPrices.set(S.RTY, PAY.RTY.px + 0.6);
+    const id = await paySeed('RTY', true);
+    await goldSweepEntries(ctx, late, true); await ctx.settle(); await goldSweepEntries(ctx, late, true); await ctx.settle();
+    assert.equal(ctx.fake.sent.filter((p) => String(p.symbol).startsWith(S.RTY)).length, 0, 'no order of any kind after the 60 s window'); assert.equal(ctx.fake.getPosition(S.RTY), 0);
+    const sk = (await gates('SIERRA_ENTRY_SKIP')).filter((g) => String(g.gate_reason).startsWith(`setup_id=${id} `)); assert.equal(sk.length, 1, 'one recorded skip, not one per sweep');
+    inv(ctx.fake);
+  });
+  const ontime = new Date('2026-11-25T13:35:50Z');   // 08:35:50 ET: still inside the 60 s window
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: ontime }, async () => {
+    await payFlat(ctx); ctx.fake.lastPrices.set(S.ES, PAY.ES.px + 0.5); await paySeed('ES', false);
+    await goldSweepEntries(ctx, ontime, true); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(S.ES), -1, 'an on-time row still enters'); inv(ctx.fake);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// RETAIL_EVE_ (2026-12-15, retailEveOrders.js, register rows 595 / 598; LONG 1 MES, 1 MNQ only when switched on, a TRIAL seat built OFF; scenarios run the ON ladder through the injectable cfg). The entry is a 09:30:00 MARKET order
+// (INSIDE the RTH-open dead zone by design, the same named exception as GAP_REVERSAL_: nothing in the sweep path reads a time window), the stop is 0.50 x full-session ADR20 from the FILL on the market's own tick (0.25), the exit is
+// the clock 15:55:00. Uses an explicit-DDL harness copy of retail_eve_events (the live table is created by scripts/migrate_retail_eve_events_20261215.mjs, which the owner applies). Every scenario ends with the one-working-stop invariant (cv-115).
+// ---------------------------------------------------------------------------------------------------------------------------------
+const retMod = await imp('server/services/retailEveOrders.js');
+const { RETAIL_EVE_EVENTS_DDL, RETAIL_EVE_EVENTS_INDEX } = await import(path.join(REPO, 'scripts/migrate_retail_eve_events_20261215.mjs'));
+const retFresh = (tag) => import(`${path.join(REPO, 'server/services/retailEveOrders.js')}?fresh=${tag}${Date.now()}`);
+const retNow = new Date('2026-11-25T14:30:05Z');   // 09:30:05 ET (EST): the sweep runs just after the entry second
+const retOn = { ...retMod.RETAIL_EVE_ORDERS, enabled: true, rootsOn: ['ES', 'NQ'] };   // both legs, so the MNQ plumbing stays tested (the live default is ES only)
+const RET = { NQ: { stype: 'RETAIL_EVE_NQ', micro: 'MNQ', tick: 0.25, px: 27500, dist: 450, exp: '15:55:00' }, ES: { stype: 'RETAIL_EVE_MES', micro: 'MES', tick: 0.25, px: 6900, dist: 40, exp: '15:55:00' } };
+const retSyms = async () => {
+  const cs = await imp('server/services/sierraChart/contractSymbol.js'), out = {};
+  for (const [root, m] of Object.entries(RET)) { const o = cs.contractSymbolForSetupType(`${m.stype}_LONG`, '2026-11-25').orderSymbol; assert.match(o, new RegExp(`^${m.micro}`)); out[root] = o.replace(/\.CME$/, ''); }
+  return out;
+};
+const retSeed = async (root, o = {}) => {
+  const m = RET[root], id = await seedSwitchSetup({ originStatus: 'ACTIVE', status: 'ACTIVE', firedAt: '2026-11-25 09:30:00', setupType: o.type ?? `${m.stype}_LONG`, ...nbLevels(o.px ?? m.px, o.dist ?? m.dist, o.long ?? true) });
+  await query(`UPDATE active_setups SET expires_at = '2026-11-25 ${m.exp}' WHERE id = $1`, [id]); return id;
+};
+const retOpen = async (ctx, S, root, fillOff) => {   // seed + sweep at 09:30:05: a filled position with its resting stop
+  ctx.fake.lastPrices.set(S[root], RET[root].px + fillOff); const id = await retSeed(root);
+  await goldSweepEntries(ctx, retNow, true); await ctx.settle(); return id;
+};
+const retFlat = async (ctx) => { await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx); };
+const retEventTable = async () => { await query(RETAIL_EVE_EVENTS_DDL); await query(RETAIL_EVE_EVENTS_INDEX); await query(`TRUNCATE retail_eve_events RESTART IDENTITY`); };
+const retEv = async (o = {}) => { const m = RET[o.root ?? 'ES']; return query(`INSERT INTO retail_eve_events (root, trade_date, report_date, contract, p_ref, live_price, price_age_s, adr20_full, adr20_cash, adr20_book, n_adr_sessions, adr_source, side, reason, stop_points, fired_at, expires_at, why, link_status)
+    VALUES ($6, CURRENT_DATE, CURRENT_DATE + 1, 'X', $1, $1, 4, 900, 650, 900, 20, 'harness', $2, $3, $4, (NOW()::timestamp - make_interval(secs => $5)), CURRENT_DATE + time '${m.exp}', 'harness', NULL) RETURNING id`,
+  [o.px ?? m.px, o.side ?? 'LONG', o.reason ?? null, o.dist === undefined ? m.dist : o.dist, o.age ?? 3, o.root ?? 'ES']).then((r) => r.rows[0].id); };
+const retEvRow = (id) => query(`SELECT link_status, setup_id FROM retail_eve_events WHERE id = $1`, [id]).then((r) => r.rows[0]);
+const retDeps = (o = {}) => ({ cfg: retOn, simFn: () => true, armedFn: () => true, earlyCloseFn: () => false, rosterFn: () => false, offFn: () => false, sweepFn: () => {}, timelineFn: async () => {}, alarmFn: async () => {}, ...o });
+
+await scenario('RETAIL 1 (2026-12-15, row 598): the 09:30:05 entry (inside the RTH-open dead zone by design) goes out as a plain MARKET order per market (MES, MNQ), the broker STOP is the stored 0.50 x ADR20 distance FROM THE FILL on the 0.25 tick for fills off px_ref, no placeholder-target order, one stop', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await retSyms();
+  for (const root of Object.keys(RET)) for (const off of [6 * RET[root].tick, -6 * RET[root].tick, RET[root].tick]) {
+    const m = RET[root];
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: retNow }, async () => {
+      await retFlat(ctx); const fill = Math.round((m.px + off) / m.tick) * m.tick;
+      await retOpen(ctx, S, root, fill - m.px);
+      assert.equal(ctx.fake.getPosition(S[root]), 1, `${root}: LONG opened at 09:30:05 (no dead-zone gate in the sweep path)`);
+      assert.ok(ctx.fake.sent.some((p) => String(p.symbol).startsWith(S[root]) && p.orderType === 'MARKET'), `${root}: a plain MARKET entry (collar-exempt)`);
+      const st = ctx.fake.workingStops('SELL', S[root]); assert.equal(st.length, 1, `${root}: one broker STOP`);
+      const want = fill - m.dist; assert.ok(Math.abs(st[0].price1 - want) < 1e-6, `${root}: stop ${st[0].price1} = FILL - ${m.dist} (${want}), not px_ref - dist`);
+      assert.ok(Math.abs(Math.round(st[0].price1 / m.tick) * m.tick - st[0].price1) < 1e-6, `${root}: on the ${m.tick} grid`);
+      assert.equal(ctx.fake.workingOrders().filter((x) => x.orderType === 'LIMIT').length, 0, 'the placeholder target never became a broker order'); inv(ctx.fake);
+    });
+  }
+});
+
+await scenario('RETAIL 2: clock exit 15:55:00 through the service watcher AND through the sweepExits expires_at clause alone, per market; broker P&L at the market\'s own $/pt (MNQ 2 / MES 5); never walked on NQ bars', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await retSyms(), resMod = await imp('server/services/resolveSetups.js');
+  for (const root of Object.keys(RET)) {
+    const m = RET[root], exit = Math.round((m.px + 30 * m.tick) / m.tick) * m.tick;
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: retNow }, async () => {
+      await retFlat(ctx); const id = await retOpen(ctx, S, root, 0); assert.equal(ctx.fake.getPosition(S[root]), 1); inv(ctx.fake);
+      await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [id]);
+      await withSyntheticBars([makeBar(etBarTs(-1), 20000)], () => resMod.resolveSetupsByPrice(null));
+      assert.equal((await nbRow(id)).status, 'ACTIVE', `${root}: never walked on NQ bars, whatever the DB bars say`);
+      ctx.fake.lastPrices.set(S[root], exit); await retMod.syncExits({ sweepFn: () => {} });
+      assert.equal((await nbRow(id)).resolution_method, 'TIMEOUT_EXIT');
+      await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+      assert.equal(ctx.fake.getPosition(S[root]), 0, `${root}: flattened`); assert.equal(ctx.fake.workingStops(undefined, S[root]).length, 0, 'no stop left resting'); inv(ctx.fake);
+      const done = await nbRow(id);
+      assert.deepEqual([done.status, done.resolution, done.resolution_method, done.pnl_source, done.actual_pnl], ['RESOLVED', 'TIME_EXPIRED', 'TIMEOUT_EXIT', 'BROKER', expPnl(m.micro, m.px, exit, true)], `${root} broker P&L`);
+    });
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: retNow }, async () => {   // the sweepExits clause alone
+      await retFlat(ctx); const id2 = await retOpen(ctx, S, root, 6 * m.tick); assert.equal(ctx.fake.getPosition(S[root]), 1);
+      await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [id2]);
+      ctx.fake.lastPrices.set(S[root], m.px + 10 * m.tick); await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+      assert.equal(ctx.fake.getPosition(S[root]), 0, `${root}: sweepExits flattened it on its own expires_at clause (the RETAIL_EVE_ entry of its type list)`); assert.equal(ctx.fake.workingStops(undefined, S[root]).length, 0); inv(ctx.fake);
+    });
+  }
+});
+
+await scenario('RETAIL 3: the service ladder against the DB: an ACTIVE LONG event becomes ONE ACTIVE row, linked; every skip writes a GUARD SHADOW twin with no order; the default config (ES only) writes the MNQ event as a SKIPPED_ROOT_OFF twin; FLAT / STALE / NO_SESSION events and a not-yet-due event write nothing; a duplicate is SKIPPED_BUSY; an open OOB_ORB MNQ row blocks MNQ but not MES', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  await retEventTable(); await query(`DELETE FROM active_setups`); nbResetBook(ctx);
+  const core = await imp('server/services/strategyOrderCore.js');
+  const e1 = await retEv({ root: 'ES' }); await retMod.considerEntries(retDeps({ busyFn: async () => false }));
+  const l1 = await retEvRow(e1); assert.equal(l1.link_status, 'LINKED'); const r1 = (await query(`SELECT setup_type, status, origin_status, entry_zone_low::float AS e, stop_level::float AS s, t1_level::float AS t, suppression_reason FROM active_setups WHERE id = $1`, [l1.setup_id])).rows[0];
+  assert.deepEqual([r1.setup_type, r1.status, r1.origin_status, r1.e, r1.s, r1.t, r1.suppression_reason], ['RETAIL_EVE_MES_LONG', 'ACTIVE', 'ACTIVE', 6900, 6860, 7900, null]);
+  const e2 = await retEv({ root: 'ES' }).catch((e) => e.code);   // UNIQUE (root, trade_date): a second event for the same market the same day cannot exist
+  assert.equal(e2, '23505', 'one event per market per day');
+  const cases = [['SKIPPED_DISABLED', { offFn: () => true }, {}], ['SKIPPED_NOT_SIM', { simFn: () => false }, {}], ['SKIPPED_LATE', {}, { age: 75 }], ['SKIPPED_DISARMED', { armedFn: () => false }, {}], ['SKIPPED_EARLY_CLOSE', { earlyCloseFn: () => true }, {}]];
+  for (const [root, stype] of [['ES', 'RETAIL_EVE_MES'], ['NQ', 'RETAIL_EVE_NQ']]) for (const [want, deps, evo] of cases) {
+    await query(`DELETE FROM active_setups`); await query(`DELETE FROM retail_eve_events WHERE root = $1`, [root]);
+    const e = await retEv({ root, ...evo }); await retMod.considerEntries(retDeps(deps)); const l = await retEvRow(e);
+    assert.equal(l.link_status, want, `${root} ${want}`); const tw = (await query(`SELECT setup_type, status, origin_status, suppression_reason FROM active_setups WHERE id = $1`, [l.setup_id])).rows[0];
+    assert.deepEqual([tw.setup_type, tw.origin_status, tw.suppression_reason], [`${stype}_LONG`, 'SHADOW', `GUARD_${want}`], `${root} ${want}: a SHADOW twin, never no row`);
+    assert.equal((await query(`SELECT count(*)::int AS n FROM order_placements`)).rows[0].n, 0, `${want}: no order`);
+  }
+  // the DEFAULT config orders MES only: the MNQ event is a SKIPPED_ROOT_OFF twin (a rehearsal record), the ES one a live row
+  await query(`DELETE FROM active_setups`); await query(`TRUNCATE retail_eve_events RESTART IDENTITY`);
+  const dn = await retEv({ root: 'NQ' }), de = await retEv({ root: 'ES' }); await retMod.considerEntries(retDeps({ cfg: { ...retMod.RETAIL_EVE_ORDERS, enabled: true, rootsOn: ['ES'] } }));
+  assert.equal((await retEvRow(dn)).link_status, 'SKIPPED_ROOT_OFF'); assert.equal((await retEvRow(de)).link_status, 'LINKED');
+  const twn = (await query(`SELECT setup_type, origin_status, suppression_reason FROM active_setups WHERE id = $1`, [(await retEvRow(dn)).setup_id])).rows[0]; assert.deepEqual([twn.setup_type, twn.origin_status, twn.suppression_reason], ['RETAIL_EVE_NQ_LONG', 'SHADOW', 'GUARD_SKIPPED_ROOT_OFF']);
+  // a same-day ACTIVE row of the SAME type: BUSY_ROW_SQL makes it a busy twin (the unique index would eat the insert)
+  await query(`DELETE FROM active_setups`); await query(`TRUNCATE retail_eve_events RESTART IDENTITY`);
+  const eb = await retEv({ root: 'ES' }); const pre = await retSeed('ES'); await query(`UPDATE active_setups SET trade_date = CURRENT_DATE WHERE id = $1`, [pre]);
+  await retMod.considerEntries(retDeps({ busyFn: async () => false })); assert.equal((await retEvRow(eb)).link_status, 'SKIPPED_BUSY');
+  // an open OOB_ORB MNQ row blocks MNQ (busy family) but NOT MES (its own root)
+  await query(`DELETE FROM active_setups`); await query(`TRUNCATE retail_eve_events RESTART IDENTITY`); await seedSwitchSetup({ setupType: 'OOB_ORB_LONG', originStatus: 'ACTIVE', status: 'ACTIVE' });
+  const [en, ee] = [await retEv({ root: 'NQ' }), await retEv({ root: 'ES' })];
+  await retMod.considerEntries(retDeps({ busyFn: core.isBusyAcrossFamilies }));
+  assert.equal((await retEvRow(en)).link_status, 'SKIPPED_BUSY'); assert.equal((await retEvRow(ee)).link_status, 'LINKED');
+  // FLAT / STALE / NO_SESSION: marked, no row; a not-yet-due LONG (age -20 s) is left alone
+  await query(`DELETE FROM active_setups`); await query(`TRUNCATE retail_eve_events RESTART IDENTITY`); const before = (await query(`SELECT count(*)::int AS n FROM active_setups`)).rows[0].n;
+  const ef = await retEv({ root: 'NQ', side: 'FLAT', reason: 'HALF_DAY', dist: null }), es = await retEv({ root: 'ES', side: 'STALE', reason: 'EARLY_DECISION', dist: null });
+  const alarmed = []; await retMod.considerEntries(retDeps({ alarmFn: async (k) => { alarmed.push(k); } }));
+  assert.equal((await retEvRow(ef)).link_status, 'FLAT'); assert.equal((await retEvRow(es)).link_status, 'STALE');
+  await query(`TRUNCATE retail_eve_events RESTART IDENTITY`); const ed = await retEv({ root: 'ES', age: -20 }), en2 = await retEv({ root: 'NQ', side: 'NO_SESSION', reason: 'NOT_TRADING_DAY', dist: null });
+  await retMod.considerEntries(retDeps({ alarmFn: async (k) => { alarmed.push(k); } })); assert.equal((await retEvRow(ed)).link_status, null, 'not due until 09:30:00'); assert.equal((await retEvRow(en2)).link_status, 'NO_SESSION');
+  assert.deepEqual(alarmed, ['RET_STALE']); assert.equal((await query(`SELECT count(*)::int AS n FROM active_setups`)).rows[0].n, before, 'no row for FLAT / STALE / NO_SESSION / not-due');
+  inv(ctx.fake);
+});
+
+await scenario('RETAIL 4: both service-written rows enter on the NEXT sweep together (MES + MNQ, each its own stop from its fill); a skipped twin never orders; the clock exit leaves a flat book and no stop', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await retSyms();
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: retNow }, async () => {
+    await retFlat(ctx); await retEventTable();
+    for (const [root, off] of [['NQ', 3], ['ES', -2]]) { await retEv({ root }); ctx.fake.lastPrices.set(S[root], RET[root].px + off); }
+    await retMod.considerEntries(retDeps());
+    const rows = (await query(`SELECT id, setup_type FROM active_setups WHERE setup_type LIKE 'RETAIL\\_EVE\\_%' AND origin_status = 'ACTIVE' ORDER BY id`)).rows; assert.equal(rows.length, 2);
+    for (const r of rows) await query(`UPDATE active_setups SET trade_date = '2026-11-25', fired_at = '2026-11-25 09:30:00', expires_at = '2026-11-25 15:55:00' WHERE id = $1`, [r.id]);
+    await goldSweepEntries(ctx, retNow, true); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(S.NQ), 1); assert.equal(ctx.fake.getPosition(S.ES), 1);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') + interval '1 hour' WHERE id = ANY($1)`, [rows.map((r) => r.id)]);   // the pinned 2026-11-25 clock is in the past of the real NOW(): hold every row open until the scenario moves its clock
+    const sNq = ctx.fake.workingStops('SELL', S.NQ), sEs = ctx.fake.workingStops('SELL', S.ES);
+    assert.deepEqual([sNq.length, sEs.length], [1, 1]); assert.ok(Math.abs(sNq[0].price1 - (27503 - 450)) < 1e-6); assert.ok(Math.abs(sEs[0].price1 - (6898 - 40)) < 1e-6); inv(ctx.fake);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = ANY($1)`, [rows.map((r) => r.id)]);   // 15:55:00 passes: both out
+    await retMod.syncExits({ sweepFn: () => {} }); await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(S.NQ), 0); assert.equal(ctx.fake.getPosition(S.ES), 0); assert.equal(ctx.fake.workingStops(undefined, S.ES).length + ctx.fake.workingStops(undefined, S.NQ).length, 0); inv(ctx.fake);
+  });
+});
+
+await scenario('RETAIL 5: reconcile alarms (a fresh module instance): one ACTIVE row per market is fine, two ACTIVE rows of ONE market self-pause (RET_DOUBLE_ENTRY), a MARK_TO_MARKET close is RET_GENERIC_RESOLUTION, a resolved row still holding a position is RET_UNFLATTENED; the paused service writes SKIPPED_DISABLED twins', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  await query(`DELETE FROM amt_tell_alarms; DELETE FROM active_setups`); const R = await retFresh('rec');
+  const kinds = async () => (await query(`SELECT DISTINCT kind FROM amt_tell_alarms WHERE kind LIKE 'RET\\_%'`)).rows.map((r) => r.kind).sort();
+  const run = async () => { for (let i = 0; i < 16; i++) await R.reconcileRetailEveOrders(); };
+  const today = (id) => query(`UPDATE active_setups SET trade_date = CURRENT_DATE WHERE id = $1`, [id]);
+  const a = await retSeed('NQ'); const c = await retSeed('ES'); for (const x of [a, c]) await today(x);
+  await run(); assert.deepEqual(await kinds(), [], 'one ACTIVE row per market, two markets live together, is fine');
+  const b = await retSeed('NQ', { type: 'RETAIL_EVE_NQ_SHORT', long: false }); await today(b); await run();   // the unique index forbids two ACTIVE rows of one type, so the stray second row is the other side's type assert.ok((await kinds()).includes('RET_DOUBLE_ENTRY'), 'two ACTIVE rows of one market pause');
+  assert.match(String(R.getRetailEveOrdersStatus().selfPaused), /RET_DOUBLE_ENTRY/);
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'MARK_TO_MARKET', resolved_at = NOW()::timestamp WHERE id = $1`, [a]); await run(); assert.ok((await kinds()).includes('RET_GENERIC_RESOLUTION'));
+  await query(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'TIME_EXPIRED', resolution_method = 'TIMEOUT_EXIT', resolved_at = NOW()::timestamp - interval '5 minutes' WHERE id = $1`, [b]);
+  await query(`INSERT INTO order_placements (setup_id, purpose, client_order_id, status, side, order_type, quantity, position_open, filled_quantity, symbol, exchange) VALUES ($1, 'ENTRY', $2, 'FILLED', 'BUY', 'MARKET', 1, TRUE, 1, 'MNQH7', 'CME')`, [b, `HR${b}`]);
+  await run(); assert.ok((await kinds()).includes('RET_UNFLATTENED'));
+  await retEventTable(); const e = await retEv({ root: 'ES' }); await R.considerEntries({ ...retDeps({ offFn: undefined }), cfg: { ...R.RETAIL_EVE_ORDERS, enabled: true } });
+  assert.equal((await retEvRow(e)).link_status, 'SKIPPED_DISABLED'); inv(ctx.fake);
+});
+
+await scenario('RETAIL 6: a row the sweep first reaches 75 s after its 09:30:00 signal is NOT entered late (RETAIL_EVE_ENTRY_MAX_AGE_SEC 60), one SIERRA_ENTRY_SKIP is recorded, and a second sweep neither orders nor records it again; an on-time row still enters', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await retSyms(); const late = new Date('2026-11-25T14:31:15Z');   // 09:31:15 ET
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: late }, async () => {
+    await retFlat(ctx); ctx.fake.lastPrices.set(S.ES, RET.ES.px + 0.5);
+    const id = await retSeed('ES');
+    await goldSweepEntries(ctx, late, true); await ctx.settle(); await goldSweepEntries(ctx, late, true); await ctx.settle();
+    assert.equal(ctx.fake.sent.filter((p) => String(p.symbol).startsWith(S.ES)).length, 0, 'no order of any kind after the 60 s window'); assert.equal(ctx.fake.getPosition(S.ES), 0);
+    const sk = (await gates('SIERRA_ENTRY_SKIP')).filter((g) => String(g.gate_reason).startsWith(`setup_id=${id} `)); assert.equal(sk.length, 1, 'one recorded skip, not one per sweep');
+    inv(ctx.fake);
+  });
+  const ontime = new Date('2026-11-25T14:30:50Z');   // 09:30:50 ET: still inside the 60 s window
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR, now: ontime }, async () => {
+    await retFlat(ctx); ctx.fake.lastPrices.set(S.ES, RET.ES.px + 0.5); await retSeed('ES');
+    await goldSweepEntries(ctx, ontime, true); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(S.ES), 1, 'an on-time row still enters'); inv(ctx.fake);
+  });
 });
 
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);

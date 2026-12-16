@@ -1,0 +1,7 @@
+// Claim at registration (co-023), 2026-12-13: register row 492 (docs/PUBLISHED_FLOWS_PREREG_20261213.md). No return read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'published_flows_20261213', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-13',
+  sourceFile: 'scripts/quant/flow_threshold.py',
+  unblockCondition: 'Run: scratch/.venv/bin/python -I -W ignore scripts/quant/flow_threshold.py --stage modern --user-go "<the user words>" (logs its own look); then update this claim with the result.',
+  claimText: 'REGISTERED, NOT RUN (register row 492; frozen prereg docs/PUBLISHED_FLOWS_PREREG_20261213.md). Two published forced-flow tests never run here. T: the Threshold rebalancing signal of Harvey, Mazzoleni and Melone (2025, eq. B.1 and eq. 2: mean of 26 tolerance bands of a 60/40 ES / ZN mix), traded as 1 MES against the signal relative to its own trailing-year mean, close to close, every session after a 63-session warm-up. M: month-end Treasury buying (Hartley and Schwarz), long ZN over the last 3 NYSE sessions of each month. Modern stage 2016-09-09..2025-05-16: T 2,175 trade days, M 104 windows. Rule per test: modern floor (mean x above 0 and bootstrap p at most 0.20), then the vault on the user go, then pooled bootstrap p Holm m=2 at most 0.05 and placebo p at most 0.05. Power: T 0.74 at the published size, M 0.97 at window x 0.30. Stated odds before the look: T passes everything about 25 percent, M about 33 percent. No result yet.' });
+console.log('claim recorded'); process.exit(0);

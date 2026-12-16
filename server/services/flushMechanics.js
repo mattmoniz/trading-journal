@@ -30,7 +30,7 @@ export const RESOLUTION_THRESHOLD = 50;
  * known at the exact instant the decision is made -- no lookahead, no slippage assumption needed
  * beyond "the market gives you its own last print."
  */
-export function computeBalanceAndResolution(bars) {
+export function computeBalanceAndResolution(bars, threshold = RESOLUTION_THRESHOLD) {
   if (bars.length <= BALANCE_ESTABLISH_BARS) return null;
   let balanceHigh = -Infinity, balanceLow = Infinity;
   for (let i = 0; i < BALANCE_ESTABLISH_BARS; i++) {
@@ -39,10 +39,10 @@ export function computeBalanceAndResolution(bars) {
   }
   for (let i = BALANCE_ESTABLISH_BARS; i < bars.length; i++) {
     const b = bars[i];
-    if (b.close > balanceHigh + RESOLUTION_THRESHOLD) {
+    if (b.close > balanceHigh + threshold) {
       return { resolutionIdx: i, resolutionDir: 'UP', entryPrice: b.close, stopPrice: balanceLow, balanceHigh, balanceLow };
     }
-    if (b.close < balanceLow - RESOLUTION_THRESHOLD) {
+    if (b.close < balanceLow - threshold) {
       return { resolutionIdx: i, resolutionDir: 'DOWN', entryPrice: b.close, stopPrice: balanceHigh, balanceHigh, balanceLow };
     }
   }

@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-13: register row 500 (docs/NOISE_BAND_MOMENTUM_PREREG_20261213.md). No signed outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'noise_band_momentum_20261213', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-13', sourceFile: 'scripts/edge_plan/noise_band_momentum.py',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/noise_band_momentum.py run; then update this claim with the result.',
+  claimText: 'REGISTERED, NOT RUN (register row 500; frozen prereg docs/NOISE_BAND_MOMENTUM_PREREG_20261213.md). The published noise-band intraday trend rule (Zarattini, Aziz and Barbon, Swiss Finance Institute RP 24-97, read first-hand), unchanged, on one micro NQ and one micro ES, 2016-09-29..2025-05-16: band = mean move from the open at that minute over 14 sessions, checks on the half hour from 10:00, exit through the band or VWAP, flat at the close. Two counted one-sided tests on mean net dollars a session, Holm 0.10. Unsigned counts: 2,148 sessions each, about 1,900 trades each, the test finds 7.59 USD a session on 1 MNQ.' });
+console.log('claim recorded'); process.exit(0);

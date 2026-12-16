@@ -42,7 +42,7 @@ import {
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
-import { isAmtTellSimExempt, isBreakRetestType, isBreakRunType, isExpiryTradeType, isGoldMonthType, isGrindUpType, isOobOrbType, isOpenHalfHourType, isQuietWakeupType, isVolControlCloseType } from '../../config/setupTypes.js';
+import { isAmtTellSimExempt, isBreakRetestType, isBreakRunType, isCrudeApiType, isExpiryTradeType, isGapReversalType, isGoldAuctionType, isGoldMonthType, isGrindUpType, isNoiseBandType, isOobOrbType, isOpenHalfHourType, isPayrollsAmType, isQuietWakeupType, isRetailEveType, isVolControlCloseType } from '../../config/setupTypes.js';
 import { KillSwitch } from './killSwitch.js';
 import { isSim1Profile, isSim1SwitchActive, isSim1SwitchExempt } from './sim1SwitchGate.js';
 
@@ -118,6 +118,35 @@ export async function isOrderEligible(setupType, setupId) {
   // EXPIRY_WEEK_AM_ / EXPIRY_FRIDAY_ (2026-12-13, register row 487): the expiry-week trades on Sim1 (server/services/expiryWeekOrders.js, MNQ + MES seats). Refused explicitly off a simulated profile, placed after the kill switch like gold's (cv-076 item 5).
   if (isExpiryTradeType(setupType) && !isAmtTellSimExempt(setupType)) {
     return { eligible: false, reason: `${setupType} is Sim1-only (expiryWeekOrders.js); refused off a simulated profile` };
+  }
+
+  // NOISE_BAND_ (2026-12-13, register rows 500 / 505): the noise-band trend rule on Sim1 (server/services/noiseBandOrders.js, 1 MNQ). Refused explicitly off a simulated profile, after the kill switch like gold's and expiry's (cv-076 item 5).
+  if (isNoiseBandType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is Sim1-only (noiseBandOrders.js); refused off a simulated profile` };
+  }
+
+  // GAP_REVERSAL_ (2026-12-14, register rows 519 / 521): the overnight-gap reversal on Sim1 (server/services/gapReversalOrders.js, 1 MNQ). Refused explicitly off a simulated profile, after the kill switch (cv-076 item 5).
+  if (isGapReversalType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is Sim1-only (gapReversalOrders.js); refused off a simulated profile` };
+  }
+
+  // GOLD_AUCTION_ (2026-12-14, register rows 514 / 536): the gold auction short on Sim1 (server/services/goldAuctionOrders.js, 1 MGC). Refused explicitly off a simulated profile, after the kill switch (cv-076 item 5).
+  if (isGoldAuctionType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is Sim1-only (goldAuctionOrders.js); refused off a simulated profile` };
+  }
+
+  // CRUDE_API_ (2026-12-14, register row 542): the crude seat on Sim1 (server/services/crudeApiOrders.js, 1 MCL). Refused explicitly off a simulated profile, after the kill switch (cv-076 item 5).
+  if (isCrudeApiType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is Sim1-only (crudeApiOrders.js); refused off a simulated profile` };
+  }
+
+  // PAYROLLS_AM_ (2026-12-15, register row 593): the payrolls-morning trial on Sim1 (server/services/payrollsAmOrders.js, 1 MNQ / MES / M2K). Refused explicitly off a simulated profile, after the kill switch (cv-076 item 5).
+  if (isPayrollsAmType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is Sim1-only (payrollsAmOrders.js); refused off a simulated profile` };
+  }
+  // RETAIL_EVE_ (2026-12-15, register row 598): the retail-sales eve trial on Sim1 (server/services/retailEveOrders.js, 1 MES / 1 MNQ). Refused explicitly off a simulated profile, after the kill switch (cv-076 item 5).
+  if (isRetailEveType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is Sim1-only (retailEveOrders.js); refused off a simulated profile` };
   }
 
   if (isSim1SwitchActive() && !isSim1SwitchExempt(setupType)) {

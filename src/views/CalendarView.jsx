@@ -11,6 +11,10 @@ import {
 import { API_URL } from '../constants/api.js';
 import { inferDirection } from '../../server/config/setupTypes.js';
 
+// Calendar day detail: write the AI setup review (Anthropic API, costs credit) automatically when a date is opened? OFF since 2026-12-14
+// (user: 'turn off the api reader in the calendar page of the webapp for now'). The manual 'Generate Setup Review' button still works.
+const AUTO_AI_REVIEW_ON_OPEN = false;
+
 function CalendarView({ accounts, selectedAccounts, setSelectedAccounts }) {
   const [dailyLogs, setDailyLogs] = useState([]);
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -872,7 +876,9 @@ function DayModal({ day, trades, loading, selectedAccounts, onClose, openToChart
       })
       .catch(() => setCoachingData(null))
       .finally(() => setCoachingLoading(false));
-    // Load AI setup review — auto-generate if setups exist and no review yet
+    // Load AI setup review. Auto-generate on open is OFF (user 2026-12-14: 'turn off the api reader in the calendar page for now'; it spent
+    // Anthropic API credit on every newly opened date). A saved review still shows; a new one is written only by the 'Generate Setup Review'
+    // button (generateReview below). Set AUTO_AI_REVIEW_ON_OPEN true to restore the old auto-generate.
     setAiReview(null);
     setAiReviewEstimate(null);
     setAiReviewLoading(false);
@@ -882,11 +888,10 @@ function DayModal({ day, trades, loading, selectedAccounts, onClose, openToChart
         if (d.exists) {
           setAiReview(d);
         } else {
-          // Auto-generate if there are resolved setups for this date
           fetch(`${API_URL}/playbook/daily-review/${dateStr}/estimate`, { method: 'POST' })
             .then(r => r.json())
             .then(est => {
-              if (est.setup_count > 0) {
+              if (AUTO_AI_REVIEW_ON_OPEN && est.setup_count > 0) {
                 setAiReviewLoading(true);
                 fetch(`${API_URL}/playbook/daily-review/${dateStr}/generate`, {
                   method: 'POST',

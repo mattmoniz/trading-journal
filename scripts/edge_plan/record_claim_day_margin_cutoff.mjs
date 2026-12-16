@@ -1,0 +1,7 @@
+// Claim at registration (co-023), 2026-12-13: register row 495 (docs/DAY_MARGIN_CUTOFF_PREREG_20261213.md). No signed outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'day_margin_cutoff_20261213', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-13',
+  sourceFile: 'scripts/edge_plan/day_margin_cutoff.py',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/day_margin_cutoff.py run (logs its own look); then update this claim with the result.',
+  claimText: 'REGISTERED, NOT RUN (register row 495; frozen prereg docs/DAY_MARGIN_CUTOFF_PREREG_20261213.md). Retail futures brokers end reduced day margin 15 minutes before the 17:00 New York close and may liquidate; evaluation accounts must be flat before 17:00. One counted two-sided test: the NQ move from 16:45 to 16:59 weighted by the day move (09:30 to 16:44) over its trailing typical size, 2,106 sessions 2016-10..2025-05-16. The test finds 0.002 of ADR20 per typical day 4 times in 5; the assumed cost on one MNQ is 0.009. Outcome-free: NQ volume in 16:45 to 16:59 over 16:30 to 16:44 is 0.82 before the micros, 0.80 in 2019 to 2021, 1.01 since 2022. Odds said before the look: some effect about 25 pct, big enough to pay about 7 pct, nothing about 70 pct. No result yet.' });
+console.log('claim recorded'); process.exit(0);

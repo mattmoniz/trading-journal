@@ -6,11 +6,15 @@ import express from 'express';
 import { query } from '../db.js';
 import { getClient, getStatus } from '../services/sierraChart/connectionManager.js';
 import { killSwitch, KILL_SWITCH_STATE_PATH } from '../services/sierraChart/orderEligibility.js';
+import { readRearmHold, rearmBlockReason } from '../services/sierraChart/rearmHold.js';
 import { panicStopAppOrders, runReconciliation, cancelUnknownOrders } from '../services/sierraChart/reconciliation.js';
-import { resolveMnqFrontMonthSymbolFromEnv, resolveMesFrontMonthSymbolFromEnv, resolveMgcSymbolFromEnv } from '../services/sierraChart/contractSymbol.js';
+import { resolveMnqFrontMonthSymbolFromEnv, resolveMesFrontMonthSymbolFromEnv, resolveMgcSymbolsAnyFromEnv, liveQuarterlyOrderSymbols, liveM2kOrderSymbols } from '../services/sierraChart/contractSymbol.js';
+import { knownMclSymbols } from '../services/sierraChart/mclSymbols.js';
+import { etSessionDateOf } from '../lib/dateMath.js';
 
 // MGC (gold, 2026-12-13): null until today's gold prep file exists (the contract month comes from it); never an error, the rest of the summary must still answer.
-const mgcContractOrNull = (today) => { try { return resolveMgcSymbolFromEnv(today); } catch { return null; } };
+const mgcContractOrNull = (today) => resolveMgcSymbolsAnyFromEnv(today)[0] ?? null;   // 2026-12-14: the month seat's prep file or, before 07:30 ET, the gold auction seat's own file
+const mgcSymbolsAny = (today) => resolveMgcSymbolsAnyFromEnv(today).map((r) => r.orderSymbol);
 import { findUnconfirmedCloses } from '../services/sierraChart/closeCheck.js';
 
 const router = express.Router();
@@ -20,8 +24,9 @@ router.get('/sierra-chart/status', async (req, res) => {
   try {
     const todayQ = await query(`SELECT CURRENT_DATE::text as today`);
     const today = todayQ.rows[0].today;
-    const contract = resolveMnqFrontMonthSymbolFromEnv(today);
-    const mesContract = resolveMesFrontMonthSymbolFromEnv(today);
+    const sessionDate = etSessionDateOf(new Date());   // 2026-12-14: the contract orders go to now (switches at the 18:00 open on roll eve)
+    const contract = resolveMnqFrontMonthSymbolFromEnv(sessionDate);
+    const mesContract = resolveMesFrontMonthSymbolFromEnv(sessionDate);
     const mgcContract = mgcContractOrNull(today);
     const recentQ = await query(`
       SELECT id, setup_id, purpose, client_order_id, server_order_id, symbol, exchange, side,
@@ -56,6 +61,14 @@ router.get('/sierra-chart/summary', (req, res) => {
     armed ? '🟢 ARMED — placing real orders on Sim1' : '🔴 DISARMED — no real orders will be placed',
   ];
   if (!armed && st.haltedReason) lines.push(`Reason: ${st.haltedReason}${st.haltedAt ? ' at ' + st.haltedAt : ''}`);
+  // Auto re-arm hold (2026-12-14, rearmHold.js): say why the automatic re-arm is waiting, so a disarmed switch is never a silent one.
+  // The hold file is read fresh (a cleared hold disappears at once); the contract-mismatch reason is the last reconciliation's, so it carries its time.
+  if (!armed && process.env.DTC_AUTO_REARM_SAFE === 'true') {
+    const hold = readRearmHold();
+    const stored = getStatus().rearmWaiting || null;
+    const why = hold.active ? rearmBlockReason({ hold }).detail : (stored?.why === 'feed_contract' ? `${stored.detail} (as of ${stored.checkedAt || stored.since})` : null);
+    if (why) lines.push(`Automatic re-arm is waiting: ${why}`);
+  }
   res.type('text/plain').send(lines.join('\n') + '\n');
 });
 
@@ -142,10 +155,7 @@ router.get('/sierra-chart/reconcile', async (req, res) => {
   try {
     const todayQ = await query(`SELECT CURRENT_DATE::text as today`);
     const today = todayQ.rows[0].today;
-    const contract = resolveMnqFrontMonthSymbolFromEnv(today);
-    const mesContract = resolveMesFrontMonthSymbolFromEnv(today);
-    const mgcContract = mgcContractOrNull(today);
-    const result = await runReconciliation(client, killSwitch, [contract.orderSymbol, mesContract.orderSymbol, ...(mgcContract ? [mgcContract.orderSymbol] : [])], 'MANUAL');
+    const result = await runReconciliation(client, killSwitch, [...liveQuarterlyOrderSymbols().all, ...liveM2kOrderSymbols(), ...mgcSymbolsAny(today), ...(await knownMclSymbols())], 'MANUAL');
     res.json(result.reconciliationReport);
   } catch (err) {
     res.status(500).json({ error: err.message });

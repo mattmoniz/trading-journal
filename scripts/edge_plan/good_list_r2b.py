@@ -97,16 +97,18 @@ def fsr_events(B):
 
 
 # ---------------------------------------------------------------- the POC rotation join (the live function, through node)
-def poc_events(B):
+def poc_events(B, r_of_adr=None, tag=''):
+    """Row 318: the live detectSignalEvents per session (pct mode, POC_R). Row 582: r_of_adr=k runs it in 'fixed' mode with R = k x that session's ADR20
+    (known at the session start), writing its own poc_in/out files (`tag`) so row 318's saved poc_out.jsonl is never overwritten."""
     sm, Ss = G.sessions(B); ns = B.ns.to_numpy(); o, h, l, c, v = (B[x].to_numpy(float) for x in ('open', 'high', 'low', 'close', 'volume')); adr = Q.adr20(B); adr = dict(zip(adr.index.to_numpy(), adr.to_numpy(float)))
-    med = [float(np.median(h[s['a']:s['b']] - l[s['a']:s['b']])) for s in Ss]; os.makedirs(OUT, exist_ok=True); fin, fout = os.path.join(OUT, 'poc_in.jsonl'), os.path.join(OUT, 'poc_out.jsonl'); keep = {}
+    med = [float(np.median(h[s['a']:s['b']] - l[s['a']:s['b']])) for s in Ss]; os.makedirs(OUT, exist_ok=True); fin, fout = os.path.join(OUT, f'poc_in{tag}.jsonl'), os.path.join(OUT, f'poc_out{tag}.jsonl'); keep = {}
     with open(fin, 'w') as fh:
         for i, s in enumerate(Ss):
             A = adr.get(s['td'], np.nan)
             if not (s['ok'] and not s['thin'] and np.isfinite(A) and A > 0 and i >= 20):
                 continue
             a, b = s['a'], s['b']; th = max(0.25, float(np.median(med[max(0, i - THETA_N):i]))); t = str(pd.Timestamp(s['td']).date()); keep[t] = (a, pd.Timestamp(s['td']), A)
-            fh.write(json.dumps(dict(t=t, R=POC_R, mode=POC_MODE, theta=th, o=np.round(o[a:b], 2).tolist(), h=np.round(h[a:b], 2).tolist(), l=np.round(l[a:b], 2).tolist(), c=np.round(c[a:b], 2).tolist(), v=v[a:b].tolist())) + '\n')
+            fh.write(json.dumps(dict(t=t, R=POC_R if r_of_adr is None else round(float(r_of_adr * A), 2), mode=POC_MODE if r_of_adr is None else 'fixed', theta=th, o=np.round(o[a:b], 2).tolist(), h=np.round(h[a:b], 2).tolist(), l=np.round(l[a:b], 2).tolist(), c=np.round(c[a:b], 2).tolist(), v=v[a:b].tolist())) + '\n')
     r = subprocess.run(['node', JS, 'poc', fin, fout], cwd=V.ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit('node worker failed: ' + r.stderr[-400:])
@@ -118,15 +120,21 @@ def poc_events(B):
     return pd.DataFrame(rows)
 
 
-def live_exit(B, E, stop=0.04, minutes=60):
-    """The POC join's live exit shape (described): stop `stop` x ADR20 from the next bar's open, else out at the close `minutes` bars later. Mean USD per MNQ at ADR 637.9."""
+def live_exit_each(B, E, stop=0.04, minutes=60):
+    """Per fire (aligned with E): the POC join's live exit shape in ADR20 units, NaN where the 60 bars after the entry are not contiguous.
+    Stop `stop` x ADR20 from the next bar's open, else out at the close `minutes` bars later. (Row 581 reads it per fire; live_exit() is its mean.)"""
     ns = B.ns.to_numpy(); o, h, l, c = (B[x].to_numpy(float) for x in ('open', 'high', 'low', 'close')); i = np.searchsorted(ns, E.ns.to_numpy()) + 1; out = []
     for j, s, A in zip(i, E.s.to_numpy(), E.adr.to_numpy(float)):
         if j + minutes >= len(ns) or ns[j + minutes] - ns[j] != minutes * V.NS:
-            continue
+            out.append(np.nan); continue
         e = o[j]; seg_adv = (e - l[j:j + minutes]) if s > 0 else (h[j:j + minutes] - e); hit = seg_adv >= stop * A
         out.append((-stop * A if hit.any() else s * (c[j + minutes - 1] - e)) / A)
-    x = np.array(out); return len(x), float(2 * (x.mean() * R2.ADRS[0] - Q.COST)) if len(x) else np.nan
+    return np.array(out, float)
+
+
+def live_exit(B, E, stop=0.04, minutes=60):
+    """The POC join's live exit shape (described): mean USD per MNQ at ADR 637.9 over the fires with a full 60-bar window."""
+    x = live_exit_each(B, E, stop, minutes); x = x[np.isfinite(x)]; return len(x), float(2 * (x.mean() * R2.ADRS[0] - Q.COST)) if len(x) else np.nan
 
 
 def screen_a():

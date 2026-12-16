@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-14: register row 517 (docs/RUSSELL_TREND_RULES_PREREG_20261214.md). No signed outcome read.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'russell_trend_rules_20261214', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-14', sourceFile: 'scripts/edge_plan/russell_trend_rules.py',
+  unblockCondition: 'ONE EXPLORE look (run stage) on RTY 2017-06-08..2025-05-16; result into prereg, register row 517, this claim, tracker; PASS / LEAN -> Leads card + paper log the same session.',
+  claimText: 'REGISTERED, NOT RUN (register row 517). The two published day-trend rules that passed on NQ in-sample (noise band, row 500; ATR-band breakout, row 503), unchanged, on one M2K (2.00 a round trip): mean net dollars a session, 2 one-sided tests, Holm 0.10, both halves (split 2021-01-01). Unsigned counts: 1,948 sessions 2017-06-28..2025-05-16; noise band 1,942 trades (1.0 a session, 64% of sessions), ATR band 1,196; finds 2.99 / 3.48 dollars a session at 80% power. Said before: same years as the paper sample; the NQ pass did not hold on held-back months (row 502).' });
+console.log('claim recorded'); process.exit(0);

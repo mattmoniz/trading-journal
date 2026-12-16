@@ -14,22 +14,31 @@
 import { DtcClient } from './dtcClient.js';
 import { killSwitch } from './orderEligibility.js';
 import { handleOrderUpdate, runReconciliation, extractPositionForSymbol, getBrokerSnapshot } from './reconciliation.js';
-import { resolveMnqFrontMonthSymbolFromEnv, resolveMesFrontMonthSymbolFromEnv, resolveMgcSymbolFromEnv } from './contractSymbol.js';
+import { resolveMnqFrontMonthSymbolFromEnv, resolveMesFrontMonthSymbolFromEnv, resolveMgcSymbolsAnyFromEnv, liveQuarterlyOrderSymbols, liveM2kOrderSymbols, resolveM2kFrontMonthSymbolFromEnv } from './contractSymbol.js';
+import { knownMclSymbols, unlistedPositions } from './mclSymbols.js';
 
 // MGC (gold, 2026-12-13): the contract month comes from gold's own prep file (scratch/gold_crude/live/<date>.json), which exists only on a trading day after 07:30 ET. Until then the resolver
 // throws, and that must NEVER break the connection, the multiplier warm-up, the position sample or a reconciliation: gold is simply left out. Returns the order symbol or null.
-function mgcSymbolOrNull(dateStr) {
-  try { return resolveMgcSymbolFromEnv(dateStr).orderSymbol; } catch { return null; }
+// 2026-12-14: the gold auction seat (05:25 ET) has its own contract file; mgcSymbolsAny() = every MGC order symbol known for the date (month seat's prep file and the auction seat's file), [] when neither exists.
+function mgcSymbolsAny(dateStr) {
+  return resolveMgcSymbolsAnyFromEnv(dateStr).map((r) => r.orderSymbol);
 }
 import { query } from '../../db.js';
 import { getPriceMultiplier } from './priceMultiplier.js';
 import { runProtectionSweep } from './protection.js';
 import { sendAlert } from '../alertNotifier.js';
 import { runBootSelfTest, markBootSelfTestCrashed, bootSelfTestAllowsRearm } from './bootSelfTest.js';
+import { readRearmHold, rearmBlockReason } from './rearmHold.js';
+import { getFeedContractHealth } from '../feedContractHealth.js';
 
 let client = null;
 let lastReconciliationReport = null;
 let rearmSuppressedLogged = false; // log the self-test suppression once per boot, not on every reconcile
+let lastRearmBlock = null;        // why the automatic re-arm is waiting right now (rearmHold.js), or null; shown by getStatus() and the summary
+let lastRearmBlockLogged = '';    // log a hold once per distinct reason, not on every reconcile
+// Resolve to `fallback` after `ms`: the feed check reads the DB and lists the Sierra folder (a /mnt/c path), and neither may stall a reconciliation pass.
+const withTimeout = (p, ms, fallback) => new Promise((resolve) => { const tm = setTimeout(() => resolve(fallback), ms); p.then((v) => { clearTimeout(tm); resolve(v); }, () => { clearTimeout(tm); resolve(fallback); }); });
+const FEED_READ_TIMEOUT_MS = 5000;
 let lastInvariantCheck = null;
 let reconnectTimer = null;
 let periodicReconcileTimer = null;
@@ -82,7 +91,11 @@ async function warmPriceMultipliers(today) {
     resolveMesFrontMonthSymbolFromEnv(today).orderSymbol,
     resolveMesFrontMonthSymbolFromEnv(aheadStr).orderSymbol,
   ]);
-  for (const d of [today, aheadStr]) { const g = mgcSymbolOrNull(d); if (g) symbols.add(g); }   // gold: today's prepared contract (a prep file for a future day does not exist yet)
+  // M2K (2026-12-15, register row 593): the Russell micro's multiplier is known before the 08:35 fill -- ONLY while the payrolls M2K leg can order
+  // (review 2026-12-15: the user started the seat with MNQ and MES only, the M2K symbol is unconfirmed on Sim1, and a failing lookup is retried every sampler tick).
+  if (String(process.env.PAYROLLS_AM_M2K_ORDERS ?? 'false').toLowerCase() === 'true') { symbols.add(resolveM2kFrontMonthSymbolFromEnv(today).orderSymbol); symbols.add(resolveM2kFrontMonthSymbolFromEnv(aheadStr).orderSymbol); }
+  for (const d of [today, aheadStr]) for (const g of mgcSymbolsAny(d)) symbols.add(g);   // gold: today's prepared contract (a prep file for a future day does not exist yet)
+  for (const m of await knownMclSymbols()) symbols.add(m);   // crude (2026-12-14): the Wednesday-keyed file and any MCL order row, so the multiplier is known before the 18:05 fill and the 10:25 exit
   for (const sym of symbols) {
     const had = await getPriceMultiplier(client, sym).catch(() => null);
     if (had == null && !warnedWarmFailure.has(sym)) {
@@ -93,6 +106,10 @@ async function warmPriceMultipliers(today) {
 }
 const warnedWarmFailure = new Set();
 const lastSampledNetBySymbol = new Map();
+// 2026-12-14 (crude seat, design 9.3): a broker position in a symbol the app does not list (not MNQ / MES / MGC / MCL as known) is raised, never silently ignored. Kept for the health card.
+let lastUnlistedPositions = { at: null, rows: [] };
+const unlistedAlerted = new Map();
+export function getUnlistedPositions() { return lastUnlistedPositions; }
 
 async function samplePosition() {
   if (!client || !client.isLive()) return;
@@ -100,15 +117,19 @@ async function samplePosition() {
     const todayQ = await query(`SELECT CURRENT_DATE::text as today`);
     const today = todayQ.rows[0].today;
     await warmPriceMultipliers(today).catch((e) => console.error('[sierraChart.connectionManager] multiplier warm-up failed:', e.message));
-    const mnqSymbol = resolveMnqFrontMonthSymbolFromEnv(today).orderSymbol;
-    const mesSymbol = resolveMesFrontMonthSymbolFromEnv(today).orderSymbol;
-    const mgcSymbol = mgcSymbolOrNull(today);
+    // 2026-12-14: session-date contracts (orders switch at the 18:00 open on roll eve); `live.all` also carries the calendar day's when they differ.
+    const live = liveQuarterlyOrderSymbols();
+    const mnqSymbol = live.mnq;
+    const mesSymbol = live.mes;
     // Through getBrokerSnapshot() so it is serialized with every other snapshot (2026-10-19, DeepSeek review L3): a private listener could
     // capture a reply meant for an overlapping request and misread another account's flat as this one's.
     const snap = await getBrokerSnapshot(client, { collectWindowMs: 1500 });
     if (snap.failed) return;
     const positionMessages = snap.positionMessages;
-    const net = extractPositionForSymbol(positionMessages, mnqSymbol, client.tradeAccount);
+    // broker_net = the MNQ position summed over every live MNQ contract (review fix 2026-12-14: at the switch the session symbol's net is 0 while a
+    // position may still sit in the old contract; brokerPnlResolver reads this column as 'the MNQ position'). Null only if no MNQ symbol answered.
+    const mnqNets = live.mnqAll.map((sym) => extractPositionForSymbol(positionMessages, sym, client.tradeAccount)).filter((x) => x != null);
+    const net = mnqNets.length ? mnqNets.reduce((a, b) => a + b, 0) : null;
     if (net != null && net !== lastSampledNet) {
       lastSampledNet = net;
       await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', '{}'::jsonb, $1)`, [net]);
@@ -119,11 +140,48 @@ async function samplePosition() {
       // broker_net stays NULL (2026-12-08 J268): brokerPnlResolver's gatherEvidence / estimateFlatCloseRange read that column as the MNQ position.
       await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', $1::jsonb, NULL)`, [JSON.stringify({ symbol: mesSymbol, brokerNet: mesNet })]);
     }
-    const mgcNet = mgcSymbol ? extractPositionForSymbol(positionMessages, mgcSymbol, client.tradeAccount) : null;
-    if (mgcNet != null && mgcNet !== lastSampledNetBySymbol.get(mgcSymbol)) {
-      lastSampledNetBySymbol.set(mgcSymbol, mgcNet);
-      // broker_net stays NULL like MES: that column is read as the MNQ position by brokerPnlResolver's gatherEvidence / estimateFlatCloseRange.
-      await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', $1::jsonb, NULL)`, [JSON.stringify({ symbol: mgcSymbol, brokerNet: mgcNet })]);
+    // For a week after a switch: also sample the OLD MES contract, jsonb form like MES (old MNQ is already summed into broker_net above).
+    for (const extra of live.all.filter((x) => x !== mnqSymbol && x !== mesSymbol && !x.startsWith('MNQ'))) {
+      const xNet = extractPositionForSymbol(positionMessages, extra, client.tradeAccount);
+      if (xNet != null && xNet !== lastSampledNetBySymbol.get(extra)) {
+        lastSampledNetBySymbol.set(extra, xNet);
+        await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', $1::jsonb, NULL)`, [JSON.stringify({ symbol: extra, brokerNet: xNet })]);
+      }
+    }
+    const m2kList = liveM2kOrderSymbols();   // M2K (2026-12-15, register row 593): sampled in the jsonb form like MES, and part of the known list below so an M2K position is never an 'unlisted' one
+    for (const m2kSym of m2kList) {
+      const m2kNet = extractPositionForSymbol(positionMessages, m2kSym, client.tradeAccount);
+      if (m2kNet != null && m2kNet !== lastSampledNetBySymbol.get(m2kSym)) {
+        lastSampledNetBySymbol.set(m2kSym, m2kNet);
+        await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', $1::jsonb, NULL)`, [JSON.stringify({ symbol: m2kSym, brokerNet: m2kNet })]);   // broker_net stays NULL: read as the MNQ position elsewhere
+      }
+    }
+    const mclList = await knownMclSymbols();   // crude (2026-12-14, design 9.3): files of the calendar AND session date plus every MCL order row's symbol, so a position held past midnight is listed
+    for (const mclSym of mclList) {
+      const mclNet = extractPositionForSymbol(positionMessages, mclSym, client.tradeAccount);
+      if (mclNet != null && mclNet !== lastSampledNetBySymbol.get(mclSym)) {
+        lastSampledNetBySymbol.set(mclSym, mclNet);
+        await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', $1::jsonb, NULL)`, [JSON.stringify({ symbol: mclSym, brokerNet: mclNet })]);   // broker_net stays NULL: read as the MNQ position elsewhere
+      }
+    }
+    try {   // a position in ANY symbol this list does not know: alarm (rate-limited per symbol, 10 min), never silently ignored
+      const known = [...live.all, ...m2kList, ...mgcSymbolsAny(today), ...mclList];
+      const unl = unlistedPositions(positionMessages, known, client.tradeAccount);
+      lastUnlistedPositions = { at: new Date().toISOString(), rows: unl };
+      for (const u of unl) {
+        if (Date.now() - (unlistedAlerted.get(u.symbol) ?? 0) < 10 * 60 * 1000) continue;
+        unlistedAlerted.set(u.symbol, Date.now());
+        console.error(`[sierraChart.connectionManager] UNLISTED BROKER POSITION ${u.symbol} qty ${u.quantity}: not in the reconciled symbol list`);
+        await sendAlert('Unlisted broker position', `${u.symbol} qty ${u.quantity} is not in the reconciliation symbol list (MNQ / MES / M2K / MGC / MCL as known). Check Sierra.`).catch(() => {});
+      }
+    } catch (err) { console.error('[sierraChart.connectionManager] unlisted-position check failed:', err.message); }
+    for (const mgcSym of mgcSymbolsAny(today)) {   // every known MGC symbol (month seat and auction seat files; usually the same month)
+      const mgcNet = extractPositionForSymbol(positionMessages, mgcSym, client.tradeAccount);
+      if (mgcNet != null && mgcNet !== lastSampledNetBySymbol.get(mgcSym)) {
+        lastSampledNetBySymbol.set(mgcSym, mgcNet);
+        // broker_net stays NULL like MES: that column is read as the MNQ position by brokerPnlResolver's gatherEvidence / estimateFlatCloseRange.
+        await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', $1::jsonb, NULL)`, [JSON.stringify({ symbol: mgcSym, brokerNet: mgcNet })]);
+      }
     }
   } catch (err) {
     console.error('[sierraChart.connectionManager] position sample failed:', err.message);
@@ -187,10 +245,20 @@ export async function startConnectionManager() {
  *     only armed/haltedAt update on a successful auto-rearm) -- this removes the requirement to
  *     manually re-arm, not the visibility into what tripped and when.
  */
-function maybeAutoRearmAfterReconcile() {
+function maybeAutoRearmAfterReconcile(feed = null) {
   if (process.env.DTC_AUTO_REARM_SAFE !== 'true') return;
   const state = killSwitch.getState();
-  if (state.armed) return;
+  if (state.armed) { lastRearmBlock = null; return; }
+  // Auto re-arm hold (2026-12-14, rearmHold.js): a hold file in force, or a CONFIRMED bar-contract / order-contract mismatch, makes the automatic re-arm wait.
+  // It halts nothing and the manual Arm button still arms. Checked before everything else so the reason is visible even when the self-test also suppresses.
+  const block = rearmBlockReason({ hold: readRearmHold(), feed });
+  if (block.blocked) {
+    const nowIso = new Date().toISOString();
+    lastRearmBlock = { why: block.why, detail: block.detail, since: lastRearmBlock?.detail === block.detail ? lastRearmBlock.since : nowIso, checkedAt: nowIso };
+    if (lastRearmBlockLogged !== block.detail) { lastRearmBlockLogged = block.detail; console.log(`[sierraChart.connectionManager] auto-rearm WAITING (${block.why}): ${block.detail}`); }
+    return;
+  }
+  lastRearmBlock = null; lastRearmBlockLogged = '';
   if (!bootSelfTestAllowsRearm()) {
     if (!rearmSuppressedLogged) { rearmSuppressedLogged = true; console.error('[sierraChart.connectionManager] auto-rearm SUPPRESSED: this boot\'s self-test did not pass (see live_attestations check boot_selftest). Arm manually after investigating.'); }
     return;
@@ -214,6 +282,9 @@ function scheduleHaltRecheckIfNeeded() {
   if (process.env.DTC_AUTO_REARM_SAFE !== 'true' || haltRecheckTimer) return;
   const st = killSwitch.getState();
   if (st.armed || st.haltedBy === 'user') return;
+  // While the automatic re-arm is waiting on a hold or a contract mismatch (rearmHold.js) a clean recheck cannot re-arm, so the 45 s recheck would repeat forever
+  // (a broker snapshot and two log rows each time). The 15-minute tick is enough until the wait ends.
+  if (lastRearmBlock) return;
   haltRecheckTimer = setTimeout(() => { haltRecheckTimer = null; triggerReconciliation('PERIODIC'); }, 45 * 1000);
 }
 
@@ -230,10 +301,9 @@ async function triggerReconciliation(trigger) {
   try {
     const todayQ = await query(`SELECT CURRENT_DATE::text as today`);
     const today = todayQ.rows[0].today;
-    const contract = resolveMnqFrontMonthSymbolFromEnv(today);
-    const mesContract = resolveMesFrontMonthSymbolFromEnv(today);
-    const mgcSymbol = mgcSymbolOrNull(today);   // null until today's gold prep file exists (see mgcSymbolOrNull)
-    const result = await runReconciliation(client, killSwitch, [contract.orderSymbol, mesContract.orderSymbol, ...(mgcSymbol ? [mgcSymbol] : [])], trigger);
+    // 2026-12-14: session-date MNQ / MES contracts plus, on roll eve 18:00-24:00, the calendar day's (a position opened before the switch stays visible).
+    const live = liveQuarterlyOrderSymbols();
+    const result = await runReconciliation(client, killSwitch, [...live.all, ...liveM2kOrderSymbols(), ...mgcSymbolsAny(today), ...(await knownMclSymbols())], trigger);   // crude (2026-12-14): the MCL symbols too, else an overnight MCL position is an unknown broker position (hr-069)   // [] until a gold prep file (month seat 07:30 ET, auction seat 05:25 ET) exists
     lastReconciliationReport = result.reconciliationReport;
     lastInvariantCheck = result.invariantCheck;
     if (!result.reconciliationReport.clean) {
@@ -244,7 +314,10 @@ async function triggerReconciliation(trigger) {
     // terminal state, so typically within seconds of real activity) or PERIODIC tick, not
     // just on the next full reconnect. See this function's own header for the full reasoning
     // and the DTC_AUTO_REARM_SAFE scope gate that still fully applies here.
-    maybeAutoRearmAfterReconcile();
+    // The bar-feed contract check is read here (async, cached 60 s, alarm-only code): only on a sim-safe profile, only while disarmed, at most 5 s.
+    // An error, a timeout or no reading is passed as null = not a block (only a CONFIRMED mismatch makes the re-arm wait).
+    const feed = (process.env.DTC_AUTO_REARM_SAFE === 'true' && !killSwitch.isArmed()) ? await withTimeout(getFeedContractHealth(), FEED_READ_TIMEOUT_MS, null) : null;
+    maybeAutoRearmAfterReconcile(feed);
     scheduleHaltRecheckIfNeeded();
     // After the app closed out a trade the broker had already closed, re-check right away so app and broker
     // are seen agreeing and the existing sim auto-rearm gate can act within seconds, not on the next tick.
@@ -334,5 +407,6 @@ export function getStatus() {
     lastReconciliationReport,
     lastInvariantCheck,
     killSwitch: killSwitch.getState(),
+    rearmWaiting: killSwitch.isArmed() ? null : lastRearmBlock,
   };
 }

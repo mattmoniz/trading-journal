@@ -104,6 +104,8 @@ def decide(root, d, today_bars, last_et, now_et, adr, adr_based, contract, live=
         ev.update(state='STALE', why=f'only {len(orb)} of 30 bars in 09:30-09:59 ({contract})'); return ev
     if live and (last_et is None or (now_et - last_et).total_seconds() > MAX_TICK_AGE_SEC):
         ev.update(state='STALE', why=f'last {contract} tick {ev["last_tick_et"]} is more than {MAX_TICK_AGE_SEC}s old'); return ev
+    if live and LAST_OR_MIN not in orb:       # review 2026-12-13 F1: a live order needs the real 09:59 bar; a feed stall from 09:58 must not pass off the 09:58 close as it
+        ev.update(state='STALE', why=f'no 09:59 bar in {contract} (last bar {max(orb) // 60:02d}:{max(orb) % 60:02d}): a live order is not decided on a forward-filled close'); return ev
     o = float(orb[OPEN_MIN][0])
     c0959 = float(orb[max(orb)][3])           # the 09:59 close, forward-filled from the last traded minute (the stat book's C is forward-filled)
     tick = OL.ROOT_SPECS[root]['tick']
@@ -218,7 +220,8 @@ def cmd_selftest(_a):
     assert decide('NQ', d, {}, None, now, 889.6, 'x', None)['state'] == 'NO_SCID'
     z = decide('NQ', d, up, last, now, None, 'adr20 based on 2026-12-04, not fresh', 'NQH27'); assert z['state'] == 'ADR_STALE' and z['adr_based_on'] is None and 'not fresh' in z['why'], z
     assert all(len(str(v)) <= 24 for k, v in e.items() if k in ('state', 'action', 'arm', 'contract', 'adr_based_on') and v is not None) and len(e['setup_type']) <= 30
-    gap = dict(up); del gap[599]; g = decide('NQ', d, gap, last, now, 889.6, 'x', 'NQH27'); assert g['c0959'] == 128.5, g   # forward-filled from 09:58
+    gap = dict(up); del gap[599]; g = decide('NQ', d, gap, last, now, 889.6, 'x', 'NQH27', live=False); assert g['c0959'] == 128.5, g   # replay: forward-filled from 09:58 (the paper log's convention)
+    gl = decide('NQ', d, gap, last, now, 889.6, 'x', 'NQH27'); assert gl['state'] == 'STALE' and '09:59' in gl['why'] and len(gl['why']) < 200, gl   # live: no 09:59 bar = no order (review F1)
     assert contract_expiry('NQZ26') == datetime.date(2026, 12, 18) and contract_expiry('ESH27') == datetime.date(2027, 3, 19)
     import tempfile
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
@@ -226,7 +229,7 @@ def cmd_selftest(_a):
     assert read_adr('NQ', d, f.name) == (889.6, '2026-12-11') and read_adr('NQ', datetime.date(2026, 12, 16), f.name)[0] is None
     assert read_adr('NQ', datetime.date(2026, 12, 11), f.name)[0] is None and read_adr('ES', d, f.name)[0] is None
     os.unlink(f.name)
-    print('selftest OK (calendar arms, K1 decision via legs_for, equal close, stop geometry from config, ES naming, expiring contract, TOO_EARLY, STALE x3, NO_SCID, ADR_STALE, forward fill, ADR freshness)')
+    print('selftest OK (calendar arms, K1 decision via legs_for, equal close, stop geometry from config, ES naming, expiring contract, TOO_EARLY, STALE x4, NO_SCID, ADR_STALE, forward fill, ADR freshness)')
 
 
 def main():

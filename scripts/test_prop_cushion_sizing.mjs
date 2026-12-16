@@ -19,31 +19,34 @@ const t = (name, fn) => Promise.resolve(fn()).then(() => { n++; console.log('  o
 
 await t('prop-mirror service configs: $200 caps, MNQ-only VOL_CONTROL orders, BREAK_RUN paused', () => {
   assert.equal(STRONG_OPEN_ORDERS.enabled, true);
-  assert.equal(STRONG_OPEN_ORDERS.maxStopUsd, 200);
+  assert.equal(STRONG_OPEN_ORDERS.maxStopUsd, null); // uncapped on Sim1 2026-12-14 (user)
   assert.equal(VOL_CONTROL_CLOSE_ORDERS.enabled, true);
-  assert.equal(VOL_CONTROL_CLOSE_ORDERS.maxStopUsd, 200);
-  assert.deepEqual(VOL_CONTROL_CLOSE_ORDERS.orderRoots, ['NQ']);
+  assert.equal(VOL_CONTROL_CLOSE_ORDERS.maxStopUsd, null);   // uncapped 2026-12-14 (user)
+  assert.deepEqual(VOL_CONTROL_CLOSE_ORDERS.orderRoots, ['NQ', 'ES']);   // MES back on 2026-12-14 (user)
   assert.deepEqual(VOL_CONTROL_CLOSE_ORDERS.roots, ['NQ', 'ES']);
   assert.equal(BREAK_RUN_ORDERS.enabled, false);
 });
 
-await t('STRONG_OPEN decideEntry: allows <= $200 stop (<=100pt MNQ) and skips > $200 stop', () => {
+await t('STRONG_OPEN decideEntry: uncapped (2026-12-14) - a wide stop enters; the cap check still works when a cap is set', () => {
   const ctx = { off: false, sim: true, armed: true, busy: false, lastClose: 27000, earlyClose: false };
   const okEv = { state: 'OK', action: 'LONG', dir: 1, trade_date: '2026-12-14', fired_at: '2026-12-14 09:59:00', expires_at: '2026-12-14 11:59:00', px_ref: 27000, stop_px: 26900, target_px: 27100, late_sec: 4, age_sec: 5 };
   assert.equal(decideSO(okEv, ctx).action, 'INSERT');
   const wideEv = { ...okEv, stop_px: 26783, target_px: 27217 }; // 217 pt = $434 > $200
-  const d = decideSO(wideEv, ctx);
+  assert.equal(decideSO(wideEv, ctx).action, 'INSERT');
+  const d = decideSO(wideEv, ctx, { ...STRONG_OPEN_ORDERS, maxStopUsd: 200 });
   assert.deepEqual(d, { action: 'SKIP', state: 'SKIPPED_STOP_CAP' });
 });
 
-await t('VOL_CONTROL_CLOSE decideEntry: allows MNQ <= $200, skips MNQ > $200, skips MES orders', () => {
+await t('VOL_CONTROL_CLOSE decideEntry: uncapped + MES on (2026-12-14); the cap and MES-off branches still work when configured', () => {
   const ctx = { off: false, sim: true, armed: true, busy: false, lastClose: 27000, earlyClose: false, rosterLogOnly: false };
   const okNq = { root: 'NQ', state: 'OK', action: 'LONG', dir: 1, adr20: 660, late_sec: 2, age_sec: 5 }; // 0.15 * 660 * $2 = $198 <= $200
   assert.equal(decideVC(okNq, ctx).action, 'INSERT');
   const wideNq = { ...okNq, adr20: 880 }; // 0.15 * 880 * $2 = $264 > $200
-  assert.deepEqual(decideVC(wideNq, ctx), { action: 'SKIP', state: 'SKIPPED_STOP_CAP' });
+  assert.equal(decideVC(wideNq, ctx).action, 'INSERT');
+  const capped = { ...VOL_CONTROL_CLOSE_ORDERS, maxStopUsd: 200, orderRoots: ['NQ'] };
+  assert.deepEqual(decideVC(wideNq, ctx, capped), { action: 'SKIP', state: 'SKIPPED_STOP_CAP' });
   const mesEv = { ...okNq, root: 'ES', adr20: 150 };
-  assert.deepEqual(decideVC(mesEv, { ...ctx, lastClose: 7200 }), { action: 'SKIP', state: 'SKIPPED_MES_OFF' });
+  assert.deepEqual(decideVC(mesEv, { ...ctx, lastClose: 7200 }, capped), { action: 'SKIP', state: 'SKIPPED_MES_OFF' });
 });
 
 await t('isPropPortfolioSetup: strictly OOB_ORB_*, STRONG_OPEN_*, VOL_CONTROL_CLOSE_LONG/SHORT', () => {

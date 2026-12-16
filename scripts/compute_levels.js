@@ -22,6 +22,17 @@
 // CANONICAL DATA FLOW: compute_levels.js → level_prices table → backtest_unified.js + acd.js
 // Adding a new level here is all that's needed to make it fully symmetric across backtest and live detection.
 //
+// BACK-ADJUSTMENT (2026-12-14): every level for date D is on D's CONTRACT basis. price_bars_primary switches contract at the calendar stitch, and the new
+// contract trades a roll-spread away (Z26 -> H27: ~+278 points), so levels built from older bars (prior day on the roll day, prior week all roll week,
+// monthly / quarterly / yearly across every roll) were on the wrong basis while the live detectors trade the new contract. Now every bar read here goes
+// through ONE adjusted source (SRC below, built by scripts/lib/nqBackAdjust.mjs): open/high/low/close + the offset of the bar's own contract onto D's
+// contract; volume untouched (VWAP / pivots / camarilla / value areas are translation-equivariant, so adjusted inputs are enough). Values stored per day
+// (developing_value_log for PD_*, acd_daily_log for the OR midpoints) are shifted by the offset of THEIR day's contract. A bar of D's own contract has offset 0,
+// so a level whose window holds only D's contract is byte-identical to the old code; when no offset is non-zero SRC is the bare view and the SQL is unchanged.
+// Offset per adjacent contract pair = median(new.close - old.close) over minutes where both have a raw bar, last 5 pre-stitch dates, tick-rounded; if that
+// is too imprecise it falls back to the stitch price step, then to 0, each logged loudly. Only NQ is read here (no ES). Known remaining mixed bases: see the
+// report (WEEKLY_VWAP / WEEKLY_OPEN straddling a mid-week stitch are adjusted per bar, so they ARE on D's basis; the weakness is offset precision, ~1 tick).
+//
 // Usage:
 //   node scripts/compute_levels.js                  → compute today only
 //   node scripts/compute_levels.js 2026-06-30       → compute specific date
@@ -31,6 +42,7 @@
 import pg from 'pg';
 import dotenv from 'dotenv';
 import { computeVolumeProfileForRange, computeAndPersistSession } from '../server/services/developingValueService.js';
+import { makeBackAdjuster } from './lib/nqBackAdjust.mjs';
 import { shiftMonthsClamped } from '../server/lib/dateMath.js';
 dotenv.config();
 
@@ -42,14 +54,15 @@ const pool = new pg.Pool({
   port: parseInt(process.env.DB_PORT || '5432'),
 });
 const q = (sql, params) => pool.query(sql, params);
+const adjuster = makeBackAdjuster(q);
 
 // ─── Volume Profile: 70% value area, spread-volume method ─────────────────
 // Reuses developingValueService.js's computeProfile() (the proven-correct
 // reference implementation) via computeVolumeProfileForRange — see
 // docs/OPEN_THREADS.md's value-area bucketing bug writeup for why this no
 // longer buckets by each bar's low price.
-async function computeValueArea(startDate, endDate) {
-  const profile = await computeVolumeProfileForRange(q, { startDate, endDate });
+async function computeValueArea(startDate, endDate, src = 'price_bars_primary') {
+  const profile = await computeVolumeProfileForRange(q, { startDate, endDate, barsSource: src });
   return profile ? { poc: profile.poc, vah: profile.vah, val: profile.val } : null;
 }
 
@@ -109,9 +122,9 @@ function yearBounds(dateStr) {
 // memoize by bounds so a --backfill across ~2+ years of dates doesn't re-run
 // the same ~98K-row year-long profile query redundantly for every date.
 const pyValueAreaCache = {};
-async function computePriorYearValueArea(first, last) {
-  const key = `${first}_${last}`;
-  if (!(key in pyValueAreaCache)) pyValueAreaCache[key] = await computeValueArea(first, last);
+async function computePriorYearValueArea(first, last, src) {
+  const key = `${first}_${last}_${src}`; // src carries the back-adjustment: the same year on two target contracts is two different profiles
+  if (!(key in pyValueAreaCache)) pyValueAreaCache[key] = await computeValueArea(first, last, src);
   return pyValueAreaCache[key];
 }
 
@@ -121,6 +134,16 @@ async function computeLevelsForDate(date) {
   const add = (name, price, category) => {
     if (price != null && !isNaN(price)) levels.push({ name, price: +price, category });
   };
+
+  // Back-adjustment (2026-12-14): offsets of every other contract onto this date's contract; SRC = the one adjusted bar source used by every bar read below.
+  // Failure degrades, never aborts (review fix 1): any error here = bare view + unshifted stored values, exactly the old behaviour, loudly logged.
+  let adj, SRC;
+  try { adj = await adjuster.forDate(date); SRC = adjuster.sourceSql(adj.offsets); }
+  catch (e) { console.log(`  [back-adjust] WARNING back-adjustment FAILED for ${date} (${e.message}); NO adjustment applied, levels are on the OLD basis`); adj = { target: null, offsets: new Map(), pairs: [] }; SRC = 'price_bars_primary'; }
+  const shiftOf = (d) => { try { const o = adjuster.offsetOfDate(d, adj.offsets); return Number.isFinite(o) ? o : 0; } catch { return 0; } }; // offset for a value stored per calendar day
+  console.log(`  [back-adjust] ${date} target contract ${adj.target ?? 'UNKNOWN (no adjustment)'}; bar offsets onto it: ` +
+    ([...adj.offsets].filter(([, o]) => o !== 0).slice(-3).map(([c, o]) => `${c} ${o >= 0 ? '+' : ''}${o}`).join(', ') || 'none'));
+  for (const p of adj.pairs.slice(-2)) console.log(`  [back-adjust]   pair ${p.pair}: ${p.offset} via ${p.method} (raw ${p.raw}, n=${p.n}${p.se != null ? `, SE ${p.se.toFixed(3)}` : ''})`);
 
   // ── 1. Prior day value area + session stats ──────────────────────────────
   // Self-heal (2026-09-15, OPEN_DECISION developing_value_log_stale_fallback_20260915):
@@ -150,7 +173,7 @@ async function computeLevelsForDate(date) {
   }
 
   const pdRow = await q(`
-    SELECT poc::float, vah::float, val::float,
+    SELECT trade_date::text AS td, poc::float, vah::float, val::float,
            session_high::float, session_low::float, session_close::float
     FROM developing_value_log
     WHERE trade_date < $1
@@ -158,6 +181,9 @@ async function computeLevelsForDate(date) {
   `, [date]);
   const pd = pdRow.rows[0];
   if (pd) {
+    // developing_value_log holds each day on its OWN contract basis (written once, never rewritten at a roll): shift onto this date's contract.
+    const pdOff = shiftOf(pd.td);
+    if (pdOff) for (const k of ['poc', 'vah', 'val', 'session_high', 'session_low', 'session_close']) if (pd[k] != null) pd[k] += pdOff;
     add('PD_VAH',   pd.vah,           'PRIOR_DAY');
     add('PD_VAL',   pd.val,           'PRIOR_DAY');
     add('PD_POC',   pd.poc,           'PRIOR_DAY');
@@ -204,7 +230,7 @@ async function computeLevelsForDate(date) {
   if (priorDay) {
     const pdIbR = await q(`
       SELECT MAX(high)::float AS h, MIN(low)::float AS l
-      FROM price_bars_primary
+      FROM ${SRC} pbp
       WHERE symbol = 'NQ' AND ts::date = $1
         AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 629
     `, [priorDay]);
@@ -224,7 +250,7 @@ async function computeLevelsForDate(date) {
   // after a holiday). The window is only complete after 09:29, so server/index.js re-runs this with --category=OVERNIGHT at 09:31 ET.
   const onR = await q(`
     SELECT MAX(high)::float AS onh, MIN(low)::float AS onl
-    FROM price_bars_primary
+    FROM ${SRC} pbp
     WHERE symbol = 'NQ'
       AND (
         -- prior calendar evening: 18:00-23:59
@@ -244,6 +270,7 @@ async function computeLevelsForDate(date) {
     FROM acd_daily_log WHERE trade_date = $1
   `, [date]);
   const or_ = orR.rows[0];
+  if (or_?.orh && or_?.orl) { const o = shiftOf(date); or_.orh += o; or_.orl += o; }
   if (or_?.orh && or_?.orl) {
     add('OR5_HIGH', or_.orh,                    'CURRENT');
     add('OR5_LOW',  or_.orl,                    'CURRENT');
@@ -251,15 +278,16 @@ async function computeLevelsForDate(date) {
   }
 
   // 5-session composite OR: MAX(or_high) / MIN(or_low) across prior 5 sessions
+  // (each stored day is shifted by ITS contract's offset before the max/min; same rows and ordering as the old SQL MAX/MIN)
   const or5R = await q(`
-    SELECT MAX(orh) AS hi, MIN(orl) AS lo FROM (
-      SELECT or_high::float AS orh, or_low::float AS orl
-      FROM acd_daily_log WHERE trade_date < $1 AND or_high IS NOT NULL
-      ORDER BY trade_date DESC LIMIT 5
-    ) t
+    SELECT trade_date::text AS td, or_high::float AS orh, or_low::float AS orl
+    FROM acd_daily_log WHERE trade_date < $1 AND or_high IS NOT NULL
+    ORDER BY trade_date DESC LIMIT 5
   `, [date]);
-  const or5 = or5R.rows[0];
-  if (or5?.hi && or5?.lo) add('5D_OR_MID', (or5.hi + or5.lo) / 2, 'CURRENT');
+  if (or5R.rows.length) {
+    const hi = Math.max(...or5R.rows.map(r => r.orh + shiftOf(r.td))), lo = Math.min(...or5R.rows.map(r => r.orl + shiftOf(r.td)));
+    if (hi && lo) add('5D_OR_MID', (hi + lo) / 2, 'CURRENT');
+  }
 
   // ── 4b. OR10/OR15/OR30 high/low/mid (current day) ────────────────────────
   // Added 2026-08-12 alongside the OR5 rename, per docs/OR_LENGTH_SEASONALITY_SPEC.md
@@ -272,7 +300,7 @@ async function computeLevelsForDate(date) {
     const endMin = 570 + mins - 1;
     const orNR = await q(`
       SELECT MAX(high)::float AS h, MIN(low)::float AS l
-      FROM price_bars_primary
+      FROM ${SRC} pbp
       WHERE symbol = 'NQ' AND ts::date = $1
         AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) BETWEEN 570 AND $2
     `, [date, endMin]);
@@ -289,7 +317,7 @@ async function computeLevelsForDate(date) {
   // note on the prior-day IB block above for the full explanation.
   const ibR = await q(`
     SELECT MAX(high)::float AS h, MIN(low)::float AS l
-    FROM price_bars_primary
+    FROM ${SRC} pbp
     WHERE symbol = 'NQ' AND ts::date = $1
       AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 629
   `, [date]);
@@ -304,9 +332,9 @@ async function computeLevelsForDate(date) {
   const ib10R = await q(`
     SELECT AVG((h + l) / 2) AS mid FROM (
       SELECT MAX(high)::float AS h, MIN(low)::float AS l
-      FROM price_bars_primary
+      FROM ${SRC} pbp
       WHERE symbol = 'NQ' AND ts::date IN (
-        SELECT DISTINCT ts::date FROM price_bars_primary
+        SELECT DISTINCT ts::date FROM ${SRC} pbp
         WHERE symbol = 'NQ' AND ts::date < $1
           AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 599
         ORDER BY ts::date DESC LIMIT 10
@@ -319,16 +347,16 @@ async function computeLevelsForDate(date) {
 
   // Prior day OR midpoint (from acd_daily_log of prior session)
   const pdOrR = await q(`
-    SELECT (or_high::float + or_low::float) / 2 AS mid
+    SELECT trade_date::text AS td, (or_high::float + or_low::float) / 2 AS mid
     FROM acd_daily_log WHERE trade_date < $1 AND or_high IS NOT NULL
     ORDER BY trade_date DESC LIMIT 1
   `, [date]);
-  if (pdOrR.rows[0]?.mid) add('PD_OR_MID', pdOrR.rows[0].mid, 'PRIOR');
+  if (pdOrR.rows[0]?.mid) add('PD_OR_MID', pdOrR.rows[0].mid + shiftOf(pdOrR.rows[0].td), 'PRIOR');
 
   // ── 6. Session opens ─────────────────────────────────────────────────────
   // Daily open (first RTH bar)
   const dailyOpenR = await q(`
-    SELECT open::float AS o FROM price_bars_primary
+    SELECT open::float AS o FROM ${SRC} pbp
     WHERE symbol = 'NQ' AND ts::date = $1
       AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) = 570
     ORDER BY ts LIMIT 1
@@ -348,7 +376,7 @@ async function computeLevelsForDate(date) {
   sunDate.setUTCDate(sunDate.getUTCDate() - 1);
   const sun = sunDate.toISOString().slice(0, 10);
   const weekOpenR = await q(`
-    SELECT open::float AS o FROM price_bars_primary
+    SELECT open::float AS o FROM ${SRC} pbp
     WHERE symbol = 'NQ' AND ts::date BETWEEN $1 AND $2
       AND EXTRACT(hour FROM ts) >= 18
     ORDER BY ts LIMIT 1
@@ -358,7 +386,7 @@ async function computeLevelsForDate(date) {
   // Monthly open (first RTH bar of the calendar month)
   const mb = monthBounds(date);
   const monthOpenR = await q(`
-    SELECT open::float AS o FROM price_bars_primary
+    SELECT open::float AS o FROM ${SRC} pbp
     WHERE symbol = 'NQ' AND ts::date BETWEEN $1 AND $2
       AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) = 570
     ORDER BY ts LIMIT 1
@@ -368,7 +396,7 @@ async function computeLevelsForDate(date) {
   // ── 7. RTH VWAP (9:30 AM → end of RTH, cumulative for the day) ──────────
   const rthVwapR = await q(`
     SELECT SUM(close::numeric * volume::numeric) / NULLIF(SUM(volume::numeric), 0) AS vwap
-    FROM price_bars_primary
+    FROM ${SRC} pbp
     WHERE symbol = 'NQ' AND ts::date = $1
       AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 959
       AND volume > 0
@@ -386,7 +414,7 @@ async function computeLevelsForDate(date) {
   const dateDow = new Date(date + 'T12:00:00Z').getUTCDay();
   const weekVwapR = (dateDow >= 1 && dateDow <= 5) ? await q(`
     SELECT SUM(close::numeric * volume::numeric) / NULLIF(SUM(volume::numeric), 0) AS vwap
-    FROM price_bars_primary
+    FROM ${SRC} pbp
     WHERE symbol = 'NQ' AND ts >= $1::timestamp AND ts < $2::timestamp
       AND volume > 0
   `, [`${dayShift(wb.mon, -1)} 18:00:00`, `${dayShift(date, -1)} 18:00:00`]) : { rows: [] };
@@ -399,7 +427,7 @@ async function computeLevelsForDate(date) {
   // 1st) and none on weekend dates. Reuses `mb` (current month bounds) and `dayShift` from above.
   const monthVwapR = (dateDow >= 1 && dateDow <= 5) ? await q(`
     SELECT SUM(close::numeric * volume::numeric) / NULLIF(SUM(volume::numeric), 0) AS vwap
-    FROM price_bars_primary
+    FROM ${SRC} pbp
     WHERE symbol = 'NQ' AND ts >= $1::timestamp AND ts < $2::timestamp
       AND volume > 0
   `, [`${mb.first} 00:00:00`, `${dayShift(date, -1)} 18:00:00`]) : { rows: [] };
@@ -416,7 +444,7 @@ async function computeLevelsForDate(date) {
 
   const pwHlR = await q(`
     SELECT MAX(high)::float AS h, MIN(low)::float AS l
-    FROM price_bars_primary
+    FROM ${SRC} pbp
     WHERE symbol = 'NQ' AND ts::date BETWEEN $1 AND $2
       AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 959
   `, [pwMonStr, pwFriStr]);
@@ -426,7 +454,7 @@ async function computeLevelsForDate(date) {
   add('PW_LOW',  pwL, 'WEEKLY');
   if (pwH != null && pwL != null) add('PW_MID', (pwH + pwL) / 2, 'WEEKLY');
 
-  const pwVA = await computeValueArea(pwMonStr, pwFriStr);
+  const pwVA = await computeValueArea(pwMonStr, pwFriStr, SRC);
   if (pwVA) {
     add('PW_VAH', pwVA.vah, 'WEEKLY');
     add('PW_VAL', pwVA.val, 'WEEKLY');
@@ -435,7 +463,7 @@ async function computeLevelsForDate(date) {
 
   // Weekly floor pivots (PP/R1/R2/S1/S2 using prior-week H/L/close)
   const pwCloseR = await q(`
-    SELECT close::float AS c FROM price_bars_primary
+    SELECT close::float AS c FROM ${SRC} pbp
     WHERE symbol = 'NQ' AND ts::date BETWEEN $1 AND $2
       AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 959
     ORDER BY ts DESC LIMIT 1
@@ -458,7 +486,7 @@ async function computeLevelsForDate(date) {
 
   const pmHlR = await q(`
     SELECT MAX(high)::float AS h, MIN(low)::float AS l
-    FROM price_bars_primary
+    FROM ${SRC} pbp
     WHERE symbol = 'NQ' AND ts::date BETWEEN $1 AND $2
       AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 959
   `, [pmBounds.first, pmBounds.last]);
@@ -467,7 +495,7 @@ async function computeLevelsForDate(date) {
   add('PM_HIGH', pmH, 'MONTHLY');
   add('PM_LOW',  pmL, 'MONTHLY');
 
-  const pmVA = await computeValueArea(pmBounds.first, pmBounds.last);
+  const pmVA = await computeValueArea(pmBounds.first, pmBounds.last, SRC);
   if (pmVA) {
     add('PM_VAH', pmVA.vah, 'MONTHLY');
     add('PM_VAL', pmVA.val, 'MONTHLY');
@@ -476,7 +504,7 @@ async function computeLevelsForDate(date) {
 
   // Monthly floor pivots (PP/R1/R2/S1/S2 using prior-month H/L/close)
   const pmCloseR = await q(`
-    SELECT close::float AS c FROM price_bars_primary
+    SELECT close::float AS c FROM ${SRC} pbp
     WHERE symbol = 'NQ' AND ts::date BETWEEN $1 AND $2
       AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 959
     ORDER BY ts DESC LIMIT 1
@@ -511,7 +539,7 @@ async function computeLevelsForDate(date) {
   const m3EndD = new Date(date + 'T12:00:00Z');
   m3EndD.setUTCDate(m3EndD.getUTCDate() - 1);
   const m3End = m3EndD.toISOString().slice(0, 10);
-  const m3VA = await computeValueArea(m3Start, m3End);
+  const m3VA = await computeValueArea(m3Start, m3End, SRC);
   if (m3VA) {
     add('3M_VAH', m3VA.vah, 'QUARTERLY');
     add('3M_VAL', m3VA.val, 'QUARTERLY');
@@ -527,7 +555,7 @@ async function computeLevelsForDate(date) {
   const pyD = new Date(date + 'T12:00:00Z');
   pyD.setUTCFullYear(pyD.getUTCFullYear() - 1);
   const pyBounds = yearBounds(pyD.toISOString().slice(0, 10));
-  const pyVA = await computePriorYearValueArea(pyBounds.first, pyBounds.last);
+  const pyVA = await computePriorYearValueArea(pyBounds.first, pyBounds.last, SRC);
   if (pyVA) {
     add('PY_VAH', pyVA.vah, 'YEARLY');
     add('PY_VAL', pyVA.val, 'YEARLY');

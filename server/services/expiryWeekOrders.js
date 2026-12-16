@@ -7,7 +7,7 @@
 //     and turns each event row of expiry_week_events into ONE ordinary active_setups row or a GUARD SHADOW twin (never "no row", cv-125 / cv-127). On a non-expiry day the reader writes nothing.
 //   - Zero new order-submission code (cv-078): orderSweep.js sends the MARKET entry (EXPIRY_ prefixes are in MARKET_ENTRY_PREFIXES + COLLAR_EXEMPT_PREFIXES), reconciliation / protection.js place the broker STOP
 //     from the fill, syncExits() below marks a filled row RESOLVED at expires_at so sweepExits() flattens, resolveSetups.js has a broker-only branch that never walks NQ bars.
-//   - SHIPPED OFF: all four seats enabled:false. With scanWhenDisabled:true the readers still run and events are written; every OK event then becomes a SHADOW twin (SKIPPED_DISABLED), never an order.
+//   - SEATS (2026-12-13, the user's pick): the two Friday shorts ON, the two morning longs OFF (paper only). Built with all four enabled:false. With scanWhenDisabled:true the readers still run and events are written; every OK event then becomes a SHADOW twin (SKIPPED_DISABLED), never an order.
 //     That is the dress rehearsal. Switching a seat on is the user's call (which seats, inside or outside the Sim1 prop mirror), made only when truly flat.
 //   - t1_level has no meaning (no target). resolveDirection() returns null when t1 is NULL and orderSweep would then never place the order, so a far PLACEHOLDER target is written on the correct side, the
 //     same way goldMonthOrders.js / IB_LOW_PNR do (entry +/- 1000 points; nothing in the expiry branches ever reads it). It would become a REAL broker target order only if SIERRA_USE_OCO_BRACKET were on,
@@ -22,6 +22,7 @@ import { dropToTimeline } from './acdShared.js';
 import { getBetClass } from '../config/setupTypes.js';
 import { instrumentForSetupType } from '../config/instruments.js';
 import { killSwitch } from './sierraChart/orderEligibility.js';
+import { scidContractCode } from './sierraChart/contractSymbol.js';
 import { isEarlyCloseEntryBlocked } from './earlyCloseFlatten.js';
 import { isShortSession } from './marketCalendar.js';
 import { isSim1RosterLogOnly, SIM1_TRADE_ROSTER } from './setupEligibility.js';
@@ -41,8 +42,8 @@ export const EXPIRY_WEEK_ORDERS = {
   seats: {
     EXPIRY_WEEK_AM_LONG:     { root: 'NQ', enabled: false, maxStopUsd: null },   // SHIPPED OFF (design 2b). maxStopUsd null = no cap; a number turns on SKIPPED_STOP_CAP (the user's option 4).
     EXPIRY_WEEK_AM_MES_LONG: { root: 'ES', enabled: false, maxStopUsd: null },
-    EXPIRY_FRIDAY_SHORT:     { root: 'NQ', enabled: false, maxStopUsd: null },
-    EXPIRY_FRIDAY_MES_SHORT: { root: 'ES', enabled: false, maxStopUsd: null },
+    EXPIRY_FRIDAY_SHORT:     { root: 'NQ', enabled: true, maxStopUsd: null },    // ON 2026-12-13 (user: Friday short on, NQ + ES, Sim1 OUTSIDE the prop mirror like gold; decision expiry_sim1_vs_prop_mirror_20261213). The two morning-long seats stay paper only.
+    EXPIRY_FRIDAY_MES_SHORT: { root: 'ES', enabled: true, maxStopUsd: null },
   },
   scanWhenDisabled: true,   // the readers keep running while a seat is off, so the events and SHADOW twins are the dress rehearsal
   pollMs: 2000,
@@ -50,6 +51,7 @@ export const EXPIRY_WEEK_ORDERS = {
   readerLastStartSec: 10 * 3600 + 40,
   readerTimeoutMs: 90000,
   maxAgeSec: 60,            // fired_at is 10:00:00 sharp; an event older than this at insert time is SKIPPED_LATE
+  allowSameDirectionStack: false,
   immediateSweep: true,
 };
 
@@ -88,14 +90,15 @@ export function shouldStartReader({ clock, root, startedDate, hasEvent, shortSes
 
 /** Pure: the guard.sh argv. guard.sh starts its job with `setsid`, so Node's execFile timeout would leave python running as an orphan; coreutils `timeout` INSIDE the job kills python
  *  8 s before Node gives up (plus a KILL 5 s later), the same pattern as goldMonthOrders.readerArgs. */
-export function readerArgs(root, { timeoutMs = EXPIRY_WEEK_ORDERS.readerTimeoutMs } = {}) {
+export function readerArgs(root, { timeoutMs = EXPIRY_WEEK_ORDERS.readerTimeoutMs, contract = null } = {}) {
   const innerSec = Math.max(5, Math.floor(timeoutMs / 1000) - 8);
-  return [GUARD_FLOOR_MB, 'timeout', '-k', '5', String(innerSec), PYTHON_BIN, '-I', '-W', 'ignore', READER_PY, 'fire', '--root', root, '--write'];
+  return [GUARD_FLOOR_MB, 'timeout', '-k', '5', String(innerSec), PYTHON_BIN, '-I', '-W', 'ignore', READER_PY, 'fire', '--root', root, '--write', ...(contract ? ['--contract', contract] : [])];
 }
 
 /** One python call through the memory guard; the last stdout line is the event JSON. Throws on a non-zero exit or a timeout. */
 async function runReader(root, { timeoutMs = EXPIRY_WEEK_ORDERS.readerTimeoutMs } = {}) {
-  const { stdout } = await execFileAsync(GUARD_SH, readerArgs(root, { timeoutMs }), { cwd: REPO_ROOT, timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 });
+  // 2026-12-14 (review): pin the reader to the ORDER contract, so on the switch Monday the 10:00 direction is not read off the old contract.
+  const { stdout } = await execFileAsync(GUARD_SH, readerArgs(root, { timeoutMs, contract: scidContractCode(root) }), { cwd: REPO_ROOT, timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 });
   return JSON.parse(String(stdout).trim().split('\n').pop() || '{}');
 }
 
@@ -248,7 +251,7 @@ export async function considerEntries(deps = {}) {
     const ctx = {
       off, sim, armed: armedFn(), earlyClose,
       busyRow: needsCtx ? (await q(BUSY_ROW_SQL, [e.setup_type, e.trade_date])).rows.length > 0 : false,
-      busyBroker: needsCtx ? await busyFn(e.dir, { root: e.root }) : false,          // an opposite-side row or a broker position on THIS root only: MNQ and MES never block each other
+      busyBroker: needsCtx ? await busyFn(e.dir, { root: e.root, allowSameDirection: !!cfg.allowSameDirectionStack }) : false,   // MAX 1 per root across index seats: MNQ and MES never block each other
       rosterLogOnly: needsCtx ? rosterFn(e.setup_type) : false,
     };
     const decision = decideEntry(e, ctx, cfg);

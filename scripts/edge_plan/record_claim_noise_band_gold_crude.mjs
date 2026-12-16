@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-13: register row 510 (docs/NOISE_BAND_GOLD_CRUDE_PREREG_20261213.md). No outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'noise_band_gold_crude_20261213', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-13', sourceFile: 'scripts/edge_plan/noise_band_gold_crude.py',
+  unblockCondition: 'Build and audit scripts/edge_plan/noise_band_gold_crude.py (it must reuse the functions of noise_band_momentum.py), read the counts stage, run discovery once (2011-03..2018-12), update this claim with the result; the confirm look (2019-01..2025-05-16) only for a market that reads PASS or LEAN.',
+  claimText: 'REGISTERED, NOT RUN (register row 510; frozen prereg docs/NOISE_BAND_GOLD_CRUDE_PREREG_20261213.md). The published noise-band whole-day trend rule (row 500), structure unchanged, mapped to New York pit hours on gold (08:20-13:30 ET, 1 MGC) and crude oil (09:00-14:30 ET, 1 MCL): 2 counted one-sided tests of mean net dollars a session, Holm 0.10, discovery 2011-03-01..2018-12-31, with a side-shuffle control and an always-long / always-short control gating a PASS. Stated prior before the look: most likely NOT SHOWN (no named all-day forced trader in these markets).' });
+console.log('claim recorded'); process.exit(0);

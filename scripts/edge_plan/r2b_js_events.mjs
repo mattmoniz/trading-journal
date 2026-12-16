@@ -14,7 +14,7 @@ if (mode === 'poc') {
     if (!line) continue;
     const s = JSON.parse(line);
     const bars = s.o.map((o, i) => ({ ts: String(i), open: o, high: s.h[i], low: s.l[i], close: s.c[i], volume: s.v[i] }));
-    const { all_signal } = detectSignalEvents(s.R, 'standard', s.theta, [{ t: s.t, bars }], s.mode);
+    const { all_signal } = detectSignalEvents(s.R, 'standard', s.theta, [{ t: s.t, bars }], s.mode, s.tick ?? 0.25);
     for (const e of all_signal) if (e.entry_idx != null) { out.write(`${JSON.stringify({ t: s.t, i: e.trigger_idx, d: e.direction })}\n`); n++; }
   }
   await new Promise((r) => out.end(r)); console.log(`poc events ${n}`); process.exit(0);

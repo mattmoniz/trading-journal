@@ -68,7 +68,9 @@ function minSince6pm(isoDate, timeStr, tDay) {
 // Exported 2026-09-22 (per CLAUDE.md's "export the real function" rule) so a related script
 // can test alternative exit MECHANISMS against this exact same population/entry/direction
 // definition without re-deriving it -- see scripts/research_overnight_orderflow_trail_exit.mjs.
-export async function fetchTrades() {
+// opts.legGate (added 2026-12-15, row 589): optional (bars12am, tDay) => boolean replacing the live leg gate for research on
+// alternative gates; omitted = the live gate, unchanged for every existing caller.
+export async function fetchTrades(opts = {}) {
   const res = await query(`
     SELECT ts AT TIME ZONE 'America/New_York' as ts_et, open, high, low, close, bid_volume, ask_volume
     FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= $1
@@ -112,7 +114,7 @@ export async function fetchTrades() {
     validOv.sort((a, b) => minSince6pm(a.isoDate, a.timeStr, tDay) - minSince6pm(b.isoDate, b.timeStr, tDay));
 
     const bars12am = validOv.filter((b) => minSince6pm(b.isoDate, b.timeStr, tDay) <= 360);
-    if (detectRotationLegs(bars12am).length < OVN_ORDERFLOW_MIN_LEGS) continue; // same gate as the live detector (single constant)
+    if (opts.legGate ? !opts.legGate(bars12am, tDay) : detectRotationLegs(bars12am).length < OVN_ORDERFLOW_MIN_LEGS) continue; // same gate as the live detector (single constant) unless a research caller passes its own
 
     const bars9pm = validOv.filter((b) => minSince6pm(b.isoDate, b.timeStr, tDay) <= 180);
     if (bars9pm.length < 5) continue;

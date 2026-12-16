@@ -27,6 +27,13 @@
 //      header" guarantee — the header (and any undated bullets under it) always survives;
 //      only individually-dated OLD bullets move out.
 //
+//   3. Top-level bullets with NO `## ` header above them (added 2026-12-13): since 2026-12-02 every
+//      entry was written as a bare `- ` bullet straight under the title, so parseSections() saw
+//      "0 sections", the nightly --apply was a silent no-op for 11 days and the file reached 992KB
+//      (cap 250KB, invariant [14] WARN nobody read). Those bullets are now one implicit section
+//      (TOP_LEVEL_HEADER, never written to the live file) and get mode 2. A bullet whose opening
+//      text says STANDING (the user's standing agreements, e.g. the north star) is never archived.
+//
 // Safety: nothing here is deleted. Anything genuinely still-pending should already have a
 // durable OPEN_DECISION row (performance_audit, resurfaced every session by
 // .claude/hooks/session-start.sh) or a RESEARCH_CLAIM row — those don't depend on this file
@@ -67,15 +74,25 @@ function todayET() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
 }
 
+// Marker for the implicit section of bullets that sit above the first `## ` header (mode 3). Never written to the live file.
+const TOP_LEVEL_HEADER = '(top level, no section header)';
+const isTopLevel = (s) => s.header === TOP_LEVEL_HEADER;
+const sectionLabel = (header) => header.replace(/^## /, '');
+// A bullet the user marked as a standing agreement stays live whatever its date.
+const isStandingBullet = (bulletText) => /\bSTANDING\b/.test(bulletText.slice(0, 200));
+
 function parseSections(text) {
   const lines = text.split('\n');
   const firstHeaderIdx = lines.findIndex(l => l.startsWith('## '));
-  const preamble = firstHeaderIdx === -1 ? text : lines.slice(0, firstHeaderIdx).join('\n');
-  if (firstHeaderIdx === -1) return { preamble, sections: [] };
+  const headEnd = firstHeaderIdx === -1 ? lines.length : firstHeaderIdx;
+  const firstTopBullet = lines.slice(0, headEnd).findIndex(l => /^- /.test(l));
+  const preambleEnd = firstTopBullet === -1 ? headEnd : firstTopBullet;
+  const preamble = lines.slice(0, preambleEnd).join('\n');
 
   const sections = [];
+  if (firstTopBullet !== -1) sections.push({ header: TOP_LEVEL_HEADER, body: lines.slice(firstTopBullet, headEnd), startLine: firstTopBullet });
   let cur = null;
-  for (let i = firstHeaderIdx; i < lines.length; i++) {
+  for (let i = headEnd; i < lines.length; i++) {
     const line = lines[i];
     if (line.startsWith('## ')) {
       if (cur) sections.push(cur);
@@ -122,6 +139,9 @@ function splitBullets(bodyLines) {
     }
   }
   if (cur) bullets.push(cur);
+  // Trailing blank lines belong to the layout, not the bullet: the kept body re-inserts one blank line between
+  // bullets, so leaving them attached added one more blank line per bullet on every nightly run.
+  for (const b of bullets) while (b.length > 1 && b[b.length - 1].trim() === '') b.pop();
   return { preambleLines, bullets };
 }
 
@@ -172,7 +192,7 @@ function main() {
     for (const b of bullets) {
       const bText = b.join('\n');
       const d = bulletDate(bText) || hDate;
-      if (d && d < cutoffStr) {
+      if (d && d < cutoffStr && !isStandingBullet(bText)) {
         archiveBullets.push(b);
       } else {
         keepBullets.push(b);
@@ -241,7 +261,7 @@ function main() {
     archiveAppend += '\n' + archivedWholeSections.map(s => s.header + '\n' + s.body.join('\n')).join('\n') + '\n';
   }
   for (const batch of archivedBulletBatches) {
-    archiveAppend += `\n### From "${batch.header.replace(/^## /, '')}"\n\n`;
+    archiveAppend += `\n### From "${sectionLabel(batch.header)}"\n\n`;
     archiveAppend += batch.bullets.map(b => b.join('\n')).join('\n') + '\n';
   }
 
@@ -255,8 +275,10 @@ function main() {
       `# Open Threads / Pending Work\n\nOlder resolved/superseded threads are periodically moved to [OPEN_THREADS_ARCHIVE.md](OPEN_THREADS_ARCHIVE.md) (via \`node scripts/archive_open_threads.mjs --apply\`) to keep this file's per-session read cost down — nothing is deleted, just relocated. Still-pending items are backed by \`OPEN_DECISION\`/\`RESEARCH_CLAIM\` rows regardless, so archiving here never buries anything. Since 2026-09-07 this also applies per-bullet inside evergreen sections (\"30-day shadow validation\", \"Pending decisions\") — not just whole dated sections.\n\n`
     );
   }
-  const newBody = keptSections.map(s => s.header + '\n' + s.body.join('\n')).join('\n');
-  const newLive = newPreamble + newBody + '\n';
+  // Each section is right-trimmed and joined by one blank line (the implicit top-level section has no header line).
+  const render = (s) => (isTopLevel(s) ? s.body.join('\n') : s.header + '\n' + s.body.join('\n')).replace(/\s+$/, '');
+  const newBody = keptSections.map(render).filter(t => t !== '').join('\n\n');
+  const newLive = newPreamble.replace(/\s+$/, '') + '\n\n' + newBody + '\n';
   writeFileSync(LIVE_PATH, newLive, 'utf8');
 
   console.log(`\nDone. ${totalArchivedCount} item(s) moved to ${ARCHIVE_PATH}.`);

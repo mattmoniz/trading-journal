@@ -1,0 +1,225 @@
+{
+ "source": "row 601 look 1607, frozen 2026-12-15",
+ "cells": [
+  {
+   "key": "CPI/6E/OVERNIGHT",
+   "report": "CPI",
+   "root": "6E",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 4.109,
+   "usd_trade": 12.56,
+   "n_check": 41
+  },
+  {
+   "key": "CPI/ZN/OVERNIGHT",
+   "report": "CPI",
+   "root": "ZN",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 2.807,
+   "usd_trade": 61.64,
+   "n_check": 41
+  },
+  {
+   "key": "FOMC/6J/OVERNIGHT",
+   "report": "FOMC",
+   "root": "6J",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 2.677,
+   "usd_trade": 14.97,
+   "n_check": 27
+  },
+  {
+   "key": "FOMC/ZN/OVERNIGHT",
+   "report": "FOMC",
+   "root": "ZN",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 2.383,
+   "usd_trade": 172.19,
+   "n_check": 27
+  },
+  {
+   "key": "ADP/6E/OVERNIGHT",
+   "report": "ADP",
+   "root": "6E",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 2.261,
+   "usd_trade": 5.1,
+   "n_check": 39
+  },
+  {
+   "key": "CPI/CL/OVERNIGHT",
+   "report": "CPI",
+   "root": "CL",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 2.217,
+   "usd_trade": 39.66,
+   "n_check": 41
+  },
+  {
+   "key": "CPI/SI/OVERNIGHT",
+   "report": "CPI",
+   "root": "SI",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 2.11,
+   "usd_trade": 46.2,
+   "n_check": 41
+  },
+  {
+   "key": "RETAIL/CL/OVERNIGHT",
+   "report": "RETAIL",
+   "root": "CL",
+   "window": "OVERNIGHT",
+   "dir": "SHORT",
+   "check_t": 2.031,
+   "usd_trade": 32.67,
+   "n_check": 45
+  },
+  {
+   "key": "NEWHOME/CL/OVERNIGHT",
+   "report": "NEWHOME",
+   "root": "CL",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 1.98,
+   "usd_trade": 55.95,
+   "n_check": 40
+  },
+  {
+   "key": "ISM_S/SI/OVERNIGHT",
+   "report": "ISM_S",
+   "root": "SI",
+   "window": "OVERNIGHT",
+   "dir": "SHORT",
+   "check_t": 1.836,
+   "usd_trade": 146.33,
+   "n_check": 41
+  },
+  {
+   "key": "ISM_S/GC/OVERNIGHT",
+   "report": "ISM_S",
+   "root": "GC",
+   "window": "OVERNIGHT",
+   "dir": "SHORT",
+   "check_t": 1.694,
+   "usd_trade": 31.08,
+   "n_check": 41
+  },
+  {
+   "key": "FACTORY/GC/OVERNIGHT",
+   "report": "FACTORY",
+   "root": "GC",
+   "window": "OVERNIGHT",
+   "dir": "SHORT",
+   "check_t": 1.606,
+   "usd_trade": 13.22,
+   "n_check": 85
+  },
+  {
+   "key": "NEWHOME/SI/OVERNIGHT",
+   "report": "NEWHOME",
+   "root": "SI",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 1.603,
+   "usd_trade": 70.4,
+   "n_check": 40
+  },
+  {
+   "key": "FACTORY/SI/OVERNIGHT",
+   "report": "FACTORY",
+   "root": "SI",
+   "window": "OVERNIGHT",
+   "dir": "SHORT",
+   "check_t": 1.522,
+   "usd_trade": 42.11,
+   "n_check": 85
+  },
+  {
+   "key": "ISM_M/6E/OVERNIGHT",
+   "report": "ISM_M",
+   "root": "6E",
+   "window": "OVERNIGHT",
+   "dir": "SHORT",
+   "check_t": 1.4,
+   "usd_trade": 9.11,
+   "n_check": 41
+  },
+  {
+   "key": "FOMC/6E/OVERNIGHT",
+   "report": "FOMC",
+   "root": "6E",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 1.305,
+   "usd_trade": 7.21,
+   "n_check": 27
+  },
+  {
+   "key": "HOUSING/GC/OVERNIGHT",
+   "report": "HOUSING",
+   "root": "GC",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 1.292,
+   "usd_trade": 10.94,
+   "n_check": 81
+  },
+  {
+   "key": "CPI/GC/OVERNIGHT",
+   "report": "CPI",
+   "root": "GC",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 1.236,
+   "usd_trade": 25.72,
+   "n_check": 41
+  },
+  {
+   "key": "INDPRO/ES/OVERNIGHT",
+   "report": "INDPRO",
+   "root": "ES",
+   "window": "OVERNIGHT",
+   "dir": "SHORT",
+   "check_t": 1.221,
+   "usd_trade": 5.27,
+   "n_check": 43
+  },
+  {
+   "key": "INDPRO/NQ/OVERNIGHT",
+   "report": "INDPRO",
+   "root": "NQ",
+   "window": "OVERNIGHT",
+   "dir": "SHORT",
+   "check_t": 1.172,
+   "usd_trade": 17.73,
+   "n_check": 43
+  },
+  {
+   "key": "UMICH/CL/OVERNIGHT",
+   "report": "UMICH",
+   "root": "CL",
+   "window": "OVERNIGHT",
+   "dir": "SHORT",
+   "check_t": 1.157,
+   "usd_trade": 7.35,
+   "n_check": 40
+  },
+  {
+   "key": "FOMC/GC/OVERNIGHT",
+   "report": "FOMC",
+   "root": "GC",
+   "window": "OVERNIGHT",
+   "dir": "LONG",
+   "check_t": 1.119,
+   "usd_trade": 12.44,
+   "n_check": 27
+  }
+ ]
+}

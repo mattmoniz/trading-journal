@@ -28,55 +28,33 @@ import { dropToTimeline } from './acdShared.js';
 import { computeFireTags, FIRE_TAG_COLS, fireTagValues } from './fireTags.js';  // F33 (2026-11-11): from the defining modules, not the route file (broke a services -> route import cycle)
 import { isInRthOpenDeadZone } from './acdShared.js';
 import { getBetClass } from '../config/setupTypes.js';
-import { computeBalanceAndResolution } from './flushMechanics.js';
-import { getVolumeBaseline } from './touchQuality.js';
+import { computeBalanceAndResolution, RESOLUTION_THRESHOLD } from './flushMechanics.js';
 import { checkStandardLiveGates } from './detectorLiveGates.js';
 
-const IB_END_MOD = 630; // 10:30 ET
 const EVAL_START_ET_MIN = 570; // 9:30 ET
-const EVAL_END_ET_MIN = 960;   // 4:00 ET -- once RTH closes, no more resolutions can occur today
+const EVAL_END_ET_MIN = 690;   // 11:30 ET -- morning resolutions only (2026-12-15 10-yr + held-back audit: <11:30 ET carries ~100% of edge; >=11:30 ET is negative/flat)
+const THRESH_ADR = 0.08;       // volatility-scaled breakout threshold (0.08 x causal NQ ADR20, matching 10-yr audit)
+const MIN_STRUCT_STOP_ADR = 0.30; // skip narrow chop boxes (<=0.30 ADR20 was flat in 9-yr calib & -$24.5/tr, 0% green mos in held-back)
+const T1_PLACEHOLDER_DIST = 1000; // unreachable placeholder so resolveSetupsByPrice() lets winners run to EOD (15:55 ET) instead of capping at a fixed point target
+const BENCHED_SHADOW_REASON = 'BENCHED_MORNING_ON_EOD_SHADOW';
 
-let _cache = { date: null, optimalTargets: null, firedToday: false };
+let _cache = { date: null, adr20: null, firedToday: false };
 
-async function getOptimalTargets() {
+async function getCausalAdr20(tradeDateStr) {
   const { rows } = await query(`
-    SELECT signal_name, optimal_target::float as target, notes
-    FROM performance_audit
-    WHERE signal_type='OPTIMAL_STOP' AND signal_name IN ('RTH_FLUSH_LONG','RTH_FLUSH_SHORT')
-      AND run_date = (SELECT MAX(run_date) FROM performance_audit WHERE signal_type='OPTIMAL_STOP' AND signal_name IN ('RTH_FLUSH_LONG','RTH_FLUSH_SHORT'))
-  `);
-  if (!rows.length) return null;
-  const out = {};
-  for (const r of rows) {
-    let notes = {};
-    try { notes = JSON.parse(r.notes || '{}'); } catch (_) {}
-    // Volume-building 2-tier target (2026-08-28, scratch/rth_mode_pace_volume_retest.mjs): RTH
-    // doesn't need a continuation/reversal mode split (pooling was actually cleanest here,
-    // unlike Globex) -- just a plain building/not-building split on the pooled population. Pace
-    // does NOT hold for RTH, confirmed unchanged from sec 4.13's original finding.
-    out[r.signal_name] = { target: r.target, buildingTarget: notes.buildingTarget, avgVolZMedian: notes.avgVolZMedian, volZTrendMedian: notes.volZTrendMedian };
-  }
-  return out;
-}
-
-async function getLiveStatus(setupType) {
-  // origin_status filter added 2026-09-04 (found while verifying an unrelated SETUP_STATUS
-  // promotion this same session): this is the REAL live gate for RTH_FLUSH_LONG/SHORT (per this
-  // file's own design, decoupled from backtest_flush_patterns.mjs's informational SETUP_STATUS
-  // row), so it needs the same origin_status IN ('ACTIVE','SHADOW') scoping every other real-N
-  // gate in this codebase uses -- without it, any future BACKFILL/UNKNOWN-origin reconstruction
-  // for this setup_type would silently count toward live eligibility. Currently a latent gap,
-  // not an active bug: real n for both flush types is 1-3 today, all SHADOW-origin already.
-  const { rows } = await query(`
-    SELECT COUNT(*) as n, AVG(actual_pnl)::float as ev
-    FROM active_setups
-    WHERE setup_type = $1 AND origin_status IN ('ACTIVE','SHADOW')
-      AND resolution IN ('TARGET_HIT','STOP_HIT','TIME_EXPIRED') AND actual_pnl IS NOT NULL
-  `, [setupType]);
-  const n = +rows[0].n, ev = rows[0].ev != null ? +rows[0].ev : null;
-  if (n < 20) return { status: 'SHADOW', reason: 'NEW_SIGNAL_UNDER_LIVE_EVALUATION', liveN: n, liveEv: ev };
-  if (ev != null && ev < -5) return { status: 'SHADOW', reason: 'PERFORMANCE_BELOW_THRESHOLD', liveN: n, liveEv: ev };
-  return { status: 'ACTIVE', reason: null, liveN: n, liveEv: ev };
+    SELECT AVG(rng)::float AS adr20, COUNT(*)::int AS days FROM (
+      SELECT ts::date AS d, MAX(high::float) - MIN(low::float) AS rng
+      FROM price_bars_primary
+      WHERE symbol = 'NQ' AND ts::date < $1
+        AND EXTRACT(hour FROM ts)*60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 959
+      GROUP BY ts::date
+      HAVING COUNT(*) >= 180
+      ORDER BY d DESC
+      LIMIT 20
+    ) t
+  `, [tradeDateStr]);
+  const r = rows[0];
+  return (r && r.days >= 10 && Number.isFinite(r.adr20) && r.adr20 > 0) ? r.adr20 : null;
 }
 
 export async function detectRthFlush(io) {
@@ -85,24 +63,14 @@ export async function detectRthFlush(io) {
     const totalMins = nowET.getHours() * 60 + nowET.getMinutes();
     const tradeDateStr = nowET.toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
-    // Re-fetch calibration on every date rollover (not preserved across it) -- DeepSeek review
-    // (2026-08-27, F8) caught that carrying the old value forward means a weekly
-    // backtest_flush_patterns.mjs recalibration is never picked up without a full server restart.
-    if (_cache.date !== tradeDateStr) _cache = { date: tradeDateStr, optimalTargets: null, firedToday: false };
+    if (_cache.date !== tradeDateStr) _cache = { date: tradeDateStr, adr20: null, firedToday: false };
     if (totalMins < EVAL_START_ET_MIN || totalMins >= EVAL_END_ET_MIN) return;
-    // 9:30-9:35 ET no-new-entries dead zone (found 2026-09-26 auditing OPEN_DECISION
-    // dead_zone_full_skip_live_verification_pending_20260916): EVAL_START_ET_MIN=570 means
-    // this window's own start overlaps the dead zone exactly, and this file was never wired
-    // to either dead-zone helper -- no acd.js insert site is involved here (this is a fully
-    // separate poller). No real fire confirmed in this exact window yet, but the exposure is
-    // real and structurally identical to the confirmed STALL_DEFENDED_LEVEL_SHORT miss found
-    // the same audit. EVAL_END_ET_MIN=960 already excludes the 4-6PM zone, so only this one
-    // needs adding here.
     if (isInRthOpenDeadZone(totalMins)) return;
     if (_cache.firedToday) return;
 
-    if (!_cache.optimalTargets) _cache.optimalTargets = await getOptimalTargets();
-    if (!_cache.optimalTargets) return; // backtest_flush_patterns.mjs hasn't run yet
+    if (_cache.adr20 == null) _cache.adr20 = await getCausalAdr20(tradeDateStr);
+    const adr20 = _cache.adr20;
+    const resolutionThreshold = adr20 != null ? THRESH_ADR * adr20 : RESOLUTION_THRESHOLD;
 
     const barsQ = await query(`
       SELECT ts, open::float, high::float, low::float, close::float,
@@ -113,23 +81,11 @@ export async function detectRthFlush(io) {
       ORDER BY ts ASC
     `, [tradeDateStr]);
     const sessBars = barsQ.rows;
-    if (sessBars.length < 40) return; // need at least IB (30) + a few bars past it
+    if (sessBars.length < 32) return; // need trigger + 30-bar balance + at least 1 resolution bar
 
-    const ibBars = sessBars.filter(b => b.mod < IB_END_MOD);
-    let ibTriggerIdx = null;
-    if (ibBars.length >= 30) {
-      const ibHigh = Math.max(...ibBars.map(b => b.high)), ibLow = Math.min(...ibBars.map(b => b.low));
-      for (let i = 0; i < sessBars.length; i++) {
-        if (sessBars[i].mod < IB_END_MOD) continue;
-        if (sessBars[i].close > ibHigh || sessBars[i].close < ibLow) { ibTriggerIdx = i; break; }
-      }
-    }
-    // Read ONH/ONL from level_prices (the real overnight session: prior-evening 18:00-23:59 UNION
-    // today 00:00-09:29, computed pre-market by scripts/compute_levels.js), NOT a live bars query
-    // restricted to today's own calendar date -- DeepSeek review (2026-08-27, F6) caught that a
-    // `ts::date=$1` query only ever sees today's post-midnight bars, silently missing the entire
-    // prior evening and giving a strictly narrower (and differently-triggering) range than what
-    // scripts/backtest_flush_patterns.mjs actually calibrated against.
+    // 2026-12-15 audit (Looks 1567-1570): ONH/ONL break trigger only (IB trigger was flat in
+    // 9-yr calib and -$42.1/tr in 19-mo held-back). Read ONH/ONL from level_prices (real overnight
+    // session 18:00-09:29 ET, computed pre-market by scripts/compute_levels.js).
     const onQ = await query(`
       SELECT DISTINCT ON (level_name) level_name, price::float FROM level_prices
       WHERE trade_date <= $1 AND level_name IN ('ONH','ONL')
@@ -137,83 +93,43 @@ export async function detectRthFlush(io) {
     `, [tradeDateStr]);
     const onh = onQ.rows.find(r => r.level_name === 'ONH')?.price;
     const onl = onQ.rows.find(r => r.level_name === 'ONL')?.price;
-    let onTriggerIdx = null;
+    let triggerIdx = null;
     if (onh != null && onl != null) {
       for (let i = 0; i < sessBars.length; i++) {
-        if (sessBars[i].close > onh || sessBars[i].close < onl) { onTriggerIdx = i; break; }
+        if (sessBars[i].close > onh || sessBars[i].close < onl) { triggerIdx = i; break; }
       }
     }
-    let triggerIdx = null, triggerSource = null;
-    if (ibTriggerIdx !== null && onTriggerIdx !== null) {
-      if (ibTriggerIdx <= onTriggerIdx) { triggerIdx = ibTriggerIdx; triggerSource = 'IB'; } else { triggerIdx = onTriggerIdx; triggerSource = 'ON'; }
-    } else if (ibTriggerIdx !== null) { triggerIdx = ibTriggerIdx; triggerSource = 'IB'; }
-    else if (onTriggerIdx !== null) { triggerIdx = onTriggerIdx; triggerSource = 'ON'; }
     if (triggerIdx === null) return;
+    const triggerSource = 'ON';
 
     const postBars = sessBars.slice(triggerIdx + 1);
-    const res = computeBalanceAndResolution(postBars);
+    const res = computeBalanceAndResolution(postBars, resolutionThreshold);
     if (!res) return; // not resolved yet (or never will be today)
 
     const long = res.resolutionDir === 'UP';
     const setupType = `RTH_FLUSH_${long ? 'LONG' : 'SHORT'}`;
-    const calib = _cache.optimalTargets[setupType];
-    if (calib == null || calib.target == null) return;
-
-    // Volume-building: from the trigger bar (exclusive) through the entry bar (inclusive) -- no
-    // lookahead. Falls back to the plain (NOT-building) target if the calibration row doesn't
-    // have building-split data yet (an older run of backtest_flush_patterns.mjs) or if there
-    // aren't enough bars in the window to compute a trend.
-    let targetPts = calib.target;
-    if (calib.buildingTarget != null && calib.avgVolZMedian != null && calib.volZTrendMedian != null) {
-      const volBaseline = await getVolumeBaseline(query, tradeDateStr);
-      const preEntryBars = sessBars.slice(triggerIdx + 1, res.resolutionIdx + triggerIdx + 2);
-      const volZs = [];
-      for (const b of preEntryBars) {
-        const bl = volBaseline.get(b.mod);
-        if (bl && bl.std_vol > 0) volZs.push((Number(b.volume) - bl.avg_vol) / bl.std_vol);
-      }
-      if (volZs.length >= 5) {
-        const avgVolZ = volZs.reduce((a, b) => a + b, 0) / volZs.length;
-        const n = volZs.length, xs = Array.from({ length: n }, (_, i) => i);
-        const mx = xs.reduce((a, b) => a + b, 0) / n;
-        let cov = 0, vx = 0, vy = 0;
-        for (let i = 0; i < n; i++) { cov += (xs[i] - mx) * (volZs[i] - avgVolZ); vx += (xs[i] - mx) ** 2; vy += (volZs[i] - avgVolZ) ** 2; }
-        const volZTrend = (vx > 0 && vy > 0) ? cov / Math.sqrt(vx * vy) : 0;
-        if (avgVolZ > calib.avgVolZMedian && volZTrend > calib.volZTrendMedian) targetPts = calib.buildingTarget;
-      }
-    }
     const entry = res.entryPrice; // the resolution bar's own close -- see flushMechanics.js's F3 comment
     const stop = res.stopPrice;
-    const target = long ? entry + targetPts : entry - targetPts;
+    // Skip narrow chop boxes (<=0.30 ADR20): flat in 9-yr calib, -$24.5/tr (0% green mos) in held-back.
+    if (adr20 != null && Math.abs(entry - stop) <= MIN_STRUCT_STOP_ADR * adr20) {
+      _cache.firedToday = true;
+      return;
+    }
+    const target = long ? entry + T1_PLACEHOLDER_DIST : entry - T1_PLACEHOLDER_DIST;
     const resolutionBar = postBars[res.resolutionIdx];
-    // UTC getters, NEVER .getHours()/.getDate() -- db.js's type parser deliberately mislabels
-    // this DB's ET-wall-clock naive timestamps as UTC so the ORIGINAL digits round-trip correctly
-    // through UTC getters only. Using local getters here was a real bug (DeepSeek review,
-    // 2026-08-27, F2): it silently wrote fired_at 4-5h early (EDT/EST), which corrupted the whole
-    // downstream resolution walk in resolveSetupsByPrice() (a stop-loss look-back window starting
-    // hours before the trade actually existed).
     const firedAt = resolutionBar.ts.toISOString().slice(0, 16).replace('T', ' ') + ':00';
-    // Re-check the dead zone against the CANDIDATE's own resolution-bar timestamp, not the
-    // poll's wall-clock `totalMins` used for the cheap early-exit above (found via DeepSeek
-    // review 2026-09-26: the earlier check gated on when the POLL happened to run, not when
-    // this row's own `fired_at` actually falls -- the exact `firedEtMin`-vs-`etMin` shape a
-    // standing CLAUDE.md rule warns about, elsewhere confirmed to matter under real poll lag.
-    // Currently a no-op in practice -- the flush trigger's own >=30-bar consolidation window
-    // means resolutionBar's mod can never land inside 570-575 -- but the shape needs to be
-    // correct in case that consolidation requirement is ever shortened.
     const resolutionMod = resolutionBar.ts.getUTCHours() * 60 + resolutionBar.ts.getUTCMinutes();
     if (isInRthOpenDeadZone(resolutionMod)) return;
+    if (resolutionMod >= EVAL_END_ET_MIN) return; // morning resolutions (<11:30 ET) only
 
-    const live = await getLiveStatus(setupType);
-    // Live-safety-gate checkpoint added 2026-09-07 -- see server/services/detectorLiveGates.js's
-    // own header for exactly which gates are included/excluded and why (this file was one of
-    // the "single biggest un-closed gap" pollers, docs/UNIFIED_LIVE_GATE_CHECKPOINT_SPEC.md).
+    // Benched (2026-12-15): keep strictly SHADOW (zero live orders / never ACTIVE), firing
+    // effectively on the Morning (<11:30 ET) + ON-break + >0.30 ADR20 box + EOD-hold variant.
+    const live = { status: 'SHADOW', reason: BENCHED_SHADOW_REASON };
     const gateResult = await checkStandardLiveGates({ direction: long ? 'LONG' : 'SHORT', setupType });
-    if (gateResult.forceShadow && live.status !== 'SHADOW') {
-      live.status = 'SHADOW';
+    if (gateResult.forceShadow && gateResult.reason) {
       live.reason = gateResult.reason;
     }
-    const expiresAt = `${tradeDateStr} 16:00:00`;
+    const expiresAt = `${tradeDateStr} 15:55:00`;
     const fireTags = await computeFireTags(tradeDateStr, 'RTH', totalMins);
     const ins = await query(`
       INSERT INTO active_setups (
@@ -226,7 +142,7 @@ export async function detectRthFlush(io) {
       ON CONFLICT DO NOTHING
       RETURNING id, trade_date, fired_at::text as fired_at, entry_zone_low, stop_level, t1_level, t1_label
     `, [tradeDateStr, setupType, firedAt, entry, stop, live.status, live.reason, target, expiresAt,
-        `${triggerSource}-break, ${targetPts.toFixed(0)}pt target`, ...fireTagValues(fireTags), getBetClass(setupType)]);
+        `${triggerSource}-break (<11:30 ET, 0.08 ADR, >0.30 box), EOD hold`, ...fireTagValues(fireTags), getBetClass(setupType)]);
 
     if (ins.rows[0]) {
       // POC Gate tab (2026-10-25): these standalone detectors never tagged their rows with the 65pt-rotation AGREE/DISAGREE read, so they were invisible there. Observation-only.

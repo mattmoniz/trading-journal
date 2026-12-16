@@ -36,3 +36,18 @@ export function cmeSessionStartEt(instant = new Date()) {
   else if (dow === 0) d = shiftDays(d, -2);
   return `${d} 18:00:00`;
 }
+
+// CME trade (session) date, 2026-12-14 (roll-week process, docs/ROLL_WEEK_PROCESS.md): the session that opens at 18:00 ET belongs to the NEXT calendar
+// day, so 18:00-23:59 ET maps to tomorrow. Used to pick the quarterly order contract so it switches at the 18:00 open on roll eve (when the charts move),
+// not at midnight. Weekends need no special case: the order contract only ever changes on a Thursday session.
+export function etSessionDateOf(instant = new Date()) {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', hourCycle: 'h23' }).format(new Date(instant)));
+  const d = etDateOf(instant);
+  return hour >= 18 ? shiftDays(d, 1) : d;
+}
+/** Same for a naive New York wall-clock string ('YYYY-MM-DD HH:MM[:SS...]', e.g. active_setups.fired_at::text); null if it cannot be read. Pure string work, no time zone. */
+export function sessionDateOfNaiveEt(naive) {
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}):/.exec(String(naive ?? ''));
+  if (!m) return null;
+  return Number(m[2]) >= 18 ? shiftDays(m[1], 1) : m[1];
+}

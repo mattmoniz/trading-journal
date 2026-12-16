@@ -554,6 +554,18 @@ def load_clean_sim_data(sim_path, fires_path=None, cutoff_date=None):
     # GRIND_UP_* (2026-12-06, register row 336): a Sim1 TRIAL since 2026-12-06; blind from its first logged day (2026-11-30) until its registered forward reads
     # (docs/GRIND_UP_FORWARD_PREREG_20261130.md: counts only). Folded into the same mask.
     is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('GRIND_UP_') & (clean['trade_date'].astype(str) >= '2026-11-30'))
+    # NOISE_BAND_* (2026-12-13, registers rows 500 / 505): the noise-band trend rule on Sim1; blind until its paper log's read (row 501). Belt and braces: its placeholder target already drops it from every simulated statistic.
+    is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('NOISE_BAND_') & (clean['trade_date'].astype(str) >= '2026-12-14'))
+    # GAP_REVERSAL_* (2026-12-14, registers rows 519 / 521): the overnight-gap reversal on Sim1; blind until its paper log's read (row 520).
+    is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('GAP_REVERSAL_') & (clean['trade_date'].astype(str) >= '2026-12-14'))
+    # PAYROLLS_AM_* (2026-12-15, register row 593): the payrolls-morning trial (1 MNQ / MES / M2K) on Sim1; blind until its paper log's read.
+    is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('PAYROLLS_AM_') & (clean['trade_date'].astype(str) >= '2026-12-15'))
+    # RETAIL_EVE_* (2026-12-15, register row 598): the retail-sales eve trial (1 MES; 1 MNQ only when switched on) on Sim1; blind until its read.
+    is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('RETAIL_EVE_') & (clean['trade_date'].astype(str) >= '2026-12-15'))
+    # GOLD_AUCTION_* (2026-12-14, registers rows 514 / 536): the gold auction short (1 MGC) on Sim1; blind until its paper log's read (row 514).
+    is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('GOLD_AUCTION_') & (clean['trade_date'].astype(str) >= '2026-12-14'))
+    # CRUDE_API_* (2026-12-14, register row 542): the crude seat (1 MCL) on Sim1; blind until its paper log's read (row 542). trade_date is the Wednesday session.
+    is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('CRUDE_API_') & (clean['trade_date'].astype(str) >= '2026-12-14'))
     is_blind = (
         (
             (clean['is_sim_forward'] == True)

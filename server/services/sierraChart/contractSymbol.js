@@ -17,10 +17,17 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { isInsideNqRollWeek } from '../acdShared.js';
-import { isMesSetupType, rootOfSetupType } from '../../config/setupTypes.js';
+import { etDateOf, etSessionDateOf, sessionDateOfNaiveEt, shiftDays } from '../../lib/dateMath.js';
+import { isCrudeApiType, isGoldAuctionType, isMesSetupType, rootOfSetupType } from '../../config/setupTypes.js';
 
 const GOLD_LIVE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'scratch', 'gold_crude', 'live');
+// The gold auction seat (2026-12-14, docs/GOLD_AUCTION_SIM1_DESIGN_20261214.md) fires at 05:25 ET, before the gold month seat's 07:30 prep file exists, and must NEVER write into GOLD_LIVE_DIR (the month seat's
+// maybePrep() treats an existing <date>.json as "prep done" and would then scan with no levels). Its reader (gold_auction_live.py) writes its own <date>.json here: { contract: 'GCG27', ... }.
+export const GOLD_AUCTION_LIVE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'scratch', 'gold_crude', 'live_auction');
+
+// The crude API seat (2026-12-14, docs/CRUDE_API_SIM1_DESIGN_20261214.md): its reader (crude_api_live.py) writes <WEDNESDAY date>.json here on a FIRE: { contract: 'CLG27', mcl_symbol_month: 'G27', ... }. The row's trade_date is the Wednesday
+// session it trades in (design 9.9), so the lookup key is row.trade_date; the reader's own event row keeps the Tuesday.
+export const CRUDE_API_LIVE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'scratch', 'gold_crude', 'live_crude');
 
 const QUARTERLY_MONTHS = [
   { letter: 'H', month: 2 },  // March
@@ -61,7 +68,6 @@ export function resolveQuarterlyFrontMonthSymbol(root, dateStr, yearDigits = 1) 
   }
   const [y, m, d] = dateStr.split('-').map(Number);
   const today = new Date(y, m - 1, d);
-  const rollingEarly = isInsideNqRollWeek(dateStr);
 
   const contracts = [...quarterlyContractsFrom(y - 1)].sort((a, b) => a.expiry - b.expiry);
   const idx = contracts.findIndex((c) => c.expiry >= today);
@@ -71,10 +77,16 @@ export function resolveQuarterlyFrontMonthSymbol(root, dateStr, yearDigits = 1) 
   // FIXED 2026-12-13: isInsideNqRollWeek() is the ROLL WEEK only (2nd Thursday .. the Monday before the 3rd Friday), so on Tue-Fri of expiry week this
   // fell back to the EXPIRING contract (2026-12-15..18 -> MNQZ6 / MESZ6, after Thu-Mon had already sent orders to H7, and Z6 stops trading at 09:30 on
   // 12-18). Liquidity does not move back after the roll: from the roll's first day (3rd Friday - 8 days = the 2nd Thursday) through the expiry day
-  // itself, the order goes to the NEXT contract. The isInsideNqRollWeek() term is kept so this can never roll LATER than before.
+  // itself, the order goes to the NEXT contract. (SUPERSEDED 2026-12-14 below: the switch day is now the Monday of expiry week, and the
+  // isInsideNqRollWeek() term is gone; the 'never back to the expiring contract' property is kept: from the switch through expiry, NEXT.)
   const front = contracts[idx];
-  const rollStart = new Date(front.expiry); rollStart.setDate(rollStart.getDate() - 8);
-  const chosen = (rollingEarly || today >= rollStart) ? contracts[idx + 1] : front;
+  // 2026-12-14 (the user: 'roll according to when the majority of the volume moves over'; claim roll_volume_crossover_monday_20261214):
+  // switch on the MONDAY of expiry week (expiry - 4 days), not roll Thursday (expiry - 8). Sierra daily files, 21 rolls 2023-2026 (NQ, MNQ, ES):
+  // the next contract out-trades the old one on that Monday in 18, on the Tuesday in 3, never before; on roll Thursday it had about 2-6% of the
+  // micro's volume. Callers pass the CME SESSION date (etSessionDateOf / quarterlyContractDateForRow), so orders switch at the Sunday 18:00 open
+  // after roll Thursday and the charts move over that weekend. Pure date arithmetic: no getNqRollWeekDates() (its Friday-start-month bug, KNOWN_ISSUES #25).
+  const rollStart = new Date(front.expiry); rollStart.setDate(rollStart.getDate() - 4);
+  const chosen = today >= rollStart ? contracts[idx + 1] : front;
   // Confirmed live 2026-10-07: the Trading Evaluator / Simulated Futures Trading Service backend
   // (SierraChart-DTC instance, port 11199) rejects the 1-digit year code Rithmic/Sim1 accepts
   // ("MNQZ6" -> "Order is not allowed based on the symbol") and requires 2 digits ("MNQZ26")
@@ -107,10 +119,10 @@ export function resolveQuarterlyFrontMonthSymbol(root, dateStr, yearDigits = 1) 
  * config/dtc-accounts/*.env, applied via switch_dtc_account.mjs), never hardcode it.
  *
  * Rule: the nearest quarterly contract not yet past its own CME expiration (3rd Friday
- * of the contract month) -- EXCEPT once inside that contract's own roll week
- * (isInsideNqRollWeek(): 2nd Thursday through the Monday before 3rd Friday), where real
- * market liquidity has already migrated to the NEXT quarterly contract, so this function
- * rolls early to match. Total and pure -- always returns a real contract for any valid
+ * of the contract month) -- EXCEPT from the Monday of expiry week (3rd Friday - 4 days; the
+ * CME session date, so from the Sunday 18:00 open) through expiry, where the NEXT contract has
+ * out-traded the old one (2026-12-14 data, claim roll_volume_crossover_monday_20261214; until
+ * 2026-12-14 the switch was roll Thursday, 3rd Friday - 8 days). Total and pure -- always returns a real contract for any valid
  * date, never guesses/defaults on ambiguity (throws on a malformed dateStr instead).
  *
  * Returns { letter, year, yearDigit, contractCode, orderSymbol } where `orderSymbol` is
@@ -166,6 +178,11 @@ export function resolveMesFrontMonthSymbolFromEnv(dateStr) {
   return resolveFrontMonthSymbolFromEnv('MES', dateStr);
 }
 
+/** M2K (micro Russell 2000) order symbol, same CME equity-index quarterly cycle as MNQ / MES (2026-12-15, register row 593); year digits from DTC_SYMBOL_YEAR_DIGITS. UNCONFIRMED on Sim1 (hr-027). */
+export function resolveM2kFrontMonthSymbolFromEnv(dateStr) {
+  return resolveFrontMonthSymbolFromEnv('M2K', dateStr);
+}
+
 /**
  * MGC (micro gold) order symbol for `dateStr` (YYYY-MM-DD, ET), derived from the GC contract the gold signal itself used (2026-12-13, docs/GOLD_MONTH_LEVEL_SIM1_DESIGN_20261213.md
  * section 11: the order month comes from the signal's roll-latched contract, never from a calendar rule here). scripts/gold_crude/gold_month_live.py `prep` writes
@@ -198,10 +215,112 @@ export function resolveMgcSymbolFromEnv(dateStr, opts = {}) {
   return resolveMgcSymbolFromLiveFile(dateStr, Number(process.env.DTC_SYMBOL_YEAR_DIGITS) === 2 ? 2 : 1, opts);
 }
 
+/** Every MGC order symbol known for `dateStr`: the gold month seat's prep file and the gold auction seat's own file (either may be missing, or both name the same month). Never throws; [] when neither exists.
+ *  Used by the reconciliation / position-sample / warm-up callers, which must know an MGC symbol from 05:25 ET (the auction seat) and not only from 07:30 ET (the month seat's prep). */
+export function resolveMgcSymbolsAnyFromEnv(dateStr, opts = {}) {
+  const out = [];
+  for (const liveDir of [GOLD_LIVE_DIR, GOLD_AUCTION_LIVE_DIR]) {
+    try { const r = resolveMgcSymbolFromEnv(dateStr, { ...opts, liveDir }); if (!out.some((x) => x.orderSymbol === r.orderSymbol)) out.push(r); } catch { /* this seat has no file for that date */ }
+  }
+  return out;
+}
+
+/**
+ * MCL (micro WTI crude) order symbol for the trade date `dateStr` (the Wednesday session), derived from the CL contract the reader priced (design section 5 / 9.8). Mirrors resolveMgcSymbolFromLiveFile.
+ * FAILS CLOSED on a missing file or a contract that is not CL<month letter><2 digits>. All twelve months list (FGHJKMNQUVXZ). The exchange comes from DTC_MCL_EXCHANGE, default 'NYMEX'.
+ * UNCONFIRMED (hr-027): nobody has sent an MCL order through this profile; the SecurityDefinition check (crudeApiOrders.js, design 9.8) runs before the first order, and a rejection fails closed.
+ * Returns { letter, year, yearDigit, contractCode, orderSymbol, clContract } like the MGC resolver.
+ */
+export const CRUDE_MONTH_LETTERS = 'FGHJKMNQUVXZ';
+export function resolveMclSymbolFromLiveFile(dateStr, yearDigits = 1, { liveDir = CRUDE_API_LIVE_DIR, exchange = process.env.DTC_MCL_EXCHANGE || 'NYMEX' } = {}) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr))) throw new Error(`resolveMclSymbol: dateStr must be YYYY-MM-DD, got "${dateStr}"`);
+  if (yearDigits !== 1 && yearDigits !== 2) throw new Error(`resolveMclSymbol: yearDigits must be 1 or 2, got ${yearDigits}`);
+  if (!/^[A-Z0-9]+$/.test(String(exchange))) throw new Error(`resolveMclSymbol: invalid exchange "${exchange}"`);
+  let j;
+  try { j = JSON.parse(fs.readFileSync(path.join(liveDir, `${dateStr}.json`), 'utf8')); }
+  catch (err) { throw new Error(`resolveMclSymbol: no usable crude file for ${dateStr} (${err.code || err.message}); failing closed, no order symbol guessed`); }
+  const m = new RegExp(`^CL([${CRUDE_MONTH_LETTERS}])(\\d{2})$`).exec(String(j?.contract ?? ''));
+  if (!m) throw new Error(`resolveMclSymbol: crude file ${dateStr} has contract "${j?.contract}", not CL<month letter><2-digit year>; failing closed`);
+  const letter = m[1], year = 2000 + Number(m[2]);
+  const yearDigit = String(year).slice(yearDigits === 2 ? -2 : -1);
+  const contractCode = `${letter}${yearDigit}`;
+  return { letter, year, yearDigit, contractCode, orderSymbol: `MCL${contractCode}.${exchange}`, clContract: j.contract };
+}
+/** Same, reading DTC_SYMBOL_YEAR_DIGITS from the active profile env (the shared behaviour of resolveFrontMonthSymbolFromEnv). */
+export function resolveMclSymbolFromEnv(dateStr, opts = {}) {
+  return resolveMclSymbolFromLiveFile(dateStr, Number(process.env.DTC_SYMBOL_YEAR_DIGITS) === 2 ? 2 : 1, opts);
+}
+/** Every MCL order symbol known from the crude files of the given dates (design 9.3: the file is keyed by the Wednesday session, so a Tuesday-evening position needs the SESSION date AND the calendar
+ *  date, and a stuck position needs the days before). Never throws; [] when no file exists. `dates` = YYYY-MM-DD strings. */
+export function resolveMclSymbolsForDates(dates, opts = {}) {
+  const out = [];
+  for (const d of [...new Set(dates.filter(Boolean))]) {
+    try { const r = resolveMclSymbolFromEnv(d, opts); if (!out.some((x) => x.orderSymbol === r.orderSymbol)) out.push(r); } catch { /* no crude file that day */ }
+  }
+  return out;
+}
+/** The dates whose crude files can name a symbol that is (or may still be) open at `instant`: the calendar date, the session date (an 18:05 Tuesday fill is a Wednesday-session row) and the 5 days before the later of them. */
+export function mclFileDatesAt(instant = new Date()) {
+  const cal = etDateOf(instant), sess = etSessionDateOf(instant), top = sess > cal ? sess : cal, out = [cal, sess];
+  for (let i = 1; i <= 5; i++) out.push(shiftDays(top, -i));
+  return out;
+}
+/** Every MCL order symbol known at `instant` from the crude files (see mclFileDatesAt). */
+export function resolveMclSymbolsAnyFromEnv(instant = new Date(), opts = {}) { return resolveMclSymbolsForDates(mclFileDatesAt(instant), opts); }
+
+/** Root-aware symbol for a setup type. THROWS on a root it does not know (design 9.1: the old fall-through to MNQ is how a new instrument silently became MNQ). */
 export function contractSymbolForSetupType(setupType, dateStr) {
+  // Crude API (2026-12-14): the month comes from ITS OWN reader's file (scratch/gold_crude/live_crude/<Wednesday date>.json); fails closed the same way. dateStr must be the row's trade_date.
+  if (isCrudeApiType(setupType)) return resolveMclSymbolFromEnv(dateStr);
+  // Gold auction (2026-12-14): the month comes from ITS OWN reader's file (scratch/gold_crude/live_auction/<date>.json), never from the month seat's prep file (which does not exist yet at 05:25 ET); fails closed the same way.
+  if (isGoldAuctionType(setupType)) return resolveMgcSymbolFromEnv(dateStr, { liveDir: GOLD_AUCTION_LIVE_DIR });
   // Gold (2026-12-13, step 2 of 3): the month comes from the signal's own GC contract (the prep file), never a calendar rule; throws (fails closed) with no prep file.
   if (rootOfSetupType(setupType) === 'MGC') return resolveMgcSymbolFromEnv(dateStr);
-  return isMesSetupType(setupType)
-    ? resolveMesFrontMonthSymbolFromEnv(dateStr)
-    : resolveMnqFrontMonthSymbolFromEnv(dateStr);
+  const root = rootOfSetupType(setupType);
+  if (root === 'MES' || root === 'MNQ') return isMesSetupType(setupType) ? resolveMesFrontMonthSymbolFromEnv(dateStr) : resolveMnqFrontMonthSymbolFromEnv(dateStr);
+  if (root === 'M2K') return resolveM2kFrontMonthSymbolFromEnv(dateStr);   // 2026-12-15 (register row 593): the Russell micro shares the CME equity-index quarterly cycle; the symbol form (M2KH7.CME) is UNCONFIRMED on Sim1 (hr-027): the first order confirms it
+  throw new Error(`contractSymbolForSetupType: no contract resolver for root ${JSON.stringify(root)} (setup type ${setupType}); failing closed`);
+}
+
+// ---- Session-date contract choice (2026-12-14, roll-week process, docs/ROLL_WEEK_PROCESS.md; the user's go 12-14 'Do it') ----
+// The quarterly order contract is chosen by the CME SESSION date (18:00 ET opens the next day's session), so on roll eve orders switch at the
+// 18:00 open, the same moment the Sierra charts are moved in the 17:00-18:00 break. Before this, callers passed the calendar date (CURRENT_DATE)
+// and orders switched at midnight, six hours after the bars could.
+
+/** Date to resolve a quarterly (MNQ / MES) row's contract from: the later of its trade_date and the session date of its own fired_at
+ *  (some Globex detectors write trade_date = the calendar day for 18:00-23:59 fires). Gold is not quarterly: callers keep row.trade_date. */
+export function quarterlyContractDateForRow(row) {
+  const td = row?.trade_date == null ? null : String(row.trade_date instanceof Date ? etDateOf(row.trade_date) : row.trade_date).slice(0, 10);
+  const sd = sessionDateOfNaiveEt(row?.fired_at);
+  if (td && sd) return sd > td ? sd : td;
+  return td || sd;
+}
+
+/** The MNQ / MES order symbols live at `instant`: the session's contracts first, then any other contract that was the order contract on the
+ *  calendar day or in the 7 days before the session (review fix 2026-12-14): for a week after a switch the OLD contract stays under
+ *  reconciliation and position sampling, so a position opened in it before the switch (held over the weekend) is never invisible.
+ *  `mnqAll` = every MNQ symbol in `all` (the position sampler sums them into the MNQ broker_net). */
+export function liveQuarterlyOrderSymbols(instant = new Date()) {
+  const sess = etSessionDateOf(instant), cal = etDateOf(instant), wk = shiftDays(sess, -7);
+  const mnq = resolveMnqFrontMonthSymbolFromEnv(sess).orderSymbol, mes = resolveMesFrontMonthSymbolFromEnv(sess).orderSymbol;
+  const all = [mnq, mes];
+  for (const d of [cal, wk]) for (const s of [resolveMnqFrontMonthSymbolFromEnv(d).orderSymbol, resolveMesFrontMonthSymbolFromEnv(d).orderSymbol]) if (!all.includes(s)) all.push(s);
+  return { sessionDate: sess, calendarDate: cal, mnq, mes, all, mnqAll: all.filter((x) => x.startsWith('MNQ')) };
+}
+
+/** The M2K order symbols live at `instant` (same window as liveQuarterlyOrderSymbols: the session's contract, the calendar day's and the one a week before the session, so an old-contract position stays
+ *  reconciled for a week after a switch). Kept OUT of liveQuarterlyOrderSymbols().all on purpose: its callers (and test_contract_symbol.mjs) read `all` as the MNQ / MES list; the M2K callers (connectionManager,
+ *  routes/sierraChart.js) add this list beside it. Always-on list, like MNQ / MES: an M2K position must never look like an unknown broker position (hr-069). */
+export function liveM2kOrderSymbols(instant = new Date()) {
+  const sess = etSessionDateOf(instant), cal = etDateOf(instant), wk = shiftDays(sess, -7);
+  const out = [];
+  for (const d of [sess, cal, wk]) { const sym = resolveM2kFrontMonthSymbolFromEnv(d).orderSymbol; if (!out.includes(sym)) out.push(sym); }
+  return out;
+}
+
+/** The Sierra .scid code of the quarterly order contract for an ET date (session date in the evening), e.g. 'NQH27' / 'ESH27': what the
+ *  tick readers are pinned to so a seat's direction is read off the contract its order goes to (review 2026-12-14; on the switch Monday the
+ *  old contract can still lead the morning's tick count). One copy (cv-079): oobOrbOrders / expiryWeekOrders / noiseBandOrders. */
+export function scidContractCode(root, dateStr = etSessionDateOf(new Date())) {
+  return `${root}${resolveQuarterlyFrontMonthSymbol(root, dateStr, 2).contractCode}`;
 }

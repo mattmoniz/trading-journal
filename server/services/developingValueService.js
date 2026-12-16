@@ -99,10 +99,15 @@ export function computeRunningVwapSeries(bars) {
 export async function computeVolumeProfileForRange(queryFn, {
   symbol = 'NQ', startDate, endDate,
   sessionStartMin = RTH_START, sessionEndMin = RTH_END - 1,
+  // Optional (2026-12-14, level back-adjustment): a SQL table expression used INSTEAD of the bare view, so a caller can read bars already
+  // shifted onto one contract's price basis (scripts/compute_levels.js passes a subquery that adds a per-contract offset to high/low).
+  // Volume is untouched and the spread-volume logic in computeProfile() is unchanged. Default = today's behaviour exactly.
+  // The string is built by the caller from its own numbers, never from user input.
+  barsSource = 'price_bars_primary',
 } = {}) {
   const barsQ = await queryFn(`
     SELECT high::float AS high, low::float AS low, volume::float AS volume
-    FROM price_bars_primary
+    FROM ${barsSource} pbp
     WHERE symbol = $1 AND ts::date BETWEEN $2 AND $3
       AND EXTRACT(hour FROM ts) * 60 + EXTRACT(minute FROM ts) BETWEEN $4 AND $5
   `, [symbol, startDate, endDate, sessionStartMin, sessionEndMin]);

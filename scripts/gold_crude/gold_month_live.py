@@ -244,9 +244,10 @@ def scan(d, now_et, write=False):
     return dict(base, state='SCANNED', events=evs)
 
 
-def ref(d, now_et):
+def ref(d, now_et, contract=None):
+    """Latest GC price and its age. `contract` (2026-12-14, gold_auction_live.py: its order contract, before any month-seat prep file exists at 05:25 ET) overrides the prep file / latest-file lookup."""
     j = json.load(open(f'{LIVE}/{d}.json')) if os.path.exists(f'{LIVE}/{d}.json') else None
-    con = j['contract'] if j else GMF.contract_files()[-1].split('/')[-1][:-5]
+    con = contract or (j['contract'] if j else GMF.contract_files()[-1].split('/')[-1][:-5])
     last = OL._last_record_et(scid_path(con))
     with open(scid_path(con), 'rb') as f:
         hdr = f.read(56); hs = struct.unpack('<I', hdr[4:8])[0]; nr = (f.seek(0, 2) - hs) // OL.RECORD_SIZE

@@ -3074,6 +3074,126 @@ CREATE TABLE public.active_setups_resolved_at_tz_bug_backup_20260727 (
 
 
 --
+-- Name: active_setups_rollpnl_backup_20261214; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.active_setups_rollpnl_backup_20261214 (
+    id integer,
+    trade_date date,
+    setup_type character varying(60),
+    fired_at timestamp without time zone,
+    expires_at timestamp without time zone,
+    resolved_at timestamp without time zone,
+    status character varying(10),
+    resolution character varying(20),
+    entry_zone_low numeric,
+    entry_zone_high numeric,
+    stop_level numeric,
+    t1_level numeric,
+    t1_label character varying(100),
+    structural_level_touched numeric,
+    structural_level_type character varying(60),
+    price_at_detection numeric,
+    price_at_resolution numeric,
+    historical_win_rate numeric,
+    historical_sessions integer,
+    historical_avg_pnl numeric,
+    historical_t1_hit_rate numeric,
+    historical_source character varying(20),
+    nl30_at_detection integer,
+    structural_state_at_detection character varying(60),
+    confluence_score_at_detection integer,
+    actual_outcome character varying(20),
+    actual_pnl numeric,
+    created_at timestamp without time zone,
+    updated_at timestamp without time zone,
+    invalidation_timing character varying(20),
+    resolution_method character varying(20),
+    overnight_bias character varying(20),
+    mae_points numeric,
+    mfe_points numeric,
+    bars_to_resolution integer,
+    resolution_bar_time timestamp without time zone,
+    replay_resolution character varying(20),
+    size_multiplier numeric(5,3),
+    suppression_reason text,
+    touch_quality character varying(20),
+    touch_quality_vol_z numeric,
+    origin_status character varying(12),
+    is_rth boolean,
+    runner_trail_width numeric,
+    breakeven_armed_at timestamp without time zone,
+    runner_peak_price numeric,
+    runner_trail_price numeric,
+    confluence_levels_at_detection text[],
+    exhaustion_signal_at_detection boolean,
+    bar6_checkpoint character varying(20),
+    bar6_exit_recommended boolean,
+    extend_target_level numeric,
+    extend_decision character varying(20),
+    delta_confirmation_state character varying(20),
+    cluster_attributed_setups text[],
+    hivol_lopace_at_detection boolean,
+    regime_pos_10d numeric(8,4),
+    regime_label_10d character varying(4),
+    regime_pos_20d numeric(8,4),
+    regime_label_20d character varying(4),
+    regime_pos_30d numeric(8,4),
+    regime_label_30d character varying(4),
+    regime_pos_45d numeric(8,4),
+    regime_label_45d character varying(4),
+    regime_pos_60d numeric(8,4),
+    regime_label_60d character varying(4),
+    regime_pos_90d numeric(8,4),
+    regime_label_90d character varying(4),
+    regime_pos_180d numeric(8,4),
+    regime_label_180d character varying(4),
+    va_width_pctile_60d numeric,
+    va_overlap_streak integer,
+    ib_range_pctile_60d numeric,
+    selected_over text[],
+    day_type_at_fire character varying(20),
+    vol_bucket_at_fire character varying(12),
+    session character varying(8),
+    minutes_from_open integer,
+    bet_class character varying(24),
+    wider_target_mult numeric,
+    ib_window_stale_basis boolean,
+    size_factors_at_detection text,
+    vol_building_signal jsonb,
+    or_range_at_detection numeric,
+    rvol_20d_at_detection numeric,
+    slow_deep_exit_speed character varying(10),
+    slow_deep_exit_recommended boolean,
+    post_entry_exit_signals jsonb,
+    step_trail_shadow jsonb,
+    pitch_catch_shadow jsonb,
+    direction_gate_shadow jsonb,
+    momentum_against_fade_shadow jsonb,
+    cluster_touch_id uuid,
+    is_cluster_primary boolean,
+    stale_entry_price_basis boolean,
+    breakeven_stop_shadow jsonb,
+    entry_orderflow_shadow jsonb,
+    ml_extended_label jsonb,
+    ml_pd_features jsonb,
+    ml_intraday_features jsonb,
+    ml_extended_label_5x jsonb,
+    ml_extended_label_10x jsonb,
+    breakeven_stop_eligible boolean,
+    breakeven_stop_live jsonb,
+    t1_floor_runner_shadow jsonb,
+    late_fill_past_expiry_basis boolean,
+    touch_orderflow_pressure_shadow jsonb,
+    bad_bars_basis boolean,
+    pnl_source character varying(10),
+    broker_pnl numeric,
+    rotation_65pt_gate_shadow jsonb,
+    stale_levels_basis boolean
+);
+
+
+--
 -- Name: active_setups_rth_vwap_fade_backfill_backup_20260728; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5400,6 +5520,65 @@ CREATE TABLE public.condition_memory_session_pnl_fix_backup_20260719 (
 
 
 --
+-- Name: crude_api_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.crude_api_events (
+    id integer NOT NULL,
+    root character varying(4) DEFAULT 'CL'::character varying NOT NULL,
+    trade_date date NOT NULL,
+    attempt integer DEFAULT 1 NOT NULL,
+    session_date date,
+    state character varying(16) NOT NULL,
+    side character varying(10),
+    reason character varying(24),
+    r double precision,
+    p_1630 double precision,
+    p_1700 double precision,
+    adr20 double precision,
+    stop_mult double precision,
+    stop_points double precision,
+    cl_contract character varying(8),
+    order_contract character varying(8),
+    mcl_symbol character varying(12),
+    ltd date,
+    sessions_to_ltd integer,
+    newest_record_et timestamp without time zone,
+    delayed_feed boolean DEFAULT false NOT NULL,
+    fired_at timestamp without time zone,
+    expires_at timestamp without time zone,
+    why text,
+    rule_sha character varying(16),
+    tape_1805 double precision,
+    tape_1025 double precision,
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    setup_id integer,
+    link_status character varying(24),
+    linked_at timestamp without time zone
+);
+
+
+--
+-- Name: crude_api_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.crude_api_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: crude_api_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.crude_api_events_id_seq OWNED BY public.crude_api_events.id;
+
+
+--
 -- Name: custom_field_definitions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -6533,6 +6712,60 @@ CREATE TABLE public.forecast_tags (
 
 
 --
+-- Name: gap_reversal_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.gap_reversal_events (
+    id integer NOT NULL,
+    root character varying(4) DEFAULT 'NQ'::character varying NOT NULL,
+    trade_date date NOT NULL,
+    contract character varying(16),
+    prior_contract character varying(16),
+    prior_close double precision,
+    live_price double precision,
+    price_age_s double precision,
+    gap double precision,
+    ratio double precision,
+    cut double precision,
+    cut_source character varying(10),
+    n_hist_sessions integer,
+    adr20_cash double precision,
+    adr20_full double precision,
+    rule_fired character varying(6),
+    side character varying(10) NOT NULL,
+    reason character varying(24),
+    stop_points double precision,
+    fired_at timestamp without time zone,
+    expires_at timestamp without time zone,
+    why text,
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    setup_id integer,
+    link_status character varying(24),
+    linked_at timestamp without time zone
+);
+
+
+--
+-- Name: gap_reversal_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.gap_reversal_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: gap_reversal_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.gap_reversal_events_id_seq OWNED BY public.gap_reversal_events.id;
+
+
+--
 -- Name: gated_candidates; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -6567,6 +6800,55 @@ CREATE SEQUENCE public.gated_candidates_id_seq
 --
 
 ALTER SEQUENCE public.gated_candidates_id_seq OWNED BY public.gated_candidates.id;
+
+
+--
+-- Name: gold_auction_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.gold_auction_events (
+    id integer NOT NULL,
+    root character varying(4) DEFAULT 'GC'::character varying NOT NULL,
+    trade_date date NOT NULL,
+    contract character varying(16),
+    state character varying(10) NOT NULL,
+    side character varying(10),
+    reason character varying(24),
+    live_price double precision,
+    price_age_s double precision,
+    adr20 double precision,
+    stop_mult double precision,
+    stop_points double precision,
+    store_through date,
+    fired_at timestamp without time zone,
+    expires_at timestamp without time zone,
+    why text,
+    rule_sha character varying(16),
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    setup_id integer,
+    link_status character varying(24),
+    linked_at timestamp without time zone
+);
+
+
+--
+-- Name: gold_auction_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.gold_auction_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: gold_auction_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.gold_auction_events_id_seq OWNED BY public.gold_auction_events.id;
 
 
 --
@@ -7574,6 +7856,68 @@ ALTER SEQUENCE public.morning_briefs_id_seq OWNED BY public.morning_briefs.id;
 
 
 --
+-- Name: noise_band_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.noise_band_events (
+    id integer NOT NULL,
+    root character varying(8) NOT NULL,
+    trade_date date NOT NULL,
+    check_min smallint NOT NULL,
+    at_time character varying(5) NOT NULL,
+    state character varying(24) NOT NULL,
+    status_why text,
+    contract character varying(16),
+    prior_contract character varying(16),
+    gap_term boolean,
+    price double precision,
+    upper double precision,
+    lower double precision,
+    vwap double precision,
+    open_px double precision,
+    adr20 double precision,
+    stop_dist double precision,
+    bars integer,
+    tick_age_s double precision,
+    prior_position smallint,
+    target_position smallint,
+    transition character varying(12),
+    seat_state character varying(8),
+    seat_target smallint,
+    seat_transition character varying(12),
+    act_exit boolean,
+    act_dir smallint,
+    fired_at timestamp without time zone,
+    expires_at timestamp without time zone,
+    setup_id integer,
+    exit_setup_id integer,
+    link_status character varying(24),
+    linked_at timestamp without time zone,
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL
+);
+
+
+--
+-- Name: noise_band_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.noise_band_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: noise_band_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.noise_band_events_id_seq OWNED BY public.noise_band_events.id;
+
+
+--
 -- Name: oob_orb_events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -8349,6 +8693,58 @@ CREATE TABLE public.pattern_stats_session_pnl_fix_backup_20260719 (
     degrading_alert boolean,
     created_at timestamp without time zone
 );
+
+
+--
+-- Name: payrolls_am_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payrolls_am_events (
+    id integer NOT NULL,
+    root character varying(4) NOT NULL,
+    trade_date date NOT NULL,
+    contract character varying(16),
+    p0 double precision,
+    p5 double precision,
+    reaction double precision,
+    live_price double precision,
+    price_age_s double precision,
+    adr20_full double precision,
+    adr20_cash double precision,
+    adr20_book double precision,
+    n_adr_sessions integer,
+    adr_source character varying(32),
+    side character varying(10) NOT NULL,
+    reason character varying(24),
+    stop_points double precision,
+    fired_at timestamp without time zone,
+    expires_at timestamp without time zone,
+    why text,
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    setup_id integer,
+    link_status character varying(24),
+    linked_at timestamp without time zone
+);
+
+
+--
+-- Name: payrolls_am_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.payrolls_am_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: payrolls_am_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.payrolls_am_events_id_seq OWNED BY public.payrolls_am_events.id;
 
 
 --
@@ -10923,6 +11319,57 @@ CREATE SEQUENCE public.research_looks_id_seq
 --
 
 ALTER SEQUENCE public.research_looks_id_seq OWNED BY public.research_looks.id;
+
+
+--
+-- Name: retail_eve_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.retail_eve_events (
+    id integer NOT NULL,
+    root character varying(4) NOT NULL,
+    trade_date date NOT NULL,
+    report_date date,
+    contract character varying(16),
+    p_ref double precision,
+    live_price double precision,
+    price_age_s double precision,
+    adr20_full double precision,
+    adr20_cash double precision,
+    adr20_book double precision,
+    n_adr_sessions integer,
+    adr_source character varying(32),
+    side character varying(10) NOT NULL,
+    reason character varying(24),
+    stop_points double precision,
+    fired_at timestamp without time zone,
+    expires_at timestamp without time zone,
+    why text,
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    setup_id integer,
+    link_status character varying(24),
+    linked_at timestamp without time zone
+);
+
+
+--
+-- Name: retail_eve_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.retail_eve_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: retail_eve_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.retail_eve_events_id_seq OWNED BY public.retail_eve_events.id;
 
 
 --
@@ -13541,6 +13988,13 @@ ALTER TABLE ONLY public.condition_memory ALTER COLUMN id SET DEFAULT nextval('pu
 
 
 --
+-- Name: crude_api_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.crude_api_events ALTER COLUMN id SET DEFAULT nextval('public.crude_api_events_id_seq'::regclass);
+
+
+--
 -- Name: custom_field_definitions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -13646,10 +14100,24 @@ ALTER TABLE ONLY public.forecast_models ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
+-- Name: gap_reversal_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gap_reversal_events ALTER COLUMN id SET DEFAULT nextval('public.gap_reversal_events_id_seq'::regclass);
+
+
+--
 -- Name: gated_candidates id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.gated_candidates ALTER COLUMN id SET DEFAULT nextval('public.gated_candidates_id_seq'::regclass);
+
+
+--
+-- Name: gold_auction_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gold_auction_events ALTER COLUMN id SET DEFAULT nextval('public.gold_auction_events_id_seq'::regclass);
 
 
 --
@@ -13765,6 +14233,13 @@ ALTER TABLE ONLY public.morning_briefs ALTER COLUMN id SET DEFAULT nextval('publ
 
 
 --
+-- Name: noise_band_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.noise_band_events ALTER COLUMN id SET DEFAULT nextval('public.noise_band_events_id_seq'::regclass);
+
+
+--
 -- Name: oob_orb_events id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -13818,6 +14293,13 @@ ALTER TABLE ONLY public.pattern_discoveries ALTER COLUMN id SET DEFAULT nextval(
 --
 
 ALTER TABLE ONLY public.pattern_stats ALTER COLUMN id SET DEFAULT nextval('public.pattern_stats_id_seq'::regclass);
+
+
+--
+-- Name: payrolls_am_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payrolls_am_events ALTER COLUMN id SET DEFAULT nextval('public.payrolls_am_events_id_seq'::regclass);
 
 
 --
@@ -13909,6 +14391,13 @@ ALTER TABLE ONLY public.quiet_wakeup_events ALTER COLUMN id SET DEFAULT nextval(
 --
 
 ALTER TABLE ONLY public.research_looks ALTER COLUMN id SET DEFAULT nextval('public.research_looks_id_seq'::regclass);
+
+
+--
+-- Name: retail_eve_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.retail_eve_events ALTER COLUMN id SET DEFAULT nextval('public.retail_eve_events_id_seq'::regclass);
 
 
 --
@@ -14428,6 +14917,22 @@ ALTER TABLE ONLY public.condition_memory
 
 
 --
+-- Name: crude_api_events crude_api_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.crude_api_events
+    ADD CONSTRAINT crude_api_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: crude_api_events crude_api_events_root_trade_date_attempt_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.crude_api_events
+    ADD CONSTRAINT crude_api_events_root_trade_date_attempt_key UNIQUE (root, trade_date, attempt);
+
+
+--
 -- Name: custom_field_definitions custom_field_definitions_field_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -14740,11 +15245,43 @@ ALTER TABLE ONLY public.forecast_tags
 
 
 --
+-- Name: gap_reversal_events gap_reversal_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gap_reversal_events
+    ADD CONSTRAINT gap_reversal_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: gap_reversal_events gap_reversal_events_root_trade_date_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gap_reversal_events
+    ADD CONSTRAINT gap_reversal_events_root_trade_date_key UNIQUE (root, trade_date);
+
+
+--
 -- Name: gated_candidates gated_candidates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.gated_candidates
     ADD CONSTRAINT gated_candidates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: gold_auction_events gold_auction_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gold_auction_events
+    ADD CONSTRAINT gold_auction_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: gold_auction_events gold_auction_events_root_trade_date_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gold_auction_events
+    ADD CONSTRAINT gold_auction_events_root_trade_date_key UNIQUE (root, trade_date);
 
 
 --
@@ -14996,6 +15533,22 @@ ALTER TABLE ONLY public.morning_briefs
 
 
 --
+-- Name: noise_band_events noise_band_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.noise_band_events
+    ADD CONSTRAINT noise_band_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: noise_band_events noise_band_events_root_trade_date_check_min_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.noise_band_events
+    ADD CONSTRAINT noise_band_events_root_trade_date_check_min_key UNIQUE (root, trade_date, check_min);
+
+
+--
 -- Name: oob_orb_events oob_orb_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -15121,6 +15674,22 @@ ALTER TABLE ONLY public.pattern_stats
 
 ALTER TABLE ONLY public.pattern_stats
     ADD CONSTRAINT pattern_stats_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: payrolls_am_events payrolls_am_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payrolls_am_events
+    ADD CONSTRAINT payrolls_am_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: payrolls_am_events payrolls_am_events_root_trade_date_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payrolls_am_events
+    ADD CONSTRAINT payrolls_am_events_root_trade_date_key UNIQUE (root, trade_date);
 
 
 --
@@ -15793,6 +16362,22 @@ ALTER TABLE ONLY public.research_looks
 
 ALTER TABLE ONLY public.research_looks
     ADD CONSTRAINT research_looks_ref_key UNIQUE (ref);
+
+
+--
+-- Name: retail_eve_events retail_eve_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.retail_eve_events
+    ADD CONSTRAINT retail_eve_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: retail_eve_events retail_eve_events_root_trade_date_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.retail_eve_events
+    ADD CONSTRAINT retail_eve_events_root_trade_date_key UNIQUE (root, trade_date);
 
 
 --
@@ -16507,6 +17092,13 @@ CREATE INDEX idx_cm_sufficient_data ON public.condition_memory USING btree (suff
 
 
 --
+-- Name: idx_crude_api_events_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_crude_api_events_pending ON public.crude_api_events USING btree (trade_date, id) WHERE (link_status IS NULL);
+
+
+--
 -- Name: idx_daily_logs_date; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -16598,6 +17190,13 @@ CREATE INDEX idx_forecast_tags_date ON public.forecast_tags USING btree (trade_d
 
 
 --
+-- Name: idx_gap_reversal_events_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_gap_reversal_events_pending ON public.gap_reversal_events USING btree (trade_date, id) WHERE (link_status IS NULL);
+
+
+--
 -- Name: idx_gated_candidates_trade_date; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -16616,6 +17215,13 @@ CREATE INDEX idx_gated_candidates_type_gate ON public.gated_candidates USING btr
 --
 
 CREATE INDEX idx_gle_date ON public.grind_live_events USING btree (trade_date);
+
+
+--
+-- Name: idx_gold_auction_events_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_gold_auction_events_pending ON public.gold_auction_events USING btree (trade_date, id) WHERE (link_status IS NULL);
 
 
 --
@@ -16724,6 +17330,13 @@ CREATE INDEX idx_ml_verdicts_setup ON public.ml_verdicts USING btree (active_set
 
 
 --
+-- Name: idx_noise_band_events_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_noise_band_events_pending ON public.noise_band_events USING btree (trade_date, id) WHERE ((link_status IS NULL) OR ((link_status)::text = 'AWAIT_FLAT'::text));
+
+
+--
 -- Name: idx_oob_orb_events_pending; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -16819,6 +17432,13 @@ CREATE INDEX idx_pattern_disc_status ON public.pattern_discoveries USING btree (
 --
 
 CREATE INDEX idx_pattern_disc_window_type ON public.pattern_discoveries USING btree (window_type);
+
+
+--
+-- Name: idx_payrolls_am_events_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_payrolls_am_events_pending ON public.payrolls_am_events USING btree (trade_date, id) WHERE (link_status IS NULL);
 
 
 --
@@ -16973,6 +17593,13 @@ CREATE INDEX idx_research_looks_family_window ON public.research_looks USING btr
 --
 
 CREATE UNIQUE INDEX idx_research_looks_sealed_once ON public.research_looks USING btree (family, data_window) WHERE ((window_kind)::text = 'SEALED'::text);
+
+
+--
+-- Name: idx_retail_eve_events_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_retail_eve_events_pending ON public.retail_eve_events USING btree (trade_date, id) WHERE (link_status IS NULL);
 
 
 --

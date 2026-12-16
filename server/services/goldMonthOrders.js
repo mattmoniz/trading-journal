@@ -36,7 +36,7 @@ const LIVE_DIR = path.join(REPO_ROOT, 'scratch', 'gold_crude', 'live');
 const GUARD_FLOOR_MB = '1500';   // guard.sh <MB> is a free-memory FLOOR, not a job cap (cv-136); prep peaks near 1.9 GB
 
 export const GOLD_MONTH_ORDERS = {
-  enabled: false,            // SHIPPED OFF. Flip only with the user's OK, when truly flat.
+  enabled: false,            // PAPER 2026-12-15 (user: 'leave delayed feed setups on paper'): Sierra refuses COMEX orders without real-time COMEX data (12-15 stuck MGC short). Was ON 12-14. Flip to true once COMEX is real-time.
   scanWhenDisabled: true,    // prep + scan keep running while off, so the events and SHADOW twins are the dress rehearsal
   pollMs: 5000,
   prepAtSec: 7 * 3600 + 30 * 60,

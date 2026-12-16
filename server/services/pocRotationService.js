@@ -15,17 +15,18 @@ export const B_FLOOR = 10;
 const round = p => Math.floor(p / TICK + 0.5) * TICK;
 
 export class IncrementalProfile {
-    constructor() {
+    constructor(tick = TICK) {
+        this.tick = tick;
         this.volMap = new Map();
         this.totalVol = 0;
     }
     addBar(b) {
-        const h = b.high, l = b.low, v = b.volume;
+        const h = b.high, l = b.low, v = b.volume, tk = this.tick;
         if (!(h >= l)) return;
-        const levels = Math.max(1, Math.round((h - l) / TICK) + 1);
+        const levels = Math.max(1, Math.round((h - l) / tk) + 1);
         const vpl = v / levels;
-        for (let p = l; p <= h + TICK / 2; p += TICK) {
-            const lvl = round(p);
+        for (let p = l; p <= h + tk / 2; p += tk) {
+            const lvl = Math.floor(p / tk + 0.5) * tk;
             this.volMap.set(lvl, (this.volMap.get(lvl) || 0) + vpl);
         }
         this.totalVol += v;
@@ -72,8 +73,8 @@ export function subPoints(bar, convention = 'standard') {
   return out;
 }
 
-export function buildProfile(points) {
-    const prof = new IncrementalProfile();
+export function buildProfile(points, tick = TICK) {
+    const prof = new IncrementalProfile(tick);
     for (const pt of points) prof.addBar(pt);
     return prof;
 }
@@ -89,7 +90,7 @@ export function percentile(sorted, p) { if (!sorted.length) return null; const i
 // so this doesn't matter for live use, but rMode='fixed', R=65 is the validated
 // construction (poc_rotation_join_fade_levels_med50_fixed) and is what the live path
 // should pass.
-export function detectSignalEvents(R, path_convention, THETA, sessions, rMode = 'fixed') {
+export function detectSignalEvents(R, path_convention, THETA, sessions, rMode = 'fixed', tick = TICK) {
     let all_signal = [];
     let all_never = [];
     let all_leg_records = [];
@@ -97,7 +98,9 @@ export function detectSignalEvents(R, path_convention, THETA, sessions, rMode = 
     for (const session of sessions) {
         const { bars, t } = session;
         const m24_history = new Float32Array(bars.length);
-        const p24 = new IncrementalProfile();
+        const p24 = new IncrementalProfile(tick);
+        let pRot = null;
+        let pRotEnd = -1;
         let anchor_idx = 0;
         let pivot_is_low = null;
         let running_high = bars[0].high, running_high_idx = 0;
@@ -181,14 +184,24 @@ export function detectSignalEvents(R, path_convention, THETA, sessions, rMode = 
                     length_at_convergence: null,
                     confirmed_idx: i
                 };
+                pRot = null;
+                pRotEnd = -1;
             }
 
             if (current_leg.direction !== null && current_leg.converged_idx === null) {
                 const len = i - current_leg.start_idx + 1;
                 if (len >= B_FLOOR) {
-                    const rotPts = [];
-                    for (let j = current_leg.start_idx; j <= i; j++) rotPts.push(...subPoints(bars[j], path_convention));
-                    const pRot = buildProfile(rotPts);
+                    if (pRot === null) {
+                        pRot = new IncrementalProfile(tick);
+                        for (let j = current_leg.start_idx; j <= i; j++) {
+                            for (const pt of subPoints(bars[j], path_convention)) pRot.addBar(pt);
+                        }
+                    } else {
+                        for (let j = pRotEnd + 1; j <= i; j++) {
+                            for (const pt of subPoints(bars[j], path_convention)) pRot.addBar(pt);
+                        }
+                    }
+                    pRotEnd = i;
                     const mRot = pRot.getMed50();
                     const d50 = Math.abs(mRot - m24);
 

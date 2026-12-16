@@ -93,6 +93,12 @@ import { startVolControlCloseOrders } from './services/volControlCloseOrders.js'
 import { startOobOrbOrders } from './services/oobOrbOrders.js';
 import { startGoldMonthOrders } from './services/goldMonthOrders.js';
 import { startExpiryWeekOrders } from './services/expiryWeekOrders.js';
+import { startNoiseBandOrders } from './services/noiseBandOrders.js';
+import { startGapReversalOrders } from './services/gapReversalOrders.js';
+import { startPayrollsAmOrders } from './services/payrollsAmOrders.js';
+import { startRetailEveOrders } from './services/retailEveOrders.js';
+import { startGoldAuctionOrders } from './services/goldAuctionOrders.js';
+import { startCrudeApiOrders } from './services/crudeApiOrders.js';
 import { startBreakRunOrders } from './services/breakRunOrders.js';
 import { startEdgeTestWatch } from './services/edgeTestWatch.js';
 import { startTurnSignalOrders } from './services/turnSignalOrders.js';
@@ -138,6 +144,9 @@ const AI_DAILY_REVIEW_ENABLED = false;
 // Daily coaching review of the USER's own trades SWITCHED OFF 2026-11-22 (user: "Delete the daily review of my trade for now. Im not trading for now. Let the model rule here and let it prove it").
 // All four automatic triggers check this; the manual POST /api/admin/run-coaching still works; past daily_coaching rows are kept. Set true to restore.
 const DAILY_COACHING_ENABLED = false;
+// AI-written reports (Anthropic API: morning brief, weekly report, monthly report) PAUSED 2026-12-14 (user: 'i only want our app as priority... pause the rest', after topping up $5 of API credit for the LLM day read, register row 434).
+// Their crons and catch-ups skip; manual endpoints still work. Set true to restore.
+const AI_REPORTS_ENABLED = false;
 
 // Prospective 15-min-delayed CFE VX term-structure tagging of new active_setups rows (JOB J13, 2026-11-22).
 const VX_TAGGING = { enabled: true, addedDate: '2026-11-22 18:00:00' };   // session-aligned: Monday 11-23's session opens Sunday 18:00 ET (Claude audit)
@@ -830,6 +839,18 @@ httpServer.listen(PORT, () => {
   try { startGoldMonthOrders(); } catch (err) { console.error('[goldMonthOrders] startGoldMonthOrders failed:', err); }
   // EXPIRY_WEEK_AM_ / EXPIRY_FRIDAY_ (2026-12-13, register row 487, user: 'wire it into sierra chart to fire'): the expiry-week morning long and expiry-Friday short (MNQ + MES seats) on Sim1 only (server/services/expiryWeekOrders.js, docs/EXPIRY_TRADES_SIM1_DESIGN_20261213.md). ALL FOUR SEATS SHIPPED OFF (EXPIRY_WEEK_ORDERS.seats[*].enabled=false): the 10:00 readers + SHADOW twins only.
   try { startExpiryWeekOrders(); } catch (err) { console.error('[expiryWeekOrders] startExpiryWeekOrders failed:', err); }
+  // NOISE_BAND_ (2026-12-13, registers rows 500 / 505): the published noise-band whole-day trend rule (1 MNQ) on Sim1 only (server/services/noiseBandOrders.js, design docs/NOISE_BAND_SIM1_DESIGN_20261213.md). SHIPPED OFF (enabled:false, scanWhenDisabled:true): every check writes an event and every would-be entry a SKIPPED_DISABLED twin.
+  try { startNoiseBandOrders(); } catch (err) { console.error('[noiseBandOrders] startNoiseBandOrders failed:', err); }
+  // GAP_REVERSAL_ (2026-12-14, registers rows 519 / 521, user: 'build it'): the published overnight-gap reversal (1 MNQ) on Sim1 only (server/services/gapReversalOrders.js, design docs/GAP_REVERSAL_SIM1_DESIGN_20261214.md). ENABLED (env GAP_REVERSAL_ORDERS_ENABLED=false turns it off): 09:30:00 market entry against the gap, out 10:00:00, stop 0.75 x ADR20 from the fill.
+  try { startGapReversalOrders(); } catch (err) { console.error('[gapReversalOrders] startGapReversalOrders failed:', err); }
+  // PAYROLLS_AM_ (2026-12-15, register row 593, user: 'build something for everything that shows ... and apply it'): the NFP-morning reaction reversal (1 MNQ / 1 MES / 1 M2K, a NEW root M2K) on Sim1 only, TRIAL (server/services/payrollsAmOrders.js). SHIPPED OFF (env PAYROLLS_AM_ORDERS_ENABLED=true turns it on): the 08:32 reader + SHADOW twins only. Needs the payrolls_am_events table (scripts/migrate_payrolls_am_events_20261215.mjs).
+  try { startPayrollsAmOrders(); } catch (err) { console.error('[payrollsAmOrders] startPayrollsAmOrders failed:', err); }
+  // RETAIL_EVE_ (2026-12-15, register rows 595 / 598, user: 'Can't you just build it all now?'): LONG 1 MES (MNQ only with RETAIL_EVE_MNQ_ORDERS=true) from 09:30:00 to 15:55:00 ET on the session before an advance-retail-sales day, Sim1 only, TRIAL (server/services/retailEveOrders.js). SHIPPED OFF (env RETAIL_EVE_ORDERS_ENABLED=true turns it on): the 09:27 reader + SHADOW twins only. Needs the retail_eve_events table (scripts/migrate_retail_eve_events_20261215.mjs).
+  try { startRetailEveOrders(); } catch (err) { console.error('[retailEveOrders] startRetailEveOrders failed:', err); }
+  // GOLD_AUCTION_ (2026-12-14, registers rows 514 / 536, user: 'Of course wire it in'): SHORT 1 MGC at 10:25:00 London, flat by 10:29:55 London, hard stop from the fill, on Sim1 only (server/services/goldAuctionOrders.js, design docs/GOLD_AUCTION_SIM1_DESIGN_20261214.md). ENABLED (env GOLD_AUCTION_ORDERS_ENABLED=false turns it off). Needs the gold_auction_events table (scripts/migrate_gold_auction_events_20261214.mjs).
+  try { startGoldAuctionOrders(); } catch (err) { console.error('[goldAuctionOrders] startGoldAuctionOrders failed:', err); }
+  // CRUDE_API_ (2026-12-14, register row 542, user: 'Yeah, let's have a sim seat for this bad boy'): on an event Tuesday go WITH the 16:30-17:00 New York crude move, 1 MCL (a NEW root), market at 18:05, hard stop from the fill, flat Wednesday 10:25 (server/services/crudeApiOrders.js, design docs/CRUDE_API_SIM1_DESIGN_20261214.md). ENABLED (env CRUDE_API_ORDERS_ENABLED=false turns it off). Needs the crude_api_events table (scripts/migrate_crude_api_events_20261214.mjs). Load only at a flat restart: an open MCL position (Tue 18:05 to Wed 10:25) must never be restarted over.
+  try { startCrudeApiOrders(); } catch (err) { console.error('[crudeApiOrders] startCrudeApiOrders failed:', err); }
   // BREAK_RUN_ (2026-12-05, user: 'Yea lets build it for sim 1.'): the cash-hours break trade of register row 325 as real orders on the SIMULATED account (server/services/breakRunOrders.js header; docs/BREAK_RUN_SIM1_DESIGN_20261205.md; register row 328).
   try { startBreakRunOrders(); } catch (err) { console.error('[breakRunOrders] startBreakRunOrders failed:', err); }
   // Live watch flag (2026-12-07, register row 367; user: 'Yes to 1 and 2'): LOG ONLY, no order path. One pass a minute in cash hours of scripts/edge_plan/edge_test_watch.py
@@ -857,6 +878,7 @@ httpServer.listen(PORT, () => {
 
   // Morning Brief — 8:30 AM ET Mon–Fri
   cron.schedule('30 8 * * 1-5', async () => {
+    if (!AI_REPORTS_ENABLED) return;
     try { await runMorningBriefLogged(); }
     catch (err) { console.error('[morning_brief] Cron error:', err.message); }
   }, { timezone: 'America/New_York' });
@@ -1026,6 +1048,7 @@ httpServer.listen(PORT, () => {
 
   // Weekly Report — 6:00 PM ET Sunday
   cron.schedule('0 18 * * 0', async () => {
+    if (!AI_REPORTS_ENABLED) return;
     try {
       await logProcess('WEEKLY_REPORT', async () => {
         const r = await runWeeklyReport(io);
@@ -1379,6 +1402,7 @@ httpServer.listen(PORT, () => {
 
   // Monthly Report — 7:00 PM ET first Sunday of month
   cron.schedule('0 19 * * 0', async () => {
+    if (!AI_REPORTS_ENABLED) return;
     try {
       const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
       if (d.getDate() > 7) return;
@@ -1406,7 +1430,7 @@ httpServer.listen(PORT, () => {
             AND started_at::date >= (CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::int)::date
           LIMIT 1
         `);
-        if (rows.length === 0) {
+        if (rows.length === 0 && AI_REPORTS_ENABLED) {
           console.log('[catch-up] Weekly report overdue — running now');
           await logProcess('WEEKLY_REPORT', async () => {
             const r = await runWeeklyReport(io);
@@ -1639,7 +1663,7 @@ httpServer.listen(PORT, () => {
         const { rows } = await query(
           `SELECT 1 FROM morning_briefs WHERE brief_date = $1 LIMIT 1`, [today]
         );
-        if (rows.length === 0) {
+        if (rows.length === 0 && AI_REPORTS_ENABLED) {
           console.log('[catch-up] Morning brief overdue — running now');
           await runMorningBriefLogged();
         }
@@ -1669,7 +1693,7 @@ httpServer.listen(PORT, () => {
             AND started_at >= date_trunc('month', CURRENT_DATE)
           LIMIT 1
         `);
-        if (rows.length === 0) {
+        if (rows.length === 0 && AI_REPORTS_ENABLED) {
           console.log('[catch-up] Monthly report overdue — running now');
           await logProcess('MONTHLY_REPORT', async () => {
             await runMonthlyReport(io);

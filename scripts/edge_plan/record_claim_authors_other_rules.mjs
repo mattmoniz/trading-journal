@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-13: register row 503 (docs/AUTHORS_OTHER_RULES_PREREG_20261213.md). No signed outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'authors_other_rules_20261213', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-13', sourceFile: 'scripts/edge_plan/authors_other_rules.py',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/authors_other_rules.py run; then update this claim with the result.',
+  claimText: 'REGISTERED, NOT RUN (register row 503; frozen prereg docs/AUTHORS_OTHER_RULES_PREREG_20261213.md). Three more published rules by the authors of the noise-band rule, unchanged, on one micro NQ, 2016-09-29..2025-05-16, 2,148 sessions: T1 the 5-minute opening-range break (Zarattini and Aziz 2023), T2 the VWAP trend on 1-minute closes (Zarattini and Aziz 2023), T3 the ATR-band breakout on quarter-hour checks (Zarattini and Pagani 2026). Three counted one-sided tests on mean net dollars a session, Holm 0.10. Unsigned counts: 0.99 / 16.43 / 0.59 trades a day; the tests find 8.50 / 15.03 / 9.03 USD a session.' });
+console.log('claim recorded'); process.exit(0);

@@ -13,7 +13,7 @@
 
 import { query } from '../db.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
-import { resolveDirection, CONDITIONAL_VARIANTS, getBetClass, isBreakRetestType, isExpiryTradeType, isGoldMonthType, isOobOrbMesType, isVolControlCloseMesType } from '../config/setupTypes.js';
+import { resolveDirection, CONDITIONAL_VARIANTS, getBetClass, isBreakRetestType, isExpiryTradeType, isGoldMonthType, isGoldAuctionType, isCrudeApiType, isGapReversalType, isNoiseBandType, isOobOrbMesType, isPayrollsAmType, isRetailEveType, isVolControlCloseMesType } from '../config/setupTypes.js';
 import { recordBrokerPnlForSetup } from './sierraChart/brokerPnlWriter.js';
 import { resolveBreakRetestRow } from './breakRetest.js';
 import { firedAtToMod, isPastMechanismSessionEnd } from './sessionBoundary.js';
@@ -123,7 +123,13 @@ export async function resolveSetupsByPrice(io) {
   const needsBars = active.rows.filter(row => {
     if (row.setup_type === 'ABSORPTION_LONG' || row.setup_type.startsWith('COIL_SURGE') || row.setup_type.startsWith('POC_ROTATION_JOIN') || row.setup_type.startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_') || row.setup_type.startsWith('OOB_ORB_')) return false;
     if (row.setup_type.startsWith('GOLD_MONTH_')) return false;   // 2026-12-13 (cv-076): gold never needs NQ bars; its own branch below, before every generic one
+    if (isCrudeApiType(row.setup_type)) return false;   // 2026-12-14 (cv-076, register row 542): the crude seat trades MCL, never walked on NQ bars; the shared broker-only branch below
+    if (isGoldAuctionType(row.setup_type)) return false;   // 2026-12-14 (cv-076, register rows 514 / 536): the gold auction seat is gold too: never walked on NQ bars; the shared broker-only branch below
     if (isExpiryTradeType(row.setup_type)) return false;   // 2026-12-13 (cv-076, register row 487): the expiry trades (MNQ seats too) are never walked on NQ bars (the DB's NQ bars may be the expiring contract); the shared broker-only branch below
+    if (isGapReversalType(row.setup_type)) return false;   // 2026-12-14 (cv-076, register rows 519 / 521): the gap-reversal seat is never walked on NQ bars either (placeholder target; broker P&L only); the shared broker-only branch below
+    if (isRetailEveType(row.setup_type)) return false;   // 2026-12-15 (cv-076, register row 598): the retail-sales eve seats (1 MES / 1 MNQ, a 09:30-15:55 hold) are never walked on NQ bars either (placeholder target; broker P&L only); the shared broker-only branch below
+    if (isPayrollsAmType(row.setup_type)) return false;   // 2026-12-15 (cv-076, register row 593): the payrolls-morning seats (MNQ / MES / M2K) are never walked on NQ bars (placeholder target; broker P&L only); the shared broker-only branch below
+    if (isNoiseBandType(row.setup_type)) return false;   // 2026-12-13 (cv-076, register rows 500 / 505): the noise-band seat is never walked on NQ bars either (placeholder target, bars may be the expiring contract); the shared broker-only branch below
     const entry = row.entry_zone_high ?? row.entry_zone_low;
     const { stop_level: stop, t1_level: t1 } = row;
     if (entry == null || stop == null || t1 == null) return false;
@@ -436,12 +442,15 @@ export async function resolveSetupsByPrice(io) {
   // and the 16:00 clock timeout flattened by sweepExits(); actual_pnl comes from broker fills ($5/pt - $2 RT) in the closing transaction.
     // GOLD_MONTH_ (2026-12-13, goldMonthOrders.js, MGC) shares this branch and sits BEFORE every generic branch (cv-076): no NQ bar walk, the broker STOP and the 13:29:50 clock flatten
     // are the exits, P&L is the broker's (MGC dollars a point from instruments.js via instrumentForSymbol). GUARD SHADOW twins resolve NOT_FILLED at expiry. Only the labels differ (NO_GC_FEED / MGC_MISSING_FILL; resolution_method is VARCHAR(20), cv-071).
-    if (isVolControlCloseMesType(row.setup_type) || isOobOrbMesType(row.setup_type) || isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type)) {
-      const isGold = isGoldMonthType(row.setup_type), isExpiry = isExpiryTradeType(row.setup_type);   // EXPIRY_ (2026-12-13, row 487): all four seats, MNQ included: broker P&L only, labels NO_EXPIRY_FEED / EXPIRY_MISSING_FILL
+    if (isVolControlCloseMesType(row.setup_type) || isOobOrbMesType(row.setup_type) || isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type) || isNoiseBandType(row.setup_type) || isGapReversalType(row.setup_type) || isGoldAuctionType(row.setup_type) || isCrudeApiType(row.setup_type) || isPayrollsAmType(row.setup_type) || isRetailEveType(row.setup_type)) {
+      const isRet = isRetailEveType(row.setup_type);   // RETAIL_EVE_ (2026-12-15, register row 598): labels NO_RET_FEED / RETAIL_MISSING_FILL; broker P&L only
+      const isPay = isPayrollsAmType(row.setup_type);   // PAYROLLS_AM_ (2026-12-15, register row 593): labels NO_PAY_FEED / PAY_MISSING_FILL; broker P&L only ($/pt from the fill's own symbol)
+      const isCrude = isCrudeApiType(row.setup_type);   // CRUDE_API_ (2026-12-14, row 542): labels NO_CL_FEED / MCL_MISSING_FILL; broker P&L only ($100 a point from instruments.js)
+      const isGold = isGoldMonthType(row.setup_type) || isGoldAuctionType(row.setup_type), isExpiry = isExpiryTradeType(row.setup_type), isNb = isNoiseBandType(row.setup_type), isGap = isGapReversalType(row.setup_type);   // GAP_REVERSAL_ (2026-12-14): labels NO_GAP_FEED / GAP_MISSING_FILL   // NOISE_BAND_ (2026-12-13): labels NO_NB_FEED / NB_MISSING_FILL   // EXPIRY_ (2026-12-13, row 487): all four seats, MNQ included: broker P&L only, labels NO_EXPIRY_FEED / EXPIRY_MISSING_FILL
       if (row.origin_status !== 'ACTIVE' || String(row.suppression_reason || '').startsWith('GUARD_')) {
         if (row.expires_at && nowEt >= row.expires_at) {
           await query(
-            `UPDATE active_setups SET status='RESOLVED', resolution='NOT_FILLED', resolution_method='${isGold ? 'NO_GC_FEED' : isExpiry ? 'NO_EXPIRY_FEED' : 'NO_ES_FEED'}', actual_outcome='NOT_FILLED', actual_pnl=NULL, price_at_resolution=NULL, resolved_at=$2, updated_at=NOW() WHERE id=$1 AND status=$3`,
+            `UPDATE active_setups SET status='RESOLVED', resolution='NOT_FILLED', resolution_method='${isCrude ? 'NO_CL_FEED' : isGold ? 'NO_GC_FEED' : isExpiry ? 'NO_EXPIRY_FEED' : isNb ? 'NO_NB_FEED' : isGap ? 'NO_GAP_FEED' : isPay ? 'NO_PAY_FEED' : isRet ? 'NO_RET_FEED' : 'NO_ES_FEED'}', actual_outcome='NOT_FILLED', actual_pnl=NULL, price_at_resolution=NULL, resolved_at=$2, updated_at=NOW() WHERE id=$1 AND status=$3`,
             [row.id, row.expires_at, statusMatch]
           );
           count++;
@@ -457,8 +466,8 @@ export async function resolveSetupsByPrice(io) {
       if (row.expires_at) {
         const gracePast = await query(`SELECT ($1::timestamp >= $2::timestamp + interval '3 minutes') AS past`, [nowEt, row.expires_at]);
         if (gracePast.rows[0]?.past) {
-          const reason = `setup_id=${row.id} ${isGold ? 'GOLD_MONTH' : isExpiry ? row.setup_type : 'VOL_CONTROL_CLOSE_MES'} missing broker exit/stop fill past ${row.expires_at} + 3m; never priced off NQ`;
-          const gateName = isGold ? 'MGC_MISSING_FILL' : isExpiry ? 'EXPIRY_MISSING_FILL' : 'MES_MISSING_FILL';
+          const reason = `setup_id=${row.id} ${isCrude ? row.setup_type : isGold ? (isGoldMonthType(row.setup_type) ? 'GOLD_MONTH' : row.setup_type) : isExpiry || isNb || isGap || isPay || isRet ? row.setup_type : 'VOL_CONTROL_CLOSE_MES'} missing broker exit/stop fill past ${row.expires_at} + 3m; never priced off NQ`;
+          const gateName = isCrude ? 'MCL_MISSING_FILL' : isGold ? 'MGC_MISSING_FILL' : isExpiry ? 'EXPIRY_MISSING_FILL' : isNb ? 'NB_MISSING_FILL' : isGap ? 'GAP_MISSING_FILL' : isPay ? 'PAY_MISSING_FILL' : isRet ? 'RETAIL_MISSING_FILL' : 'MES_MISSING_FILL';
           await query(
             `INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)
              SELECT $1::date, $2::varchar, $4::varchar, $3::text

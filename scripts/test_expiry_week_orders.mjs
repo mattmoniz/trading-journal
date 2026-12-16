@@ -37,15 +37,15 @@ const okCtx = { off: false, sim: true, armed: true, earlyClose: false, busyRow: 
 const withEnv = async (k, v, fn) => { const old = process.env[k]; if (v === undefined) delete process.env[k]; else process.env[k] = v; try { return await fn(); } finally { if (old === undefined) delete process.env[k]; else process.env[k] = old; } };
 const et = (y, mo, d, h, mi, s = 0) => new Date(Date.UTC(y, mo - 1, d, h + 5, mi, s));   // EST = UTC-5 (December)
 
-await t('shipped OFF (all four seats), rehearsal on, config sane, status says not enabled', () => {
+await t('seats: the two Friday shorts ON (user 2026-12-13), the two morning longs OFF (paper only), rehearsal on, config sane', () => {
   assert.deepEqual(Object.keys(EXPIRY_WEEK_ORDERS.seats).sort(), [...TYPES].sort());
-  for (const k of TYPES) { assert.equal(EXPIRY_WEEK_ORDERS.seats[k].enabled, false, `${k} ships off`); assert.equal(EXPIRY_WEEK_ORDERS.seats[k].maxStopUsd, null, `${k} no stop cap`); assert.equal(seatEnabled(k), false); }
+  for (const k of TYPES) { const on = k.startsWith('EXPIRY_FRIDAY_'); assert.equal(EXPIRY_WEEK_ORDERS.seats[k].enabled, on, `${k} ${on ? 'on' : 'off'}`); assert.equal(EXPIRY_WEEK_ORDERS.seats[k].maxStopUsd, null, `${k} no stop cap`); assert.equal(seatEnabled(k), on); }
   assert.deepEqual(TYPES.map((k) => EXPIRY_WEEK_ORDERS.seats[k].root), ['NQ', 'ES', 'NQ', 'ES']);
   assert.equal(EXPIRY_WEEK_ORDERS.scanWhenDisabled, true);
   assert.deepEqual([EXPIRY_WEEK_ORDERS.pollMs, EXPIRY_WEEK_ORDERS.readerStartSec, EXPIRY_WEEK_ORDERS.readerLastStartSec, EXPIRY_WEEK_ORDERS.readerTimeoutMs, EXPIRY_WEEK_ORDERS.maxAgeSec, EXPIRY_WEEK_ORDERS.immediateSweep], [2000, 36000, 36040, 90000, 60, true]);
   const st = getExpiryWeekOrdersStatus();
-  assert.equal(st.configuredEnabled, false); assert.equal(st.enabled, false);
-  assert.ok(Object.values(st.seats).every((s) => s.enabled === false));
+  assert.equal(st.configuredEnabled, true); assert.equal(st.enabled, true);   // any seat on
+  assert.deepEqual(Object.entries(st.seats).filter(([, s]) => s.enabled).map(([k]) => k).sort(), ['EXPIRY_FRIDAY_MES_SHORT', 'EXPIRY_FRIDAY_SHORT']);
 });
 
 await t('root / instrument / contract lookups for all four names (MNQH27 / MESH27 with 2-digit years for 2026-12-15; the _MES_ names are MES, the others MNQ)', async () => {
@@ -189,7 +189,7 @@ await t('shouldStartReader / maybeStartReaders: weekdays only, 10:00:00-10:00:40
   assert.equal(shouldStartReader({ ...base, clock: clk(10, 0, 5, '2026-12-19', 6) }), false); assert.equal(shouldStartReader({ ...base, clock: clk(10, 0, 5, '2026-12-20', 0) }), false);
   assert.equal(shouldStartReader({ ...base, clock: clk(10, 0, 5), startedDate: '2026-12-15' }), false); assert.equal(shouldStartReader({ ...base, clock: clk(10, 0, 5), startedDate: '2026-12-14' }), true);
   assert.equal(shouldStartReader({ ...base, clock: clk(10, 0, 5), hasEvent: true }), false); assert.equal(shouldStartReader({ ...base, clock: clk(10, 0, 5), shortSession: true }), false); assert.equal(shouldStartReader({ ...base, clock: clk(10, 0, 5), sim: false }), false);
-  const noScan = { ...EXPIRY_WEEK_ORDERS, scanWhenDisabled: false };
+  const noScan = { ...EXPIRY_WEEK_ORDERS, seats: Object.fromEntries(Object.entries(EXPIRY_WEEK_ORDERS.seats).map(([k, v]) => [k, { ...v, enabled: false }])), scanWhenDisabled: false };   // every seat off explicitly (two ship on since 2026-12-13)
   assert.equal(shouldStartReader({ ...base, clock: clk(10, 0, 5) }, noScan), false, 'no seat on and no rehearsal: no reader');
   assert.equal(shouldStartReader({ ...base, clock: clk(10, 0, 5) }, seatsOn({}) ), true);
   assert.equal(shouldStartReader({ ...base, root: 'ES', clock: clk(10, 0, 5) }, { ...seatsOn({ EXPIRY_WEEK_AM_MES_LONG: { enabled: false }, EXPIRY_FRIDAY_MES_SHORT: { enabled: false } }), scanWhenDisabled: false }), false, 'ES seats off, NQ on: only NQ starts');

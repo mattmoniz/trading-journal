@@ -12,12 +12,18 @@ import {
   isAmtTellType,
   isBreakRunType,
   isBreakRetestType,
+  isCrudeApiType,
   isExpiryTradeType,
+  isGapReversalType,
+  isGoldAuctionType,
   isGoldMonthType,
   isGrindUpType,
+  isNoiseBandType,
   isOdteOrbType,
   isOobOrbType,
   isOpenHalfHourType,
+  isPayrollsAmType,
+  isRetailEveType,
   rootOfSetupType,
   isVolControlCloseType,
   isVacuumExpType,
@@ -149,6 +155,12 @@ export function isSim1SwitchExempt(setupType) {
     || isOobOrbType(setupType)   // 2026-12-12: Out-of-Balance ORB-30m MNQ/MES risk-switch trial on Sim1 (oobOrbOrders.js)
     || isGoldMonthType(setupType)   // 2026-12-13: the gold month-level rule on Sim1 (goldMonthOrders.js, MGC); without this entry every gold row would turn SHADOW as UNMAPPED
     || isExpiryTradeType(setupType)   // 2026-12-13 (register row 487): the expiry-week trades on Sim1 (expiryWeekOrders.js, MNQ + MES seats); without this entry every expiry row would turn SHADOW as UNMAPPED
+    || isCrudeApiType(setupType)   // 2026-12-14 (register row 542): the crude API seat on Sim1 (crudeApiOrders.js, 1 MCL); without this entry every row would turn SHADOW as UNMAPPED
+    || isGoldAuctionType(setupType)   // 2026-12-14 (registers 514 / 536): the gold auction short on Sim1 (goldAuctionOrders.js, 1 MGC); without this entry every row would turn SHADOW as UNMAPPED
+    || isGapReversalType(setupType)   // 2026-12-14 (registers 519 / 521): the overnight-gap reversal on Sim1 (gapReversalOrders.js, 1 MNQ); without this entry every row would turn SHADOW as UNMAPPED
+    || isNoiseBandType(setupType)   // 2026-12-13 (register rows 500 / 505): the noise-band trend rule on Sim1 (noiseBandOrders.js, 1 MNQ); without this entry every NB row would turn SHADOW as UNMAPPED
+    || isRetailEveType(setupType)   // 2026-12-15 (register row 598): the retail-sales eve trial on Sim1 (retailEveOrders.js, 1 MES / 1 MNQ); without this entry every row would turn SHADOW as UNMAPPED
+    || isPayrollsAmType(setupType)   // 2026-12-15 (register row 593): the payrolls-morning trial on Sim1 (payrollsAmOrders.js, 1 MNQ / MES / M2K); without this entry every row would turn SHADOW as UNMAPPED
     || isBreakRetestType(setupType)   // 2026-12-08: break and run's long retest add-on on Sim1 (breakRunOrders.js / breakRetest.js); judged by row 387's paper log
     || isBreakRunType(setupType)   // 2026-12-05: the cash-hours break trade on Sim1 (breakRunOrders.js); judged by its own pre-registered reads
     || isGrindUpType(setupType)   // 2026-12-06: the grind-up TRIAL on Sim1 (grindUpShadow.js, register row 336); judged by its own registered forward reads
@@ -534,7 +546,7 @@ export function evaluateOffForDay(closedTrades, poolsMap, { firstTwoOnly = true 
 /** Causal fallback MFE computation from price_bars_primary when mfe_points is NULL on custom branches. */
 async function fillMissingMfeFromBars(trades, queryFn) {
   for (const t of trades) {
-    if (t.mfe_points != null || !t.fired_at || !t.resolved_at || rootOfSetupType(t.setup_type) !== 'MNQ' || isExpiryTradeType(t.setup_type)) continue;   // MES/MGC: no NQ bars to walk; EXPIRY_ (2026-12-13): the DB's NQ bars may be the expiring contract
+    if (t.mfe_points != null || !t.fired_at || !t.resolved_at || rootOfSetupType(t.setup_type) !== 'MNQ' || isExpiryTradeType(t.setup_type) || isNoiseBandType(t.setup_type) || isGapReversalType(t.setup_type) || isPayrollsAmType(t.setup_type) || isRetailEveType(t.setup_type)) continue;   // NOISE_BAND_ (2026-12-13): MNQ order contract, never walked on the DB's NQ bars   // MES/MGC: no NQ bars to walk; EXPIRY_ (2026-12-13): the DB's NQ bars may be the expiring contract
     const { entryRef, side } = computeRiskPoints(t);
     if (!Number.isFinite(entryRef)) continue;
     try {

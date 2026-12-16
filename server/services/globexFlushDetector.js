@@ -32,30 +32,41 @@ import { query } from '../db.js';
 import { dropToTimeline } from './acdShared.js';
 import { computeFireTags, FIRE_TAG_COLS, fireTagValues } from './fireTags.js';  // F33 (2026-11-11): from the defining modules, not the route file (broke a services -> route import cycle)
 import { getBetClass } from '../config/setupTypes.js';
-import { computeBalanceAndResolution, computeEntryPace } from './flushMechanics.js';
-import { getVolumeBaseline } from './touchQuality.js';
+import { computeBalanceAndResolution, RESOLUTION_THRESHOLD } from './flushMechanics.js';
 import { checkStandardLiveGates } from './detectorLiveGates.js';
 
 const DEPARTURE_CHECK_START_MOD = 959; // 4:00 PM ET, RTH close -- departure watch begins here
-const WATCH_END_ET_MIN = 570;          // 9:30 AM ET, next RTH open -- stop watching past this
+const WATCH_END_ET_MIN = 565;          // 9:25 AM ET -- flat before RTH open
+const PREMKT_START_ET_MIN = 420;       // 7:00 AM ET -- clock split (<07:00 REV only, 07:00-09:25 CONT only)
+const THRESH_ADR = 0.08;               // volatility-scaled breakout threshold (0.08 x causal NQ ADR20)
+const MIN_REV_SPEED_30M_ADR = 0.13;    // fast 30m snap filter for overnight REV (<07:00 ET)
+const REV_HOLD_MINUTES = 240;          // 4h time-exit sweet spot for REV (capped at 09:25 ET)
+const T1_PLACEHOLDER_DIST = 1000;      // unreachable placeholder so resolveSetupsByPrice() exits at stop or expires_at
+const BENCHED_SHADOW_REASON = 'BENCHED_CLOCK_SPLIT_SHADOW';
 const ALL_SETUP_TYPES = ['GLOBEX_FLUSH_LONG', 'GLOBEX_FLUSH_SHORT', 'GLOBEX_FLUSH_REVERSAL_LONG', 'GLOBEX_FLUSH_REVERSAL_SHORT'];
 
-// FIXED 2026-09-01 (real overnight incident: a server restart at 22:54 ET on 2026-08-31 silently
-// dropped that night's armed UP-departure -- the departure-check window is 4:00-4:30 PM only, so
-// once the restart wiped the in-memory _cache, there was no way to re-arm for the rest of the
-// night, and a genuine ~530pt overnight move went completely uncaught by this mechanism). Root
-// cause: departure/firedForDeparture lived ONLY in an in-memory module variable across a ~17hr
-// watch window, with zero DB persistence -- restarts are frequent in this codebase's dev workflow
-// (339 SERVER_SHUTDOWN events in the 7 days checked), so this was never a rare edge case.
-//
-// Fix, matching rthFlushDetector.js's own already-restart-safe design exactly: RTH never caches
-// its trigger at all -- it re-derives it fresh from real bar history every single poll, so a
-// restart is harmless by construction (worst case: a redundant computation that hits
-// active_setups' own ON CONFLICT DO NOTHING and no-ops, same as this file's header already
-// documented for the resolution side but never applied to the departure side). Only `calib`
-// (backtest_flush_patterns.mjs's calibration) stays cached here -- safe/cheap to re-derive, same
-// as RTH's own optimalTargets caching.
-let _cache = { calib: null };
+let _cache = { departureDay: null, adr20: null };
+
+async function getCausalAdr20(departureDay) {
+  const { rows } = await query(`
+    SELECT AVG(rng)::float AS adr20, COUNT(*)::int AS days FROM (
+      SELECT ts::date AS d, MAX(high::float) - MIN(low::float) AS rng
+      FROM price_bars_primary
+      WHERE symbol = 'NQ' AND ts::date < $1
+        AND EXTRACT(hour FROM ts)*60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 959
+      GROUP BY ts::date
+      HAVING COUNT(*) >= 180
+      ORDER BY d DESC
+      LIMIT 20
+    ) t
+  `, [departureDay]);
+  const r = rows[0];
+  return (r && r.days >= 10 && Number.isFinite(r.adr20) && r.adr20 > 0) ? r.adr20 : null;
+}
+
+function formatNaiveEt(dt) {
+  return dt.toISOString().slice(0, 16).replace('T', ' ') + ':00';
+}
 
 // The ET calendar date whose 4:00-4:30 PM RTH close is relevant to the CURRENT poll moment --
 // "today" while it's still that same afternoon/evening, "yesterday" once past midnight and before
@@ -187,10 +198,12 @@ export async function detectGlobexFlush(io) {
     const inWindow = totalMins >= DEPARTURE_CHECK_START_MOD || totalMins < WATCH_END_ET_MIN;
     if (!inWindow) return;
 
-    if (!_cache.calib) _cache.calib = await getCalibration();
-    if (!_cache.calib) return; // backtest_flush_patterns.mjs hasn't run yet
-
     const departureDay = resolveDepartureDay(todayET, totalMins);
+    if (_cache.departureDay !== departureDay) {
+      _cache = { departureDay, adr20: await getCausalAdr20(departureDay) };
+    }
+    const adr20 = _cache.adr20;
+    const resolutionThreshold = adr20 != null ? THRESH_ADR * adr20 : RESOLUTION_THRESHOLD;
 
     // Cheap existence check FIRST -- has any GLOBEX_FLUSH*/GLOBEX_FLUSH_REVERSAL* row already
     // fired for this departure day? If so, tonight is done, skip the (relatively) more expensive
@@ -218,80 +231,55 @@ export async function detectGlobexFlush(io) {
       ORDER BY ts ASC
     `, [departure.ts]);
     const postBars = barsQ.rows;
-    if (postBars.length < 31) return; // need the 30-bar balance window plus at least one more
+    if (postBars.length < 31) return;
 
-    const res = computeBalanceAndResolution(postBars);
+    const res = computeBalanceAndResolution(postBars, resolutionThreshold);
     if (!res) return;
 
     const long = res.resolutionDir === 'UP';
     const mode = departure.dir === res.resolutionDir ? 'CONTINUATION' : 'REVERSAL';
     const setupType = mode === 'CONTINUATION' ? `GLOBEX_FLUSH_${long ? 'LONG' : 'SHORT'}` : `GLOBEX_FLUSH_REVERSAL_${long ? 'LONG' : 'SHORT'}`;
-    const calib = _cache.calib[setupType];
-    if (!calib) return; // this specific mode/direction combo hasn't been calibrated yet
 
     const resolutionBar = postBars[res.resolutionIdx];
-    const entryIdx = res.resolutionIdx;
+    const resolutionMod = resolutionBar.ts.getUTCHours() * 60 + resolutionBar.ts.getUTCMinutes();
+    const isPremkt = resolutionMod >= PREMKT_START_ET_MIN && resolutionMod < WATCH_END_ET_MIN;
 
-    // Pace: departure price/time through the entry -- known entirely at entry time.
-    const pace = computeEntryPace(departure.price, departure.ts, res.entryPrice, resolutionBar.ts);
+    // 2026-12-15 clock-split rule (Look 1571):
+    //   - Before 07:00 ET (Asia/London): REV only + fast 30m snap (>= 0.13 ADR20), 240m hold
+    //   - 07:00-09:25 ET (US Pre-Market): CONT only, hold to 09:25 ET
+    if (isPremkt && mode !== 'CONTINUATION') return;
+    if (!isPremkt && mode !== 'REVERSAL') return;
 
-    // Volume-building: bars from departure (exclusive) through the ENTRY bar (inclusive) --
-    // fully known at the moment of entry, no lookahead. Baseline keyed to the departure day
-    // (a single 90-day-trailing per-minute-of-day baseline covers the whole overnight span).
-    const volBaseline = await getVolumeBaseline(query, departureDay);
-    const preEntryBars = postBars.slice(0, entryIdx + 1);
-    const volZs = [];
-    for (const b of preEntryBars) {
-      const bl = volBaseline.get(b.mod);
-      if (bl && bl.std_vol > 0) volZs.push((Number(b.volume) - bl.avg_vol) / bl.std_vol);
-    }
-    let avgVolZ = null, volZTrend = null;
-    if (volZs.length >= 5) {
-      avgVolZ = volZs.reduce((a, b) => a + b, 0) / volZs.length;
-      const n = volZs.length, xs = Array.from({ length: n }, (_, i) => i);
-      const mx = xs.reduce((a, b) => a + b, 0) / n, my = avgVolZ;
-      let cov = 0, vx = 0, vy = 0;
-      for (let i = 0; i < n; i++) { cov += (xs[i] - mx) * (volZs[i] - my); vx += (xs[i] - mx) ** 2; vy += (volZs[i] - my) ** 2; }
-      volZTrend = (vx > 0 && vy > 0) ? cov / Math.sqrt(vx * vy) : 0;
+    if (!isPremkt && adr20 != null) {
+      const winStart = Math.max(0, res.resolutionIdx - 30);
+      let hi30 = -Infinity, lo30 = Infinity;
+      for (let i = winStart; i <= res.resolutionIdx; i++) {
+        hi30 = Math.max(hi30, postBars[i].high);
+        lo30 = Math.min(lo30, postBars[i].low);
+      }
+      if ((hi30 - lo30) < MIN_REV_SPEED_30M_ADR * adr20) return;
     }
 
-    let score = 0;
-    if (pace !== null && pace <= calib.paceCutoffPtsPerMin) score++; // NOT-fast
-    if (avgVolZ !== null && volZTrend !== null && avgVolZ > calib.avgVolZMedian && volZTrend > calib.volZTrendMedian) score++; // building
-    const targetPts = calib.tierTargets[score];
-
-    const entry = res.entryPrice; // the resolution bar's own close -- see flushMechanics.js's F3 comment
+    const entry = res.entryPrice;
     const stop = res.stopPrice;
-    const target = long ? entry + targetPts : entry - targetPts;
-    // UTC getters, NEVER .getHours()/.getDate() -- see rthFlushDetector.js's identical comment
-    // (DeepSeek review, 2026-08-27, F2) for why local getters silently wrote fired_at 4-5h early.
-    const firedAt = resolutionBar.ts.toISOString().slice(0, 16).replace('T', ' ') + ':00';
+    const target = long ? entry + T1_PLACEHOLDER_DIST : entry - T1_PLACEHOLDER_DIST;
+    const firedAt = formatNaiveEt(resolutionBar.ts);
 
-    const live = await getLiveStatus(setupType);
-    // Live-safety-gate checkpoint added 2026-09-07 -- see server/services/detectorLiveGates.js's
-    // own header for exactly which gates are included/excluded and why (this file was one of
-    // the "single biggest un-closed gap" pollers, docs/UNIFIED_LIVE_GATE_CHECKPOINT_SPEC.md).
-    // NOT scoped to CONTINUATION/REVERSAL mode -- isOppositeDirectionOpen() is roster-wide and
-    // direction-only, it doesn't need or use a family/level string at all (DeepSeek review,
-    // 2026-09-07, confirmed the mode-vs-family question is moot for the 2 gates this checkpoint
-    // actually calls).
+    const capDate = new Date(`${addOneCalendarDay(departureDay)}T09:25:00Z`);
+    const exitDate = isPremkt
+      ? capDate
+      : new Date(Math.min(resolutionBar.ts.getTime() + REV_HOLD_MINUTES * 60000, capDate.getTime()));
+    const expiresAt = formatNaiveEt(exitDate);
+
+    // Benched (2026-12-15): keep strictly SHADOW (zero live orders / never ACTIVE).
+    const live = { status: 'SHADOW', reason: BENCHED_SHADOW_REASON };
     const gateResult = await checkStandardLiveGates({ direction: long ? 'LONG' : 'SHORT', setupType });
-    if (gateResult.forceShadow && live.status !== 'SHADOW') {
-      live.status = 'SHADOW';
+    if (gateResult.forceShadow && gateResult.reason) {
       live.reason = gateResult.reason;
     }
-    // trade_date is the DEPARTURE day, not "today" -- the setup is about the value area that
-    // day's RTH close broke, even though the resolution may land after midnight. Expiry caps at
-    // that departure day's own following RTH open -- FIXED 2026-09-13 (real bug, found
-    // investigating a real ~300pt overnight flush): this was `${departureDay} 09:30:00` with no
-    // +1 day, but firedAt happens in the EVENING after that same calendar day's 9:30am already
-    // passed, so expiresAt landed BEFORE fired_at for every single fire this detector has ever
-    // produced. The one confirmed real case (id 117096, GLOBEX_FLUSH_REVERSAL_LONG, fired
-    // 2026-09-08 21:35 ET) resolved almost instantly as a flat TIME_EXPIRED (-$2) instead of
-    // tracking overnight, even though price later fell ~170pts through its own stop before ever
-    // approaching target -- the stored resolution/actual_pnl for that row (and likely every
-    // GLOBEX_FLUSH*/REVERSAL* row ever fired) was wrong/misleadingly flat as a direct result.
-    const expiresAt = `${addOneCalendarDay(departureDay)} 09:30:00`;
+    const label = isPremkt
+      ? `value-departure (${departure.dir}) premkt CONT (>=07:00 ET, 0.08 ADR), hold 09:25`
+      : `value-departure (${departure.dir}) overnight REV (<07:00 ET, fast>=0.13 ADR), 240m hold`;
     const fireTags = await computeFireTags(departureDay, 'GLOBEX', totalMins);
     const ins = await query(`
       INSERT INTO active_setups (
@@ -304,16 +292,11 @@ export async function detectGlobexFlush(io) {
       ON CONFLICT DO NOTHING
       RETURNING id, trade_date, fired_at::text as fired_at, entry_zone_low, stop_level, t1_level, t1_label
     `, [departureDay, setupType, firedAt, entry, stop, live.status, live.reason, target, expiresAt,
-        `value-departure (${departure.dir}) ${mode.toLowerCase()}, score=${score}, ${targetPts.toFixed(0)}pt target`,
-        ...fireTagValues(fireTags), getBetClass(setupType)]);
+        label, ...fireTagValues(fireTags), getBetClass(setupType)]);
 
     if (ins.rows[0]) {
-      // POC Gate tab (2026-10-25): these standalone detectors never tagged their rows with the 65pt-rotation AGREE/DISAGREE read, so they were invisible there. Observation-only.
       try { await tagRotation65ptGateShadow(ins.rows[0].id, long ? 'LONG' : 'SHORT'); } catch (_) {}
       try { await dropToTimeline(ins.rows[0]); } catch (_) {}
-      if (live.status === 'ACTIVE' && io) {
-        io.emit('setup-fired', { setupId: ins.rows[0].id, setupType, entry, stop, target, direction: long ? 'LONG' : 'SHORT' });
-      }
     }
   } catch (err) {
     console.error('[globexFlushDetector] error:', err.message);

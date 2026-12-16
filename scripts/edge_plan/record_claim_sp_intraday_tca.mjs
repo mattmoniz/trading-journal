@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-13: register row 496 (docs/SP_INTRADAY_TCA_PREREG_20261213.md). No signed outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'sp_intraday_tca_20261213', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-13', sourceFile: 'scripts/edge_plan/sp_intraday_tca.py',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/sp_intraday_tca.py run; then update this claim with the result.',
+  claimText: 'REGISTERED, NOT RUN (register row 496; frozen prereg docs/SP_INTRADAY_TCA_PREREG_20261213.md). The S&P 500 Dynamic Intraday TCA Index (launched 2023-08-14) rebuilt window by window from ES minute bars per its methodology: 13 windows a day, trend factor with the day past 0.8 pct plus spread, reset at the 15:50 to 16:05 New York window. Two counted one-sided tests on 2023-08-14..2025-05-16 (half-hour windows; closing window), Holm over 2, the same rule on 2017-06..2023-08-11 as control. Live counts: 74 closing trades (median 37 pct of the index), half-hour trades on 135 days. Odds said before the look: SHOWN about 10 pct each, LEAN about 20 pct. No result yet.' });
+console.log('claim recorded'); process.exit(0);

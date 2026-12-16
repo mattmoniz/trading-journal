@@ -156,16 +156,34 @@ function parseLine(line, contract, symbol) {
 // itself the argument for making volume the primary key and leaving contract as a
 // near-unreachable last resort. day_volume is stored alongside bar_count so the calendar is
 // self-explaining (why this contract, by how much) without re-deriving it.
+// FRESHNESS RULE ADDED 2026-12-14 (the user, after the Dec->Mar chart roll: 'figure out a way to
+// fix the issue'): volume alone is measured in OUR OWN export files, so when the user moves the
+// Sierra chart to the new contract mid-day, the old contract's file stops but already holds more
+// of that day's volume (the new chart was not open overnight) and the view kept serving the old
+// contract's last bar, frozen (12-14: Z26 stopped 07:41 with 32,603 vs H27 29,433; stale until the
+// new contract's day volume overtook it). For TODAY ONLY (CURRENT_DATE, the DB is America/New_York),
+// a contract with NO bar in the last 10 minutes ranks below the others when some contract has 5+
+// bars in that window; every past day ranks exactly as before (checked read-only 2026-12-14 against
+// the stored calendar since 2023: only 12-14 changes). A thin back month cannot trigger it (5 bars
+// in 10 minutes) and a front-month feed stall of 10+ minutes is already a freshness alarm.
 export async function reconcileContractCalendar(symbol, dateFrom, dateTo) {
   await query(`
     INSERT INTO price_bars_contract_calendar (symbol, trade_date, contract, bar_count, day_volume)
     SELECT symbol, trade_date, contract, bar_count, day_volume FROM (
-      SELECT symbol, ts::date AS trade_date, contract,
-        COUNT(*) AS bar_count, SUM(volume) AS day_volume,
-        ROW_NUMBER() OVER (PARTITION BY symbol, ts::date ORDER BY SUM(volume) DESC, COUNT(*) DESC, contract DESC) AS rn
-      FROM price_bars
-      WHERE symbol = $1 AND ts::date >= $2::date AND ts::date <= $3::date
-      GROUP BY symbol, ts::date, contract
+      SELECT g.*, ROW_NUMBER() OVER (PARTITION BY g.symbol, g.trade_date
+               ORDER BY (CASE WHEN g.trade_date = CURRENT_DATE AND g.fresh_bars = 0 AND g.others_fresh THEN 1 ELSE 0 END) ASC,
+                        g.day_volume DESC, g.bar_count DESC, g.contract DESC) AS rn
+      FROM (
+        SELECT a.*, BOOL_OR(a.fresh_bars >= 5) OVER (PARTITION BY a.symbol, a.trade_date) AS others_fresh
+        FROM (
+          SELECT symbol, ts::date AS trade_date, contract,
+            COUNT(*) AS bar_count, SUM(volume) AS day_volume,
+            COUNT(*) FILTER (WHERE ts >= LOCALTIMESTAMP - interval '10 minutes') AS fresh_bars
+          FROM price_bars
+          WHERE symbol = $1 AND ts::date >= $2::date AND ts::date <= $3::date
+          GROUP BY symbol, ts::date, contract
+        ) a
+      ) g
     ) ranked WHERE rn = 1
     ON CONFLICT (symbol, trade_date) DO UPDATE
       SET contract = EXCLUDED.contract, bar_count = EXCLUDED.bar_count, day_volume = EXCLUDED.day_volume

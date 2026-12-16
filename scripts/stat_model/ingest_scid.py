@@ -54,7 +54,8 @@ PLAUSIBLE = {
     'NQ': (1_000, 60_000), 'ES': (1_000, 15_000), 'MNQ': (1_000, 60_000),
     'VX': (5, 150), 'ZN': (60, 250), 'VIX': (5, 150),
     'RTY': (500, 5_000), 'DX': (60, 150), '6E': (0.7, 1.6),
-    'GC': (200, 20_000), 'CL': (5, 250),   # 2026-12-08: scale detection reads the first 200,000 records' median only, so CLK20's negative prints (2020-04-20) do not matter here
+    'GC': (200, 20_000), 'CL': (5, 250), 'SI': (5, 200), '6J': (0.004, 0.015), '6A': (0.5, 1.2),   # 6A dollars an AUD (row 559); SI 2026-12-14: silver dollars an ounce (row 557); 6J dollars a yen (row 558)
+      # 2026-12-08: scale detection reads the first 200,000 records' median only, so CLK20's negative prints (2020-04-20) do not matter here
 }  # ZN raw = decimal points (126.859375, 1/64 steps; checked ZNZ17/ZNH20 2026-11-30)
 MIN_FILE_AGE_S = 120  # skip files Sierra may still be writing
 
@@ -81,7 +82,7 @@ def open_records(path):
 
 def detect_scale(recs, root):
     sample = recs[: min(len(recs), 200_000)]
-    trade = sample['o'] == 0.0
+    trade = (sample['o'] == 0.0) & (sample['c'] != 0.0)   # 2026-12-14: an all-zero EMPTY record (o == c == 0; 15 in SIU12) is not a trade
     px = sample['c'][trade] if trade.any() else sample['c']
     med = float(np.median(px))
     lo, hi = PLAUSIBLE[root]
@@ -93,6 +94,7 @@ def detect_scale(recs, root):
 
 def chunk_minutes(rec, scale):
     """Minute aggregates for one chunk. Returns a DataFrame indexed by minute (int64 Unix minutes)."""
+    rec = rec[~((rec['o'] == 0.0) & (rec['c'] == 0.0))]   # 2026-12-14: drop all-zero EMPTY records (no price; SIU12 has 15) so they never become 0-price bars
     o = rec['o']
     is_first = np.abs(o - FIRST_SUB_TRADE) < SENTINEL_TOL
     is_last = np.abs(o - LAST_SUB_TRADE) < SENTINEL_TOL

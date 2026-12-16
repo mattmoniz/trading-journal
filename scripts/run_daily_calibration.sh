@@ -167,6 +167,9 @@ timed_step daily /usr/bin/node scripts/research_board_due.mjs
 # Research Lab catalog (docs/RESEARCH_LAB_DESIGN_20261204.md P1): register rows + claims + looks + blind registry -> public/lab_catalog.json,
 # public/lab_blind_registry.json; copies text and claim fields, reads no outcome labels.
 timed_step daily /usr/bin/node scripts/lab/build_catalog.mjs
+# Other markets (RTY, 6E, ZN, GC, CL) contract bars -> rolls -> stitched stores + day cards (2026-12-15: this by-hand loader was never nightly, so the RTY / ZN / 6E
+# stores went stale from 12-02/03 and the report-day paper logs + payrolls seat reader (RTY ADR20) would have read stale bars). Non-fatal; snapshots first, never edits Sierra files.
+timed_step daily bash scripts/edge_plan/load_other_markets.sh || echo "load_other_markets FAILED (non-fatal)"
 # Research Lab price refresh (P3): full-history roll -> panel -> 4-hour value area, one step at a time under a memory guard; a failure
 # stops that chain only and the store below is built from yesterday's panel.
 timed_step daily bash scripts/lab/refresh_prices.sh
@@ -178,6 +181,67 @@ timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore
 # minutes; each completed session from 2026-12-07 -> break_run_forward, BLIND counts -> public/forward_shadow_counts.json key breakRun. No order, no setup row. The ONE
 # read (60 paper trades or 2027-01-18) is a separate command and is never run from here. Non-fatal; the next night picks up any missed session.
 timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/break_run_forward.py log || echo "break_run_forward log FAILED (non-fatal)"
+# Noise-band whole-day trend rule FORWARD paper log (register rows 500 / 501, prereg docs/NOISE_BAND_MOMENTUM_PREREG_20261213.md section 8; user 2026-12-13 'If you find
+# positive setups, save them regardless'): row 500's frozen functions on each new completed NQ / ES session from 2026-12-14 -> scratch/edge_plan/noise_band_forward/log.parquet,
+# BLIND counts -> public/forward_shadow_counts.json key noiseBandPaper. No order, no setup row. The one read is a separate command, never run from here. Non-fatal.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/noise_band_forward.py log || echo "noise_band_forward log FAILED (non-fatal)"
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/ingest_cboe_iv.py --db || echo "ingest_cboe_iv FAILED (non-fatal)"
+# Noise-band VIX9D/VIX calm-day half-size FORWARD paper log (docs/NOISE_BAND_VIX9D_FORWARD_PREREG_20261214.md):
+# frozen 0.25-ADR stop + cap-2 seat rule tilted 1.0x (prior VIX9D/VIX > 252d median) / 0.5x (calm days) from 2026-12-14 ->
+# scratch/edge_plan/noise_band_vix9d_forward/sessions.parquet, BLIND counts -> public/forward_shadow_counts.json key noiseBandVix9dPaper. Non-fatal.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/noise_band_vix9d_forward.py log || echo "noise_band_vix9d_forward log FAILED (non-fatal)"
+# Volatility-filtered SHADOW forward paper log (docs/VOL_FILTERED_SHADOW_PREREG_20261214.md):
+# GLOBEX_FLUSH calm nights (prior VIX9D/VIX <= 252d median) + GRIND_UP_LONG (prior VIX < 20d MA) from 2026-12-14 ->
+# scratch/edge_plan/vol_filtered_shadow_forward/trades.parquet, BLIND counts -> public/forward_shadow_counts.json key volFilteredShadowPaper. Non-fatal.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/vol_filtered_shadow_forward.py log || echo "vol_filtered_shadow_forward log FAILED (non-fatal)"
+# Rows 503 / 504 (2026-12-13): the same save rule for the two other published rules that passed (5-minute opening-range break, ATR-band breakout): PAPER log, blind counts
+# -> public/forward_shadow_counts.json keys orb5Paper / atrBandPaper. No order, no setup row. Each rule's one read is a separate command, never run from here. Non-fatal.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/authors_rules_forward.py log || echo "authors_rules_forward log FAILED (non-fatal)"
+# Row 520 (2026-12-14): forward paper log of the overnight-gap reversal (row 519), blind counts key gapReversalPaper. No order. Non-fatal.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/authors_gap_forward.py log || echo "authors_gap_forward log FAILED (non-fatal)"
+# Three FORWARD paper logs of lead rules (register row 507; family names *_forward_20261213): weekly reset of a bank vol-target index (NQ), month-end euro P2 (6E), month-end ZN long. Same stitched minutes / daily panel
+# refresh_prices.sh just rebuilt; each completed event from 2026-12-14 -> its store, BLIND counts -> public/forward_shadow_counts.json keys weeklyVolResetPaper / monthEndEuroPaper / monthEndZnPaper. No order, no setup row.
+# The weekly log is unarmed until about 2027-06; the euro and ZN logs wait while Sierra writes no 6E / ZN bars (stale since 12-03). Each one read is a separate command, never run from here. Non-fatal.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/weekly_vol_reset_forward.py log || echo "weekly_vol_reset_forward log FAILED (non-fatal)"
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/month_end_fx_fix_forward.py log || echo "month_end_fx_fix_forward log FAILED (non-fatal)"
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/month_end_zn_forward.py log || echo "month_end_zn_forward log FAILED (non-fatal)"
+# Overnight floor-pivot shorts FORWARD paper log (register row 590; docs/OVN_FLOOR_PIVOT_SHORT_FORWARD_PREREG_20261215.md, frozen 2026-12-15): counts the SHADOW fires of 3 setup types the
+# system already writes, as priced by the tick replay (scratch/fire_sim/fire_sim_outcomes.parquet), from 2026-12-16. BLIND counts -> public/forward_shadow_counts.json key ovnFloorPivotShortPaper.
+# No order, no setup row. Its one read (100 trades or 2027-03-12) is a separate command, never run from here. Non-fatal.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/ovn_floor_pivot_short_forward.py log || echo "ovn_floor_pivot_short_forward log FAILED (non-fatal)"
+# Gold last-five-minutes FORWARD paper log (register row 514; docs/GOLD_AUCTION_LAST5_FORWARD_PREREG_20261214.md, frozen 2026-12-14): short one micro gold 10:25 -> 10:30 London, every
+# session from 2026-12-14. Rebuilds the forward gold bar store from Sierra's gold tick files (gold_month_forward.build, under its lock), freezes each complete session once, BLIND counts ->
+# public/forward_shadow_counts.json key goldAuctionPaper. No order, no setup row. Its one read (250 trades or 2027-12-17) is a separate command, never run from here. Non-fatal.
+timed_step daily scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/gold_crude/gold_auction_forward.py log || echo "gold_auction_forward log FAILED (non-fatal)"
+# Silver last-five-minutes FORWARD paper log (register row 557; study scripts/gold_crude/silver_auction_last5.py, look 1486): short one micro silver 11:55 -> 12:00 London, every London business day from 2026-12-15.
+# Rebuilds its own forward SI bar store from Sierra's silver tick files (SIU26 on, under its own lock), freezes each complete day once, BLIND counts -> public/forward_shadow_counts.json key silverAuctionPaper. No order, no setup row.
+# Its one read (250 days or 2027-12-17) is a separate command, never run from here. Non-fatal.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/gold_crude/silver_auction_forward.py log || echo "silver_auction_forward log FAILED (non-fatal)"
+# Row 560 forward paper log (gold's fresh monthly level rule on micro silver, to the 13:25 settlement; study stage_m_si.py, look 1488): reuses the SI store the line above just rebuilt, freezes each counted trade from 2026-12-15, counts only under silverMonthPaper. No orders.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/gold_crude/silver_month_forward.py log || echo "silver_month_forward log FAILED (non-fatal)"
+# Row 515 forward paper log (crude index roll; no orders): logs each roll month from 2027-01 once day 9 is complete; counts only under crudeRollPaper.
+timed_step daily scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/gold_crude/crude_index_roll_forward.py log || echo "crude_index_roll_forward log FAILED (non-fatal)"
+# Row 542 forward paper log (crude after the Tuesday 16:30 API report; docs/CRUDE_API_OVERNIGHT_FORWARD_PREREG_20261214.md): freezes each event Tuesday once Wed 10:25 bars exist; counts only under crudeApiPaper.
+timed_step daily scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/gold_crude/crude_api_forward.py log || echo "crude_api_forward log FAILED (non-fatal)"
+# Crude API Sim1 seat tape (design 9.7; 2026-12-14 review finding 1): set-once CL tape at Tue 18:05 / Wed 10:25 on the FIRE row, from the store the line above just rebuilt. Default date = yesterday, so only the Wednesday run matches a FIRE row; other nights update nothing.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/gold_crude/crude_api_live.py tape --write || echo "crude_api_live tape FAILED (non-fatal)"
+# Row 544 forward paper log (NQ with its reaction to the 13:00 Treasury auction result; docs/NQ_AUCTION_REACTION_FORWARD_PREREG_20261214.md): reads the auction calendar, freezes each complete auction day; counts only under nqAuctionPaper.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/nq_auction_forward.py log || echo "nq_auction_forward log FAILED (non-fatal)"
+# POC Rotation Join C4_IMPLIED_WIDE forward shadow paper log (docs/POC_JOIN_C4_FORWARD_PREREG_20261215.md): NQ cash top causal tercile of VXN_expected/ADR20, no-overlap, 0.12 ADR20 / 120m; blind counts under pocJoinC4Paper.
+timed_step daily scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/poc_join_c4_forward.py log || echo "poc_join_c4_forward log FAILED (non-fatal)"
+# WATCH LIST cohort 2 forward paper logs (row 578 phase B; prereg docs/WATCH_LIST_COHORT2_PREREG_20261215.md): 7 trackers (rows 546 / 571 / 573 x2 / 575 / 576 / look 1522), forward from 2026-12-16; must run BEFORE the scoreboard below.
+timed_step daily scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/watch_list_c2_forward.py log || echo "watch_list_c2_forward log FAILED (non-fatal)"
+# REPORT-DAY TRIAL BOOK paper log (register rows 593 / 594, user 2026-12-15 "build something for everything that shows"): 8 report x market cells (payrolls NQ / ES / RTY, ADP ZN, claims GC, GDP + retail SI, PPI 6E),
+# each completed forward event from 2026-12-16 -> scratch/edge_plan/release_book_forward/rows.parquet (frozen at first insert); BLIND counts -> forward_shadow_counts.json key reportBookPaper. No orders.
+timed_step daily scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/release_book_forward.py log || echo "release_book_forward log FAILED (non-fatal)"
+timed_step daily scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/release_windows_forward.py log || echo "release_windows_forward log FAILED (non-fatal)"
+# REPORT-DAY ROLLING MATRIX (register row 597, docs/RELEASE_MATRIX_PREREG_20261215.md): history panel x forward verdicts (HOLDING / FADING, counts only) per cell -> public/release_matrix.json + card key releaseMatrix in learning_monitor.json; flags a FADING Sim1 seat / book cell once.
+timed_step daily scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/release_matrix.py nightly || echo "release_matrix nightly FAILED (non-fatal)"
+# WATCH LIST scoreboard (register row 578; prereg docs/WATCH_LIST_SCOREBOARD_PREREG_20261215.md): reads the 18 forward paper logs above, scores each on an anytime-valid e-process (q 0.10 over all members), writes public/watch_list.json, flags watchlist_crossed_<key> HIGH when one crosses. Must run AFTER every member log.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/watch_list_scoreboard.py log || echo "watch_list_scoreboard log FAILED (non-fatal)"
+# Roll-volume crossover re-measure (2026-12-14, docs/ROLL_WEEK_PROCESS.md; claim roll_volume_crossover_monday_20261214): reads Sierra NQ .dly files, writes
+# scratch/roll_volume/latest.json; the rollReady health item warns if a completed roll crossed before the order switch Monday, or if this file goes stale.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/roll/roll_volume_crossover.py "$(grep -E '^SIERRA_DATA_PATH=' .env | cut -d= -f2-)" NQ --json scratch/roll_volume/latest.json > /dev/null || echo "roll_volume_crossover FAILED (non-fatal)"
 # The 10:00 push health count (register row 309, user 2026-12-05 'Yes on both'): on each forward event day of the paper log, did the first second after 10:00:00 go the
 # opening's way (raw trades written by msm-nightly at 17:15)? -> open_half_hour_push + counts key openHalfHourPush. Reads only decision columns. Non-fatal; a day without a
 # trade file is retried the next night.

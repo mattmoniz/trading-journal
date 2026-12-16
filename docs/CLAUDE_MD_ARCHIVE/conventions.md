@@ -147,6 +147,9 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-141](#cv-141) ACSIL: Sierra's scstructures.h #defines min/max, so write (std::max)(a,b); syntax-check a study on Linux with scripts/gold_crude/sierra/devtools (winshim) before handing it over.
 - [cv-142](#cv-142) GC/CL/RTY/6E 1-min bars are float32 off the tick grid (~20% exact in GC): snap prices to the tick before any level-touch test (row 482 audit; gold's result held).
 - [cv-143](#cv-143) DB `event_calendar` starts 2023; 2016-22 CPI/NFP/FOMC: `scripts/stat_model/data/event_calendar_2016_2022.csv` (not in DB).
+- [cv-144](#cv-144) After a host/WSL reboot check `/api/sierra-chart/summary`: a server started before Postgres fails the boot self-test and stays DISARMED.
+- [cv-145](#cv-145) A fixed-dollar stop cap on an ADR-scaled stop benches the seat silently as ranges rise; check the cap against today's ADR.
+- [cv-146](#cv-146) fire_sim `fired_ts` is naive ET; localize it before any UTC merge.
 
 ---
 
@@ -693,6 +696,8 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 
 - **Restarting the server disarms the Sierra Chart switch (fail-closed on every boot, `connectionManager.js`'s `forceHaltOnBoot`), so a restart silently turns off real order placement.** Found 2026-10-05: restarted several times in one session and had to re-arm each time. Before any restart, tell the user it will disarm, and re-arm only on their explicit go-ahead, never as an automatic follow-up. Check `GET /api/sierra-chart/summary` after restart. **Exception, added 2026-10-11, user-requested (`DTC_AUTO_REARM_SAFE`):** a per-profile opt-in flag (`config/dtc-accounts/*.env`) that re-arms automatically right after the fail-closed halt, if set. Deliberately an EXPLICIT allowlist, not an inferred rule off the account name/number (the user's first framing — "anything that doesn't have a valid account number" — would mean pattern-matching `DTC_TRADE_ACCOUNT`, exactly the kind of guessable heuristic the standing "do not guess" rule exists to prevent for anything real-money-adjacent). Currently set `true` on all 3 existing profiles (`sim1`, `evaluator-globex`, `evaluator-simulator`) — each independently confirmed non-real by their own header comments. **A future real-money account profile must NOT carry this flag** — the fail-closed default still applies to anything that doesn't explicitly, consciously opt in. Verified live: a real restart on Sim1 landed `armed=true`, `armedBy='auto-rearm-on-simulation-boot'` (a distinct tag from a manual `'dashboard'` arm, so the audit trail always shows which kind of arm happened).
 
+- **Addendum 2026-12-14: on a sim profile a manual halt does NOT hold.** `maybeAutoRearmAfterReconcile()` re-arms after ANY clean reconciliation (logon, the 15-minute periodic check, a terminal order transition), not only after a restart: the user's 2026-10-13 directive was 'permanently armed until otherwise stated'. Found 2026-12-14: Claude halted Sim1 at 01:18 ET because bars were still on the December contract while orders went to March (about 270 points apart); the 01:32 periodic check re-armed it and it stayed armed two hours before a wake-up noticed (nothing was placed: 0 `order_placements`, 7 fires all SHADOW). A second halt at 03:33 was undone again at 03:44. **How to apply:** to keep a sim profile off, set a dated hold: `node scripts/sierra_rearm_hold.mjs set <until ISO with offset> <by> <reason>` (file `scratch/sierra_chart_rearm_hold.json`, at most 7 days; `show` / `clear`); the automatic re-arm then waits and `/api/sierra-chart/summary` prints `Automatic re-arm is waiting: ...`. A confirmed bar-feed / order contract mismatch (`feedContractHealth` status `bad`) makes it wait too. Neither halts anything by itself: halt first (`POST /api/sierra-chart/halt`), then set the hold. Never turn `DTC_AUTO_REARM_SAFE` off to get the same effect: many gates read that flag as 'this is a Sim1 profile'. After any halt, re-read the summary 20 minutes later. Code `server/services/sierraChart/rearmHold.js`; tests `scripts/test_rearm_hold.mjs`.
+
 
 <a id="cv-103"></a>
 
@@ -793,6 +798,10 @@ Rule: when the user moves a stop by hand and it fills, resolve the row at once w
 Order-path changes (server/services/sierraChart/, strategy order services) are tested with `scripts/test_order_path_harness.mjs`: a fake DTC client (`scripts/lib/fakeDtc.mjs`) and a scratch DB schema `harness` (`./scripts/setup_order_path_harness.sh`), never the live tables.
 
 Built 2026-11-10 from the Fable whole-app audit (precondition F01-F05). The harness runs the real reconciliation.js, protection.js and orderSweep helpers against an in-memory broker book and a copy of six tables in schema `harness` (search_path=harness; `scripts/lib/orderPathHarnessEnv.mjs` refuses to run unless `current_schema()` is `harness`, moves the process into a temp dir so the kill-switch file is not the live one, and blanks the phone-alert webhook). Every scenario ends with the protection invariant: a non-zero broker position has exactly one working stop of the same size on the other side, or the app flattened it and halted. Add a scenario for any new order-path behaviour and run `npm test` (22 scenarios plus 13 other test scripts). The fake is not a TCP server: dtcClient.js wire encoding is still only checked against Sierra Chart itself.
+
+**Addendum (2026-12-14): run the full harness ALONE.** Every harness-schema test (`test_expiry_week_orders`, `test_noise_band_orders`, `test_gold_month_orders`, ...) reruns `setup_order_path_harness.sh`, which DROPs the `harness` schema: run beside the full harness, it crashed it mid-run (`relation harness.sierra_chart_reconciliation_log does not exist`). A heavy job on the same machine (a multi-GB Python study) made the timing scenarios (F01 / F04 / F05: grace periods, deadlines, rate limits) fail 7 of 18, while all 18 pass alone. A harness log that gates a restart must come from a run with nothing else heavy or harness-touching beside it.
+
+**Addendum (2026-12-14): order-path age checks use the sweep's injected `now`, never DB `NOW()`.** The harness pins its own clock (`withSwitchHarness({ now })`) and its query interceptor neutralises only the known `fired_at > NOW() - make_interval(...)` clauses. A new age computed from `NOW()` (gap seat's 30 s entry limit) read the real wall clock, saw a 2026-11-25 row as weeks old, and broke three GAP scenarios. Pass the sweep's `now` as a query parameter (`$n::timestamptz AT TIME ZONE 'America/New_York'`).
 
 <a id="cv-116"></a>
 
@@ -1002,3 +1011,91 @@ Found 2026-12-13 (row 482 check, look 1339): the stitched / per-contract 1-minut
 - **DB `event_calendar` starts 2023; 2016-22 CPI/NFP/FOMC: `scripts/stat_model/data/event_calendar_2016_2022.csv` (not in DB).**
 
 Found 2026-12-13 (DeepSeek pattern review pack, look 1346): the DB table `event_calendar` only holds events from 2023 on. The 2016-2022 FOMC / CPI / NFP dates (official Fed and BLS pages, fetched 2026-11-30) live in `scripts/stat_model/data/event_calendar_2016_2022.csv` and are kept OUT of the DB on purpose (commit 97b5c57a): `event_window_profile.mjs` measures the live blackout gate from every timed row in `event_calendar` (hr-073). A research script that reads only the DB silently treats every 2016-2022 release day as a non-event. In the incident, "long the day after CPI" looked like +0.188 ADR20 on 29 events (t 2.1, both markets) but was 2023-25 only; on the full 111 events it was NQ -0.000. Fix pattern (scripts/mining/deepseek_pack.py): union the CSV (CPI, NFP, FOMC_DECISION; FOMC_UNSCHED kept separate) with the DB rows, and assert coverage (>= 115 CPI dates 2016-2025) before use. Also `scripts/quant/data/us_cpi_empsit_release_dates_2016_2025.csv` (ALFRED) covers CPI + Employment Situation 2016-06..2025.
+
+<a id="cv-144"></a>
+
+- **After a host/WSL reboot check `/api/sierra-chart/summary`: a server started before Postgres fails the boot self-test and stays DISARMED.**
+
+**Incident (2026-12-13, Sunday).** WSL restarted at about 14:25 ET (found at 15:03: `uptime` 35 min, `dmesg -T` boot 14:27; nothing in the app log says "reboot", see hr-016). systemd started `trading-journal-server.service` at 14:24:59, before PostgreSQL accepted connections. The boot self-test's database check ran while "the database system is starting up", so the log shows `[BOOT_SELFTEST_FAILED] failures: db_rolled_back_insert` and, 40 s later, `[sierraChart.connectionManager] auto-rearm SUPPRESSED: this boot's self-test did not pass`. Sim1 stayed DISARMED: no order would have gone out at Monday's open, and nothing told the user. It was caught only because the summary was read before another task.
+
+**Fix that day.** Flat check (0 ACTIVE rows, no live `order_placements`, `/api/sierra-chart/reconcile` clean), then with the user's OK `systemctl --user restart trading-journal-server.service` at 15:05:47: `[bootSelfTest] PASSED (6 checks)`, the sim profile auto-armed, summary ARMED.
+
+**How to apply.**
+- After any host or WSL restart (or a Started with no Stopped, hr-016) read `/api/sierra-chart/summary` and grep the unit log for `BOOT_SELFTEST_FAILED` (`journalctl --user -u trading-journal-server.service`).
+- A failed self-test is fail-closed by design: do not arm by hand around it. Check flat, tell the user, restart once (cv-102; on this systemd-started server use `systemctl --user restart`, not a second `./restart.sh`).
+- Root cause still open on 2026-12-13: the unit does not wait for Postgres and the self-test does not retry a "starting up" database. It touches a safety check, so it gets a design first (OPEN_THREADS).
+
+<a id="cv-145"></a>
+
+- **A fixed-dollar stop cap on an ADR-scaled stop benches the seat silently as ranges rise; check the cap against today's ADR.**
+
+**Incident (2026-12-13).** The Sim1 prop-mirror lineup (2026-12-12, `docs/SIM1_PROP_MIRROR_DESIGN_20261212.md`) gave every seat `maxStopUsd: 200`. Two of the three seats size their stop as a fraction of ADR20, and ADR20 for NQ had risen to about 890 points:
+- STRONG_OPEN (`server/services/openHalfHourOrders.js`): stop about 445 dollars on 1 MNQ; the 200 cap is met only when ADR20 is 400 or less. 0 of the 5 stored NQ events 12-07..12-11 were under the cap.
+- VOL_CONTROL_CLOSE MNQ (`server/services/volControlCloseOrders.js`, `stopAdrFrac: 0.15`): stop about 267 dollars; needs ADR20 of 667 or less. 0 of 3 stored events under the cap.
+Both services log `enabled=true` at start and every health line looked normal, so the lineup read as "three trades live" while only OOB_ORB (its own 200-dollar risk switch) could actually send an order.
+
+**How to apply.**
+- Before saying a seat is live, compute its stop in dollars at today's ADR20 (or whatever reference the stop scales with) and compare it with the cap; say "on, but benched by the cap until ADR20 falls below X" when it fails.
+- When adding a dollar cap to a range-scaled stop, write down the ADR level at which the seat stops firing, and count how many recent stored events would have passed.
+- A cap that benches a seat is a trade-prevention gate (hr-073): it belongs in `docs/TRADE_PREVENTION_REGISTER.md` with its starvation count.
+
+<a id="cv-146"></a>
+
+- **fire_sim `fired_ts` is naive ET; localize it before any UTC merge.**
+
+**Incident (2026-12-13, register row 490).** The fire_sim work frame's `fired_ts` column is a naive timestamp in ET. `scripts/fire_sim/daily_lean_skip.py` `lean_at_fires()` parsed it with `pd.to_datetime(df['fired_ts'], utc=True)`, which stamps the ET wall-clock as UTC, so the tournament's B6 challenger looked up the lean as of 4 to 5 hours before each fire. No lookahead (it reads older data, never newer), but 588 of 5,780 skip ids differ under the corrected clock. Claim `b6_lean_clock_reads_et_as_utc_20261213`; the user chose to leave B6 as registered (decision `b6_lean_clock_20261213`), so the forward record stays one consistent rule.
+
+**How to apply.**
+- Any merge of fire_sim fires against a UTC-indexed series: `df['fired_ts'].dt.tz_localize('America/New_York').dt.tz_convert('UTC')` first (and `.dt.as_unit('ns')` before an int cast, cv-135).
+- Assert the result on one known fire (a 09:35 ET fire must land at 14:35 UTC in winter) before trusting an as-of join.
+- A challenger already running forward keeps its registered clock; fix the clock only in a new, separately registered variant.
+
+<a id="cv-142-addendum-feed"></a>
+**Addendum to cv-142 (2026-12-14 12:32 ET; CLAUDE.md is at its cap):** before wiring a live seat on a NEW market, measure that market's newest .scid record age in the Sierra instance that places the orders, and compare it with NQ's. In the SierraChart-DTC instance (port 11199, the live profile), GC / CL records ran ~610-620 s behind while NQ / ES were 4-5 s: a 10-minute delayed feed, most likely no real-time COMEX / NYMEX subscription. The gold month seat had refused every scan (GOLD_READER_STALE) since it went on, and nobody noticed until the gold auction seat was built. A file's mtime is not freshness: the delayed file is rewritten live. Decision `sierra_comex_nymex_feed_delayed_20261214`.
+
+<a id="cv-143-addendum-release-clock"></a>
+**Addendum to cv-143 (2026-12-14 13:25 ET; CLAUDE.md is at its cap):** a test built on a scheduled release clock (the API crude report at 16:30, row 542) should confirm the clock OUTCOME-BLIND before the look.
+- How: in the counts stage, compute the median volume in the 5 minutes after the clock on event days over the same window on a matched non-event weekday, year by year. Drop any year under the frozen ratio before reading outcomes.
+- Row 542 found Tuesday/Monday 16:30-16:34 crude volume 3-23x in every year 2010-2025 (`crude_api_overnight.vol_clock`).
+- The same check, run per day, tells whether a live/forward feed stamps records at exchange time or at arrival time (the Sierra crude feed is about 10 minutes delayed). A spike that shows 10 minutes late means arrival-time stamps.
+
+<a id="cv-143-addendum-sibling-events"></a>
+### Addendum (2026-12-14): check a post-hoc lead on SIBLING EVENTS before spending held-back months
+- Before offering a held-back look on a post-hoc lead, check its exact rule on unread events of the same mechanism in the same years.
+- Row 544's 10/20/30-year auction lead was checked on the 2/3/5/7-year auctions (row 547): 254 days at about 89% power, no vault spend.
+- A null there (it was) weakens the lead and saves the held-back months.
+
+<a id="cv-133-addendum-reader-own-roll"></a>
+### Addendum (2026-12-14): a seat reader that picks its OWN contract can stay on the expiring one after the app rolls
+- Some Python seat readers choose the contract themselves (e.g. `opening_half_hour_live.py` `front_today` = roll.py's volume latch: the prior session's volume leader). The app's orders and bars follow the user's rule (switch Monday of expiry week, `docs/ROLL_WEEK_PROCESS.md`).
+- 2026-12-14 (roll Monday): bars and orders were on NQH27, the strong open reader read NQZ26 (26,562.5 vs 26,845 at 09:58). Its price check (0.5 x stop distance) would have refused the order, so it failed safe, but the seat could not trade; the health item feedContract only checks bars vs orders, not readers.
+- On every roll Monday, read the `contract` column of each seat's event table (open_half_hour_events, noise_band_events, expiry_week_events, oob_orb_events, gap_reversal_events) against the order contract.
+
+<a id="cv-142-addendum-scid-quotes"></a>
+### Addendum (2026-12-14): Sierra .scid tick records carry the quote; price execution cost from it, not from an assumed spread
+- In a single-trade .scid record (nt = 1, open 0 or -inf), `high` = the ASK and `low` = the BID at the trade, `close` = the trade price. Verified 2026-12-14 on 6JH27 / SIH27 tails: 99% / 90% of ask-side trades print at `high`, bid-side at `low`; high - low = 1 tick on 94% of yen trades, but only 39% of silver trades overall (2 ticks 43%). Third-party description, not Sierra's own page (that page is gone): re-verify on any new market with the same check.
+- So a clock trade's real market-order cost can be MEASURED: buy at the ask, sell at the bid of the first tick at/after each clock (`scripts/quant/quote_fills.py`, memmap + searchsorted). 2026-12-14: Gemini's two 'clears cost at 1 tick' candidates (6J 09:55->11:00 JST, SI 11:55->12:05 London) were about break-even once quote-filled (net t 1.5 / 0.5, recent years t 0.65 / 0.55), although the mid-price move was t 5-6.
+- A spread inferred from consecutive opposite-side PRINTS is not the quoted spread (it read silver as p90 1 tick). Before rescuing any 'real but under cost' result with a cheaper cost assumption, quote-fill it.
+
+<a id="cv-026-addendum-beta-pair"></a>
+### cv-026 addendum: a dollar-equal NQ / ES pair is not market-neutral (2026-12-14)
+NQ's trailing beta to ES is about 1.26, so a dollar-equal pair traded "with the split" carries a ~0.26x market tilt in the morning's direction. Row 567 passed its frozen test (+$15.90 a pair, p 0.021) and went to +$0.19 (t 0.03) with beta-hedged legs: the pass was intraday trend continuation, not rotation. Any relative-value or pair test across index futures must print the beta-hedged version (trailing beta, causal) beside the counted one before any lead is saved.
+
+<a id="cv-124-addendum-roll-pnl"></a>
+### cv-124 addendum (2026-12-14): on a roll-mismatch day `actual_pnl` mixes contracts
+On 12-10 / 12-11 the orders filled on MNQH27 while the detector bars were still NQZ26 (about 255 points apart). The price resolver set `price_at_resolution` from the December bars and computed `actual_pnl` against the March entry fill: 5 rows wrong by up to $560 each, and one stop placed from a December level filled 0.1 s after the entry. For money, read `broker_pnl` (`pnl_source = 'BROKER'`; present on 393 of 395 real rows since 11-01), never `actual_pnl`, on any day where the order contract and the chart contract differ. Repair record: backup `active_setups_rollpnl_backup_20261214` (DB_BACKUP_CATALOG). The 12-14 contract-mismatch entry block (docs/ROLL_WEEK_PROCESS.md) prevents the entries themselves.
+
+<a id="cv-115-addendum-closing-side"></a>
+### cv-115 addendum (2026-12-15): a new venue / symbol must prove its CLOSING order live before a seat goes on
+The gold auction seat's first live fire (MGCG27 on the Trading Evaluator Sim1, 12-15 05:25 ET) went like this:
+- The SELL entry was accepted and filled, and the 05:25 BUY stop was accepted too.
+- At the clock exit the app cancelled the stop and sent a MARKET BUY exit. That exit, and every stop repair after it, was REJECTED with "Order is not allowed based on the symbol". The result was an open, unprotected short that only a hand flatten could close.
+- The harness (fake DTC) cannot see venue rules. An accepted entry proves nothing about the exit.
+
+Before a seat on a NEW symbol or venue is switched on:
+- Rehearse a full round trip (entry, stop, exit) on that exact symbol, live, while someone is watching.
+- An exit reject must halt that symbol's retries and alert at once, not loop. Here the loop ran about 300+ rejects in 45 minutes.
+- Check whether the clock exit cancels the working stop before the exit is accepted.
+
+Details: `docs/GOLD_AUCTION_SIM1_DESIGN_20261214.md`, last section.
+Likely cause (Sierra support board, unconfirmed): the real-time Trading Evaluator refuses symbols whose exchange's real-time data fee is not active on the account. A delayed feed for a symbol is therefore a warning that its orders may be refused, not only that its prices are stale.

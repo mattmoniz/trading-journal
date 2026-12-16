@@ -159,8 +159,12 @@ def is_demoted_setup(setup_type):
     # VOL_CONTROL_CLOSE_*: the 15:50 vol-control close rule on Sim1 (2026-12-08, server/services/volControlCloseOrders.js, register row 400). Not part of the main model; judged by vol_control_forward.py at 60 NQ trades.
     # OOB_ORB_*: Out-of-Balance 30m ORB MNQ/MES risk-switch on Sim1 (2026-12-12, server/services/oobOrbOrders.js). Not part of the main model B0.
     # GOLD_MONTH_*: gold's monthly-level rule, 1 MGC on Sim1 (2026-12-13, server/services/goldMonthOrders.js, register row 392). Gold prices: never priced on NQ ticks in B0 (review F1).
+    # NOISE_BAND_*: the published noise-band whole-day trend rule, 1 MNQ on Sim1 (2026-12-13, server/services/noiseBandOrders.js, register rows 500 / 505; seat ships OFF). Judged by row 501's paper log, not B0 (cv-131).
+    # GAP_REVERSAL_*: the published overnight-gap reversal, 1 MNQ on Sim1 (2026-12-14, server/services/gapReversalOrders.js, register rows 519 / 521). Judged by row 520's paper log, not B0 (cv-131).
+    # GOLD_AUCTION_*: the gold auction short, 1 MGC on Sim1 (2026-12-14, server/services/goldAuctionOrders.js, register rows 514 / 536). Gold prices: never priced on NQ ticks in B0. Judged by row 514's paper log, not B0 (cv-131).
+    # CRUDE_API_*: the crude after-the-API-report seat, 1 MCL on Sim1 (2026-12-14, server/services/crudeApiOrders.js, register row 542). Crude prices: never priced on NQ ticks in B0. Judged by row 542's paper log, not B0 (cv-131).
     # EXPIRY_WEEK_AM_* / EXPIRY_FRIDAY_*: the expiry-week morning long and expiry-Friday short, 1 MNQ or 1 MES on Sim1 (2026-12-13, server/services/expiryWeekOrders.js, register row 487; seats ship OFF). Judged by row 485's paper log, not B0.
-    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_') or st.startswith('QUIET_WAKEUP_') or st.startswith('STRONG_OPEN_') or st.startswith('BREAK_RUN_') or st.startswith('BREAK_RETEST_') or st.startswith('VOL_CONTROL_CLOSE_') or st.startswith('OOB_ORB_') or st.startswith('GOLD_MONTH_') or st.startswith('EXPIRY_WEEK_AM_') or st.startswith('EXPIRY_FRIDAY_')
+    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_') or st.startswith('QUIET_WAKEUP_') or st.startswith('STRONG_OPEN_') or st.startswith('BREAK_RUN_') or st.startswith('BREAK_RETEST_') or st.startswith('VOL_CONTROL_CLOSE_') or st.startswith('OOB_ORB_') or st.startswith('GOLD_MONTH_') or st.startswith('EXPIRY_WEEK_AM_') or st.startswith('EXPIRY_FRIDAY_') or st.startswith('NOISE_BAND_') or st.startswith('GAP_REVERSAL_') or st.startswith('GOLD_AUCTION_') or st.startswith('CRUDE_API_') or st.startswith('PAYROLLS_AM_')   # PAYROLLS_AM_* (2026-12-15, register row 593, server/services/payrollsAmOrders.js): the payrolls-morning Sim1 trial (1 MNQ / MES / M2K), judged by its own paper log, not B0 (cv-131)
 
 
 def parse_allow_types(allow_types):
@@ -207,6 +211,12 @@ def compute_blind_mask(df, registry=None):
     mask |= (st_s.str.startswith('VOL_CONTROL_CLOSE_') & (td >= '2026-12-09')).values.astype(bool)   # 2026-12-08: the 15:50 vol-control close rule on Sim1 (register row 400): counts only until its paper log's read at 60 NQ trades
     mask |= (st_s.str.startswith('GOLD_MONTH_') & (td >= '2026-12-13')).values.astype(bool)   # 2026-12-13: gold's monthly-level rule on Sim1 (register row 392, MGC): judged by its own paper log, counts only (review F1)
     mask |= ((st_s.str.startswith('EXPIRY_WEEK_AM_') | st_s.str.startswith('EXPIRY_FRIDAY_')) & (td >= '2026-12-14')).values.astype(bool)   # 2026-12-13: the expiry-week trades on Sim1 (register row 487): judged by row 485's own paper log (K1A_S / K1B_S), counts only
+    mask |= (st_s.str.startswith('NOISE_BAND_') & (td >= '2026-12-14')).values.astype(bool)   # 2026-12-13: the noise-band trend rule on Sim1 (rows 500 / 505): judged by row 501's own paper log, counts only
+    mask |= (st_s.str.startswith('GAP_REVERSAL_') & (td >= '2026-12-14')).values.astype(bool)   # 2026-12-14: the overnight-gap reversal on Sim1 (rows 519 / 521): judged by row 520's own paper log, counts only
+    mask |= (st_s.str.startswith('RETAIL_EVE_') & (td >= '2026-12-15')).values.astype(bool)   # 2026-12-15: the retail-sales eve trial on Sim1 (row 598): judged by its own read, counts only
+    mask |= (st_s.str.startswith('PAYROLLS_AM_') & (td >= '2026-12-15')).values.astype(bool)   # 2026-12-15: the payrolls-morning trial on Sim1 (row 593): judged by its own paper log, counts only
+    mask |= (st_s.str.startswith('CRUDE_API_') & (td >= '2026-12-14')).values.astype(bool)   # 2026-12-14: the crude API seat on Sim1 (row 542): judged by row 542's own paper log, counts only
+    mask |= (st_s.str.startswith('GOLD_AUCTION_') & (td >= '2026-12-14')).values.astype(bool)   # 2026-12-14: the gold auction short on Sim1 (rows 514 / 536): judged by row 514's own paper log, counts only
     reg_dates = st_s.map(reg_added)
     mask |= (reg_dates.notna() & (td >= reg_dates.astype(str))).values.astype(bool)
     if 'is_sim_forward' in df.columns and 'sim_forward_added_date' in df.columns:

@@ -1,0 +1,7 @@
+// Claim at registration (co-023), 2026-12-13: register row 494 (docs/WEEKLY_VOL_RESET_PREREG_20261213.md). No signed outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'weekly_vol_reset_20261213', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-13',
+  sourceFile: 'scripts/edge_plan/merqube_friday_reset.py',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/merqube_friday_reset.py run (logs its own look); then update this claim with the result.',
+  claimText: 'REGISTERED, NOT RUN (register row 494; frozen prereg docs/WEEKLY_VOL_RESET_PREREG_20261213.md). The weekly reset of the MerQube US Tech+ Vol Advantage Index (rulebook read first-hand: reset on the last session of the week, leverage 35 pct over one-week implied volatility capped at 5, read 14:30 to 15:00 New York, traded as a time-weighted average 15:50 to 16:00). The share of futures units to trade is computed before 15:50 from a VXN nowcast and the week move. One counted test: the dose-weighted NQ move 15:50 to 16:00 on the 197 live resets 2021-07-16..2025-05-16, one-sided; money read one MNQ on the 98 larger resets. The test finds 0.018 of ADR20 per typical reset 4 times in 5. Odds said before the look: SHOWN about 15 pct, LEAN about 20 pct, NOT SHOWN about 65 pct. No result yet.' });
+console.log('claim recorded'); process.exit(0);

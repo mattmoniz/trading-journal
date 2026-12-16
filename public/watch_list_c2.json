@@ -1,0 +1,74 @@
+{
+ "cohort": 2,
+ "size": 7,
+ "q": 0.1,
+ "bar": 70.0,
+ "ebh_rejections": 0,
+ "date": "2026-12-15",
+ "members": [
+  {
+   "key": "nq_after_hours_against",
+   "row": 546,
+   "name": "NQ against a big after-hours reaction, 18:05 to 09:24",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "vwap15_nq",
+   "row": 571,
+   "name": "Authors 15-minute VWAP trend, NQ on one MNQ",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "gold_ppi_0930",
+   "row": 573,
+   "name": "Gold with its 08:30 PPI reaction, out 09:30",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "gold_cpi_against",
+   "row": 573,
+   "name": "Gold against its 08:30 CPI reaction, out 10:30",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "nq_news_reject",
+   "row": 575,
+   "name": "NQ against a rejected report spike (REJECT arm), out 10:30",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "nq_news_out0925_against",
+   "row": 576,
+   "name": "NQ against the report move still outside the range at 09:25, out 10:30",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  },
+  {
+   "key": "nq_news_on_range_against",
+   "row": 1522,
+   "name": "NQ against a report move still beyond the overnight range at 09:34, out 10:30 (look 1522)",
+   "sessions": 0,
+   "fires": 0,
+   "verdict": "NO_DATA",
+   "status": "NO_DATA"
+  }
+ ],
+ "note": "Paper forward scoreboard: sessions, fires, status and verdict only. A verdict of PASSED means the lead crossed K / (q w) on its own forward log; promotion is the user's call."
+}

@@ -49,21 +49,32 @@ export function requestImmediateSweep(logName, setupId, { sweepFn = null, client
     await sweep(client);
   })().catch((err) => console.error(`[${logName}] immediate sweep after setup_id=${setupId} failed (the next poll will place it):`, err.message));
 }
-// Per-root busy lists (2026-12-13, gold step 1): MNQ, MES and MGC never block each other, neither by setup type nor by the broker position (order_placements.symbol).
-// The MNQ and MES SQL texts are byte-for-byte what they were before the MGC root existed; the MGC list names only GOLD_MONTH_ rows.
-const BUSY_ROOT_OF = (root) => (root === 'ES' || root === 'MES' ? 'MES' : root === 'GC' || root === 'MGC' || root === 'GOLD' ? 'MGC' : 'MNQ');
-const BUSY_SETUP_SQL = {
-  MES: `SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' OR setup_type LIKE 'OOB\\_ORB\\_MES\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
-  MGC: `SELECT setup_type FROM active_setups WHERE setup_type LIKE 'GOLD\\_MONTH\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
-  MNQ: `SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%' OR setup_type LIKE 'OOB\\_ORB\\_%') AND setup_type NOT LIKE 'OOB\\_ORB\\_MES\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
+// Per-root busy lists (2026-12-13, gold step 1; 2026-12-14 all Sim1 index seats included + optional allowSameDirection=false for MAX 1 per root):
+// MNQ, MES, MGC, MCL and M2K never block each other, neither by setup type nor by the broker position (order_placements.symbol).
+// MCL (2026-12-14, docs/CRUDE_API_SIM1_DESIGN_20261214.md section 9 item 2) has its own list. A root this function does not know THROWS (fail closed): the old default sent every unknown root to the MNQ list, which is how a new instrument silently becomes MNQ.
+const BUSY_ROOT_MAP = Object.freeze({ NQ: 'MNQ', MNQ: 'MNQ', ES: 'MES', MES: 'MES', GC: 'MGC', MGC: 'MGC', GOLD: 'MGC', CL: 'MCL', MCL: 'MCL', RTY: 'M2K', M2K: 'M2K' });   // RTY / M2K (2026-12-15, register row 593): the Russell micro has its own list, never the MNQ one
+export const BUSY_ROOT_OF = (root) => {
+  if (root == null) return 'MNQ';   // the caller passed no root (the legacy NQ-family default)
+  const r = BUSY_ROOT_MAP[root];
+  if (!r) throw new Error(`isBusyAcrossFamilies: unknown root ${JSON.stringify(root)} (add it to BUSY_ROOT_MAP / BUSY_SETUP_SQL)`);
+  return r;
 };
-export async function isBusyAcrossFamilies(direction = null, { root = 'NQ' } = {}) {
-  const d = direction === 1 || direction === 'LONG' ? 'LONG' : direction === -1 || direction === 'SHORT' ? 'SHORT' : null;
+export const BUSY_SETUP_SQL = {
+  MES: `SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' OR setup_type LIKE 'OOB\\_ORB\\_MES\\_%' OR setup_type LIKE 'EXPIRY\\_FRIDAY\\_MES\\_%' OR setup_type LIKE 'EXPIRY\\_WEEK\\_AM\\_MES\\_%' OR setup_type LIKE 'PAYROLLS\\_AM\\_MES\\_%' OR setup_type LIKE 'RETAIL\\_EVE\\_MES\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
+  M2K: `SELECT setup_type FROM active_setups WHERE setup_type LIKE 'PAYROLLS\\_AM\\_M2K\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
+  MGC: `SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'GOLD\\_MONTH\\_%' OR setup_type LIKE 'GOLD\\_AUCTION\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
+  MCL: `SELECT setup_type FROM active_setups WHERE setup_type LIKE 'CRUDE\\_API\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
+  MNQ: `SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%' OR setup_type LIKE 'OOB\\_ORB\\_%' OR setup_type LIKE 'NOISE\\_BAND\\_%' OR setup_type LIKE 'GAP\\_REVERSAL\\_%' OR setup_type LIKE 'STRONG\\_OPEN\\_%' OR setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_%' OR setup_type LIKE 'EXPIRY\\_FRIDAY\\_%' OR setup_type LIKE 'EXPIRY\\_WEEK\\_AM\\_%' OR setup_type LIKE 'PAYROLLS\\_AM\\_NQ\\_%' OR setup_type LIKE 'RETAIL\\_EVE\\_NQ\\_%') AND setup_type NOT LIKE 'OOB\\_ORB\\_MES\\_%' AND setup_type NOT LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' AND setup_type NOT LIKE 'EXPIRY\\_FRIDAY\\_MES\\_%' AND setup_type NOT LIKE 'EXPIRY\\_WEEK\\_AM\\_MES\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
+};
+export async function isBusyAcrossFamilies(direction = null, { root = 'NQ', allowSameDirection = true } = {}) {
+  const d = !allowSameDirection
+    ? null
+    : (direction === 1 || direction === 'LONG' ? 'LONG' : direction === -1 || direction === 'SHORT' ? 'SHORT' : null);
   const r = BUSY_ROOT_OF(root);
   const a = await query(BUSY_SETUP_SQL[r]);
   if (d == null) { if (a.rows.length) return true; }
   else if (a.rows.some((r) => !r.setup_type.endsWith(`_${d}`))) return true;                     // an opposite-direction (or unclassifiable) row is open
-  const o = await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE AND ${symbolIsRootSql(r)}`);   // per-symbol/root: MNQ, MES and MGC never block each other
+  const o = await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE AND ${symbolIsRootSql(r)}`);   // per-symbol/root: MNQ, MES, MGC and MCL never block each other
   if (d == null) return o.rows.length > 0;
   const want = d === 'LONG' ? 'BUY' : 'SELL';
   return o.rows.some((r) => r.purpose !== 'ENTRY' || r.side !== want);                             // an opposite-side entry, or a non-entry row holding the position, blocks
@@ -71,9 +82,10 @@ export async function isBusyAcrossFamilies(direction = null, { root = 'NQ' } = {
 
 /**
  * The service shell. cfg = the service's own config object (read live: .enabled, .pollMs); pauseKindSql = the WHERE fragment over amt_tell_alarms.kind that restores the
- * day's self-pause after a restart; statusExtra() = fields added to the status object (tracks / override).
+ * day's self-pause after a restart; statusExtra() = fields added to the status object (tracks / override);
+ * pauseSinceSql = the lower bound of the restore (default: today's midnight; an overnight seat passes its SESSION start, 18:00 ET, so a pause raised Tuesday evening survives a Wednesday restart).
  */
-export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra = () => ({}), onStart = null }) {
+export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra = () => ({}), onStart = null, pauseSinceSql = 'CURRENT_DATE::timestamp' }) {
   const state = { lastRunAt: null, lastError: null, selfPaused: null, runs: 0, linked: 0, skipped: 0, resolved: 0, problem: null };
   const alarmSeen = new Map();
   let timer = null, running = false;
@@ -92,7 +104,7 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
   // The self-pause survives a restart: any pausing alarm raised today (ET) re-pauses the service until the next trading day (clear it deliberately by deleting today's alarm rows).
   async function loadPause() {
     if (state.selfPaused) return;
-    const r = (await query(`SELECT kind FROM amt_tell_alarms WHERE ${pauseKindSql} AND at >= CURRENT_DATE::timestamp ORDER BY at DESC LIMIT 1`)).rows[0];
+    const r = (await query(`SELECT kind FROM amt_tell_alarms WHERE ${pauseKindSql} AND at >= ${pauseSinceSql} ORDER BY at DESC LIMIT 1`)).rows[0];
     if (r) { state.selfPaused = `${r.kind} (restored from today's alarms)`; console.error(`[${logName}] SELF-PAUSED on start: ${state.selfPaused}`); }
   }
 

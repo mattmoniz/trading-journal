@@ -728,7 +728,7 @@ export function resolveSetupType(rawType, lv, { sessionOpenPrice, prevRthClose }
 // and the backstop won ~1 in 5 times (7 of 36 POC_ROTATION_JOIN timeouts since 2026-09-15),
 // mislabeling real designed-exit wins as MARK_TO_MARKET -- which REAL_TRADE_FILTER excludes,
 // silently undercounting real N/EV (test_invariants.mjs check [26]).
-export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_', 'ODTE_ORB_', 'GRIND_UP_', 'QUIET_WAKEUP_', 'STRONG_OPEN_', 'BREAK_RUN_', 'BREAK_RETEST_', 'VOL_CONTROL_CLOSE_', 'OOB_ORB_', 'GOLD_MONTH_', 'EXPIRY_WEEK_AM_', 'EXPIRY_FRIDAY_']);   // GOLD_MONTH_ (2026-12-13, goldMonthOrders.js): clock exit at expires_at (13:29:50 ET), flattened by sweepExits
+export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_', 'ODTE_ORB_', 'GRIND_UP_', 'QUIET_WAKEUP_', 'STRONG_OPEN_', 'BREAK_RUN_', 'BREAK_RETEST_', 'VOL_CONTROL_CLOSE_', 'OOB_ORB_', 'GOLD_MONTH_', 'EXPIRY_WEEK_AM_', 'EXPIRY_FRIDAY_', 'NOISE_BAND_', 'GAP_REVERSAL_', 'GOLD_AUCTION_', 'CRUDE_API_', 'PAYROLLS_AM_', 'RETAIL_EVE_']);   // RETAIL_EVE_ (2026-12-15, register row 598): clock exit 15:55:00 ET at expires_at, flattened by sweepExits. PAYROLLS_AM_ (2026-12-15, register row 593): clock exit at expires_at (09:30 / 10:30 ET), flattened by sweepExits. NOISE_BAND_ (2026-12-13, noiseBandOrders.js): clock exit 16:00 (TIMEOUT_EXIT) and rule exits at a half-hour check (RULE_EXIT). GOLD_MONTH_ (2026-12-13, goldMonthOrders.js): clock exit at expires_at (13:29:50 ET), flattened by sweepExits
 
 // AMT_TELL_LONG/SHORT (2026-10-28, Stage 2 of the live node-ladder tell detector, docs/AMT_TELL_LIVE_PROJECT_SPEC_20261028.md section 11): rows written by server/services/amtTellOrders.js from
 // amt_tell_trades (V1 book, split bar reading). Explicit, sim-only exemption from the LIVE_ROSTER / SETUP_STATUS suppression sets (user authorisation 2026-10-28, decision
@@ -797,14 +797,74 @@ export const EXPIRY_WEEK_AM_PREFIX = 'EXPIRY_WEEK_AM_';
 export const EXPIRY_FRIDAY_PREFIX = 'EXPIRY_FRIDAY_';
 export const isExpiryTradeType = (setupType) => typeof setupType === 'string' && (setupType.startsWith(EXPIRY_WEEK_AM_PREFIX) || setupType.startsWith(EXPIRY_FRIDAY_PREFIX));
 export const isExpiryMesType = (setupType) => isExpiryTradeType(setupType) && setupType.includes('_MES_');
-export const isMesSetupType = (setupType) => isVolControlCloseMesType(setupType) || isOobOrbMesType(setupType) || isExpiryMesType(setupType);
+// NOISE_BAND_LONG / NOISE_BAND_SHORT (2026-12-13, register row 500/505, docs/NOISE_BAND_SIM1_DESIGN_20261213.md): the published noise-band whole-day trend rule on Sim1, 1 MNQ, written by server/services/noiseBandOrders.js
+// (shipped enabled:false). MNQ root (rootOfSetupType default). Stop = a distance from the FILL (protection.js), exits = the rule's half-hour checks (RULE_EXIT) and the 16:00 clock. NOT in MARKET_MECHANICS_PREFIXES, NOT in isPropPortfolioSetup.
+export const NOISE_BAND_PREFIX = 'NOISE_BAND_';
+export const isNoiseBandType = (setupType) => typeof setupType === 'string' && setupType.startsWith(NOISE_BAND_PREFIX);
+// GAP_REVERSAL_LONG / GAP_REVERSAL_SHORT (2026-12-14, register rows 519 / 521, docs/GAP_REVERSAL_SIM1_DESIGN_20261214.md): the published overnight-gap reversal, a 09:30:00 market entry against the gap, out 10:00:00,
+// 1 MNQ on Sim1, written by server/services/gapReversalOrders.js. MNQ root (rootOfSetupType default). Stop = 0.75 x ADR20 from the FILL (protection.js). The ONE type allowed to enter in the 09:30:00-09:34:59 dead zone (user 2026-12-14).
+export const GAP_REVERSAL_PREFIX = 'GAP_REVERSAL_';
+export const isGapReversalType = (setupType) => typeof setupType === 'string' && setupType.startsWith(GAP_REVERSAL_PREFIX);
+// Operational deadline (not a statistical cutoff): the gap seat's research entry is the 09:30:00 open; its row's fired_at is 09:30:00 sharp. The service refuses an event older than this at insert
+// (SKIPPED_LATE) and the sweep refuses to (re)try the entry once the row is older than this (review 2026-12-14: a transient refusal could otherwise retry until fired_at + ENTRY_LOOKBACK_MINUTES).
+export const GAP_REVERSAL_ENTRY_MAX_AGE_SEC = 30;
+// PAYROLLS_AM_NQ_LONG/SHORT (1 MNQ), PAYROLLS_AM_MES_LONG/SHORT (1 MES), PAYROLLS_AM_M2K_LONG/SHORT (1 M2K, a NEW root) (2026-12-15, register row 593; the rule is scripts/edge_plan/release_grid_book.py trades() for NFP): on a
+// nonfarm-payrolls morning trade AGAINST the first 5-minute reaction (08:30 release), market entry 08:35:00 ET, clock exit 09:30:00 (NQ, RTY) / 10:30:00 (ES), safety stop 0.25 x full-session ADR20 from the
+// FILL (protection.js). A labelled Sim1 TRIAL (user 2026-12-15 ~19:15 ET: 'build something for everything that shows ... and apply it'), written by server/services/payrollsAmOrders.js. Shipped enabled:false.
+export const PAYROLLS_AM_PREFIX = 'PAYROLLS_AM_';
+export const PAYROLLS_AM_MES_PREFIX = 'PAYROLLS_AM_MES_';
+export const PAYROLLS_AM_M2K_PREFIX = 'PAYROLLS_AM_M2K_';
+export const isPayrollsAmType = (setupType) => typeof setupType === 'string' && setupType.startsWith(PAYROLLS_AM_PREFIX);
+export const isPayrollsAmMesType = (setupType) => typeof setupType === 'string' && setupType.startsWith(PAYROLLS_AM_MES_PREFIX);
+export const isPayrollsAmM2kType = (setupType) => typeof setupType === 'string' && setupType.startsWith(PAYROLLS_AM_M2K_PREFIX);
+// Operational deadline (not a statistical cutoff): the research entry is the OPEN of the 08:35 bar and the row's fired_at is 08:35:00 sharp; the reader needs the 08:34 bar to complete, so the event lands a
+// few seconds after fired_at. The service refuses an event older than this at insert (SKIPPED_LATE) and the sweep refuses to (re)try the entry once the row is older than this.
+export const PAYROLLS_AM_ENTRY_MAX_AGE_SEC = 60;
+// Hard stop = this x full-session ADR20 (points), measured from the fill (register row 593: the house stop of release_grid_book.py STOP). The reader (scripts/edge_plan/payrolls_am_live.py STOP_MULT) carries the
+// same value into the event row; the unit test compares the two.
+export const PAYROLLS_AM_STOP_MULT = 0.25;
+// RETAIL_EVE_NQ_LONG (1 MNQ) / RETAIL_EVE_MES_LONG (1 MES) (2026-12-15, register rows 595 / 598, held-back look 1603; the study is scripts/edge_plan/release_windows.py window_values DAY_BEFORE for the RETAIL report):
+// on the session whose NEXT trading session is an advance-retail-sales day (08:30 ET) go LONG at the OPEN of the 09:30 bar (market, 09:30:00 ET), clock exit 15:55:00 ET (the study's price_at(15:55)), a
+// catastrophe-only stop RETAIL_EVE_STOP_MULT x full-session ADR20 from the FILL (protection.js; the study had NO stop). A labelled Sim1 TRIAL (user 2026-12-15 ~21:00 ET: 'Can't you just build it all now?'),
+// written by server/services/retailEveOrders.js. Shipped enabled:false; MES only by default (the MNQ leg is off unless RETAIL_EVE_MNQ_ORDERS=true). The ONLY other type allowed to enter inside the 09:30:00-09:34:59
+// dead zone besides GAP_REVERSAL_ (service-written row, no gate reads a time window; see TRADE_PREVENTION_REGISTER).
+export const RETAIL_EVE_PREFIX = 'RETAIL_EVE_';
+export const RETAIL_EVE_MES_PREFIX = 'RETAIL_EVE_MES_';
+export const isRetailEveType = (setupType) => typeof setupType === 'string' && setupType.startsWith(RETAIL_EVE_PREFIX);
+export const isRetailEveMesType = (setupType) => typeof setupType === 'string' && setupType.startsWith(RETAIL_EVE_MES_PREFIX);
+// Operational deadline (not a statistical cutoff): the research entry is the OPEN of the 09:30 bar and fired_at is 09:30:00 sharp; the reader decides at 09:30:00.5 and the event lands a few seconds later.
+export const RETAIL_EVE_ENTRY_MAX_AGE_SEC = 60;
+// Catastrophe-guard stop = this x full-session ADR20 (points), from the fill (brief 2026-12-15: the study had no stop). The reader (scripts/edge_plan/retail_eve_live.py STOP_MULT) carries the same value into the event row; the unit test compares the two.
+export const RETAIL_EVE_STOP_MULT = 0.50;
+export const isMesSetupType = (setupType) => isVolControlCloseMesType(setupType) || isOobOrbMesType(setupType) || isExpiryMesType(setupType) || isPayrollsAmMesType(setupType) || isRetailEveMesType(setupType);
 // GOLD_MONTH_LONG / _SHORT (2026-12-13, docs/GOLD_MONTH_LEVEL_SIM1_DESIGN_20261213.md): the gold month-level rule, traded as MGC, written by server/services/goldMonthOrders.js (shipped enabled:false).
 // Step 1 added the prefix and the root lookup; step 2 added the service and the five-place wiring (cv-076): isAmtTellSimExempt below, DESIGNED_TIMEOUT_EXIT_PREFIXES, resolveSetups, setupExpiry, orderSweep.
 export const GOLD_MONTH_PREFIX = 'GOLD_MONTH_';
 export const isGoldMonthType = (setupType) => typeof setupType === 'string' && setupType.startsWith(GOLD_MONTH_PREFIX);
-/** Which instrument a setup type trades: 'MES' | 'MGC' | 'MNQ' (the default, as before). The one lookup every "is this MES?" site should read (cv-079); config/instruments.js builds on it. */
-export const rootOfSetupType = (setupType) => (isMesSetupType(setupType) ? 'MES' : isGoldMonthType(setupType) ? 'MGC' : 'MNQ');
-export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType) || isOpenHalfHourType(setupType) || isBreakRunType(setupType) || isBreakRetestType(setupType) || isGrindUpType(setupType) || isVolControlCloseType(setupType) || isOobOrbType(setupType) || isGoldMonthType(setupType) || isExpiryTradeType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
+// GOLD_AUCTION_SHORT (2026-12-14, register rows 514 / 536, docs/GOLD_AUCTION_SIM1_DESIGN_20261214.md): SHORT 1 MGC at 10:25:00 London, flat by 10:29:55 London (the five minutes before the London
+// morning auction), written by server/services/goldAuctionOrders.js. MGC root (rootOfSetupType). Stop = GOLD_AUCTION_STOP_MULT x ADR20 from the FILL (protection.js).
+export const GOLD_AUCTION_PREFIX = 'GOLD_AUCTION_';
+export const isGoldAuctionType = (setupType) => typeof setupType === 'string' && setupType.startsWith(GOLD_AUCTION_PREFIX);
+// Operational deadline (not a statistical cutoff): the edge IS the five minutes, so a late fill is not taken. The service refuses an event older than this at insert (SKIPPED_LATE) and the sweep
+// refuses to (re)try the entry once the row is older than this (same mechanism as GAP_REVERSAL_ENTRY_MAX_AGE_SEC; design section 4).
+export const GOLD_AUCTION_ENTRY_MAX_AGE_SEC = 30;
+// Hard stop = this x ADR20 (points), measured from the fill (design section 5: tail protection derived from the held-back months, recalibrated from the forward paper log at its read, hr-003).
+// The reader (scripts/gold_crude/gold_auction_live.py STOP_MULT) carries the same value into the event row; the unit test compares the two.
+export const GOLD_AUCTION_STOP_MULT = 0.10;
+// CRUDE_API_LONG / _SHORT (2026-12-14, register row 542, docs/CRUDE_API_SIM1_DESIGN_20261214.md): on an event Tuesday go WITH the 16:30-17:00 New York move in front-month crude, 1 MCL, market order at
+// 18:05:00 New York, hard stop CRUDE_API_STOP_MULT x ADR20 from the FILL, flat by clock at Wednesday 10:25:00 New York (before the 10:30 government report). Written by server/services/crudeApiOrders.js.
+// MCL root (rootOfSetupType; a NEW root: instruments.js SYMBOL_ROOT_PREFIXES, design section 9 item 1). The row's trade_date is the WEDNESDAY session it trades in (design 9.9).
+export const CRUDE_API_PREFIX = 'CRUDE_API_';
+export const isCrudeApiType = (setupType) => typeof setupType === 'string' && setupType.startsWith(CRUDE_API_PREFIX);
+// Operational deadline (not a statistical cutoff; design section 4 item 4): the hold is 16 hours, so a fill a few minutes late is the same trade and a fill hours late is not. The service refuses an
+// event older than this at insert (SKIPPED_LATE) and the sweep refuses to (re)try the entry once the row is older than this.
+export const CRUDE_API_ENTRY_MAX_AGE_SEC = 300;
+// Hard stop = this x ADR20 (points), measured from the fill (design section 4 item 5: register look 1462, the move against the trade reached it on 14% of trades; recalibrated from the forward paper log at
+// its read, hr-003). The reader (scripts/gold_crude/crude_api_live.py STOP_MULT) carries the same value into the event row; the unit test compares the two.
+export const CRUDE_API_STOP_MULT = 0.60;
+/** Which instrument a setup type trades: 'MES' | 'MGC' | 'MCL' | 'M2K' | 'MNQ' (the default, as before). The one lookup every "is this MES?" site should read (cv-079); config/instruments.js builds on it. */
+export const rootOfSetupType = (setupType) => (isMesSetupType(setupType) ? 'MES' : (isGoldMonthType(setupType) || isGoldAuctionType(setupType)) ? 'MGC' : isCrudeApiType(setupType) ? 'MCL' : isPayrollsAmM2kType(setupType) ? 'M2K' : 'MNQ');
+export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType) || isOpenHalfHourType(setupType) || isBreakRunType(setupType) || isBreakRetestType(setupType) || isGrindUpType(setupType) || isVolControlCloseType(setupType) || isOobOrbType(setupType) || isGoldMonthType(setupType) || isExpiryTradeType(setupType) || isNoiseBandType(setupType) || isGapReversalType(setupType) || isGoldAuctionType(setupType) || isCrudeApiType(setupType) || isPayrollsAmType(setupType) || isRetailEveType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 
 /**
  * Pure classification of setup_type into market-mechanics vs level vs structure vs other (2026-11-18).
