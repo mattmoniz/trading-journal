@@ -66,7 +66,7 @@ LIVE_ROSTER_GATE.enabled = true;
   __setLiveRosterForTest({ state: 'EMPTY', types: new Set(), runDate: null });
   // 2026-12-05: the list is read from the live map (the typed copy had kept FLOOR_PIVOT_FADE_SHORT_OVERNIGHT after it was set sim1:false on 2026-11-23, failing since).
   const onSim1 = [...SIM_FORWARD_TEST.entries()].filter(([, m]) => m.sim1 !== false).map(([t]) => t), offSim1 = [...SIM_FORWARD_TEST.entries()].filter(([, m]) => m.sim1 === false).map(([t]) => t);
-  ok(onSim1.includes('STOP_SWEEP_LONG') && !onSim1.includes('GLOBEX_VWAP_FADE_SHORT') && offSim1.includes('FLOOR_PIVOT_FADE_SHORT_OVERNIGHT'), 'A30: the live map has both kinds (the checks below are not vacuous)');
+  ok(onSim1.includes('STOP_SWEEP_LONG') && !onSim1.includes('GLOBEX_VWAP_FADE_SHORT') && offSim1.length > 0 && !offSim1.includes('FLOOR_PIVOT_FADE_SHORT_OVERNIGHT'), 'A30: the live map has both kinds (the checks below are not vacuous)');
   for (const t of offSim1) ok(!isSimForwardTest(t) && (await checkLiveRoster(t)).blocked, `A30: ${t} (sim1:false) is NOT roster-exempt`);
   for (const t of onSim1) {
     ok(isSimForwardTest(t) && !(await checkLiveRoster(t)).blocked, `A30: ${t} is roster-exempt with an EMPTY roster`);

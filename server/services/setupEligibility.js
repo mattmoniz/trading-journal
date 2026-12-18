@@ -118,20 +118,16 @@ export const LIVE_ROSTER_GATE = { enabled: true, addedDate: '2026-10-21' };
 // so they can send Sim1 orders while the roster is empty. SETUP_STATUS / DOW / CAPITAL_EXPOSURE_OVERRIDE / time-window overrides still apply. Read once at 60 resolved
 // live rows per stream; remove the entry (back to SHADOW) if the read fails. Sim1 is a simulator account (no money): this is not an evaluation-account setting.
 export const SIM_FORWARD_TEST = new Map([
-  ['IB_HIGH_FADE_SHORT', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
+  // 2026-12-17 ~15:55 ET, user ('remove them from the test'; level fades off entirely, 'I assume there is no value in those setups'): the 7 level-fade streams left this test
+  // (IB_HIGH_FADE_SHORT, FLOOR_PIVOT / FLOOR_R1 / PD_SESSION_MID _FADE_SHORT_OVERNIGHT, CAM_S1_FADE_LONG, PD_LOW_FADE_SHORT, FLOOR_R3_FADE_SHORT). They now fall under the
+  // fade log-only gate below (no Sim1 order). Their end-of-test read: docs/OPEN_THREADS.md 2026-12-17. A separate switch stopping fade rows altogether follows (built 12-17 evening).
   ['STOP_SWEEP_LONG', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
   ['STOP_SWEEP_SHORT', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
-  ['FLOOR_PIVOT_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 , sim1: false}],
   // GLOBEX_VWAP_FADE_SHORT (A30b) left 2026-12-06: its one read at 60 filled entries said BACK TO SHADOW (look 1011, reports/sim_forward_reads/GLOBEX_VWAP_FADE_SHORT.json; the user's go of
   // 2026-12-05 for exactly this case). It now falls under the fade log-only gate below like every other fade: rows are still written and still resolve, no order is sent.
   ['MAJOR_PIVOT_DEFENDED_BREAK_SHORT', { addedDate: '2026-11-13', prereg: 'A30c', readAt: 30 , sim1: false}],   // user go 2026-11-13 'make major pivot short live'
   ['OPEN_DRIVE_LONG', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
-  ['FLOOR_R1_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
   ['VALUE_AREA_RESPONSIVE_SHORT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 , sim1: false}],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
-  ['PD_SESSION_MID_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 , sim1: false}],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
-  ['CAM_S1_FADE_LONG', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 , sim1: false}],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
-  ['PD_LOW_FADE_SHORT', { addedDate: '2026-11-23', prereg: 'A30e', readAt: 30 }],   // user 2026-11-23 ~21:10 ET: keep the profitable setups on Sim1 (fire_sim LIVE shrunk +$9.90, CI80 [0.8, 19.0], n 28)
-  ['FLOOR_R3_FADE_SHORT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 , sim1: false}],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
 ]);
 // Roster-exempt ONLY on a simulated profile (2026-11-15, outside review): same DTC_AUTO_REARM_SAFE opt-in the tell / vacuum exemption uses (setupTypes.js isAmtTellSimExempt), so switching the
 // account to an evaluator or live profile drops all 12 types back behind the roster instead of letting unvalidated setups send real-money orders.
@@ -151,6 +147,14 @@ export const MARKET_MECHANICS_SIM1_EXCLUDED = new Map([
 // SIM_FORWARD_TEST types keep their own frozen rules (the same exemption the replay used). Kill switch: enabled:false. Register: docs/TRADE_PREVENTION_REGISTER.md section B.
 export const SIM1_FADE_LOG_ONLY = { enabled: true, addedDate: '2026-12-05', reason: 'GUARD_FADE_LOG_ONLY' };
 export const isSim1FadeLogOnly = (t) => SIM1_FADE_LOG_ONLY.enabled === true && typeof t === 'string' && t.includes('_FADE') && !SIM_FORWARD_TEST.has(t);
+// LEVEL FADE ROWS OFF (2026-12-17, user: 'turn off the level fade trades from firing in shadow. I just want to track the levels alone and use them as reference for setups when applicable').
+// Every `_FADE` setup type (RTH + Globex: *_FADE_LONG/SHORT, *_OVERNIGHT, *_TRAIL, *_GAP_UP/DOWN, GLOBEX/RTH_VWAP_FADE, ZONE_EDGE_FADE; NO exemption, the SIM_FORWARD_TEST fades included)
+// writes NO active_setups row at all, neither ACTIVE nor SHADOW, at every detection insert site that can carry one (acd.js: detectGlobexSetup, RTH cluster-sibling credit, suppressed audit,
+// early-touch backfill, main active slot; shadowPersister.js). Logged once per process per trade_date + type to gated_candidates (gate LEVEL_FADE_ROWS_OFF). The levels themselves
+// (level_prices, developing_value_log, keepLevels confluence / approach events, the Globex confluence count) are untouched. A fade that wins the RTH active slot still holds it for that
+// poll (no row, no setup served), so no other type's decision changes. Kill switch: enabled:false (rows resume after a restart). Register: docs/TRADE_PREVENTION_REGISTER.md.
+export const LEVEL_FADE_ROWS_OFF = { enabled: true, addedDate: '2026-12-17', reason: 'LEVEL_FADE_ROWS_OFF' };
+export const isLevelFadeRowOff = (t) => LEVEL_FADE_ROWS_OFF.enabled === true && typeof t === 'string' && t.includes('_FADE');
 // SIM1 TRADE ROSTER (2026-12-05, user: "lets switch sim1 away from b0 only to these sets up and review them weekly"; design + prereg docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md,
 // register row 319). Sim1 trades ONLY the types in this map. Every other type is log-only there: its row is still written and still resolves (cv-125 / cv-127), no order is sent.
 // The main model (B0) keeps running on paper as the yardstick. One predicate, read by every check: row creation (isSimForwardTest / isMarketMechanicsSimExempt below: an off-roster

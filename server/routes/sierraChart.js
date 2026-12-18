@@ -54,12 +54,35 @@ router.get('/sierra-chart/status', async (req, res) => {
 // GET /api/sierra-chart/summary -- plain-text block for Home Assistant's markdown card
 // (same convention as /api/setups/today-summary: HA's REST sensor can't iterate JSON).
 // Exposed through the Cloudflare tunnel via an exact-path rule; keep it text-only.
-router.get('/sierra-chart/summary', (req, res) => {
+router.get('/sierra-chart/summary', async (req, res) => {
   const armed = killSwitch.isArmed();
   const st = killSwitch.getState();
   const lines = [
     armed ? '🟢 ARMED — placing real orders on Sim1' : '🔴 DISARMED — no real orders will be placed',
   ];
+  // Open Sim1 positions (2026-12-16, user: "i still dont see anything on the homeassistant dashboard reflecting this trade in live"): the app's own
+  // filled ENTRY rows still marked open, with the working broker STOP. The Session Timeline card mixes the one real trade into every SHADOW row; this
+  // card names it. A failed lookup is shown, never hidden (cv-103).
+  try {
+    const pos = await query(`
+      SELECT s.setup_type, e.symbol, e.side, e.filled_quantity AS qty, e.avg_fill_price AS fill,
+             to_char(e.submitted_at, CASE WHEN e.submitted_at::date = CURRENT_DATE THEN 'HH24:MI' ELSE 'MM-DD HH24:MI' END) AS since,
+             s.t1_level AS target, to_char(s.expires_at, 'HH24:MI') AS out_by,
+             (SELECT x.price1 FROM order_placements x WHERE x.setup_id = e.setup_id AND x.purpose = 'STOP'
+                AND x.status IN ('OPEN', 'SUBMITTED', 'ORDER_SENT', 'PENDING_OPEN') ORDER BY x.id DESC LIMIT 1) AS stop
+        FROM order_placements e LEFT JOIN active_setups s ON s.id = e.setup_id
+       WHERE e.purpose = 'ENTRY' AND e.position_open AND e.filled_quantity > 0
+       ORDER BY e.id`);
+    if (!pos.rows.length) lines.push('No open Sim1 position');
+    for (const p of pos.rows) {
+      const side = p.side === 'SELL' ? 'SHORT' : 'LONG';
+      lines.push(`📍 OPEN on Sim1: ${p.setup_type || 'unknown setup'} — ${side} ${p.qty} ${String(p.symbol).split('.')[0]} @ ${Number(p.fill)} since ${p.since}`
+        + ` · stop ${p.stop != null ? Number(p.stop) + ' (working)' : 'NONE WORKING'}`
+        + (p.target != null ? ` · target ${Number(p.target)}` : '') + (p.out_by ? ` · out by ${p.out_by}` : ''));
+    }
+  } catch (err) {
+    lines.push(`⚠ Open-position lookup failed: ${err.message}`);
+  }
   if (!armed && st.haltedReason) lines.push(`Reason: ${st.haltedReason}${st.haltedAt ? ' at ' + st.haltedAt : ''}`);
   // Auto re-arm hold (2026-12-14, rearmHold.js): say why the automatic re-arm is waiting, so a disarmed switch is never a silent one.
   // The hold file is read fresh (a cleared hold disappears at once); the contract-mismatch reason is the last reconciliation's, so it carries its time.

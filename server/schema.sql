@@ -626,7 +626,8 @@ CREATE TABLE public.active_setups (
     pnl_source character varying(10),
     broker_pnl numeric,
     rotation_65pt_gate_shadow jsonb,
-    stale_levels_basis boolean
+    stale_levels_basis boolean,
+    stack_entry jsonb
 );
 
 
@@ -7490,6 +7491,50 @@ ALTER SEQUENCE public.level_regime_performance_id_seq OWNED BY public.level_regi
 
 
 --
+-- Name: level_touches; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.level_touches (
+    id bigint NOT NULL,
+    trade_date date NOT NULL,
+    session character varying(8) NOT NULL,
+    level_name character varying(60) NOT NULL,
+    level_price numeric NOT NULL,
+    touched_at timestamp without time zone NOT NULL,
+    approach character varying(12) NOT NULL,
+    bounce_pts numeric NOT NULL,
+    break_pts numeric NOT NULL,
+    outcome character varying(12) NOT NULL,
+    resolved_at timestamp without time zone,
+    max_away_pts numeric,
+    max_through_pts numeric,
+    price_at_touch numeric,
+    ref_setup_type character varying(60),
+    created_at timestamp without time zone DEFAULT now() NOT NULL,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: level_touches_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.level_touches_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: level_touches_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.level_touches_id_seq OWNED BY public.level_touches.id;
+
+
+--
 -- Name: live_attestations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -8465,6 +8510,39 @@ CREATE TABLE public.order_placements_stale_exit_backup_20261007 (
     server_order_id character varying(64),
     position_open boolean,
     latest_transaction_time double precision
+);
+
+
+--
+-- Name: order_placements_stale_gold_backup_20261216; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.order_placements_stale_gold_backup_20261216 (
+    id integer,
+    setup_id integer,
+    purpose character varying(10),
+    client_order_id character varying(40),
+    symbol character varying(20),
+    exchange character varying(20),
+    side character varying(4),
+    order_type character varying(10),
+    quantity integer,
+    price1 numeric,
+    price2 numeric,
+    trade_account character varying(60),
+    environment_service character varying(60),
+    status character varying(32),
+    filled_quantity integer,
+    avg_fill_price numeric,
+    reject_reason text,
+    submitted_at timestamp without time zone,
+    last_update_at timestamp without time zone,
+    raw_last_order_update jsonb,
+    created_at timestamp without time zone,
+    server_order_id character varying(64),
+    position_open boolean,
+    latest_transaction_time double precision,
+    position_slot smallint
 );
 
 
@@ -14170,6 +14248,13 @@ ALTER TABLE ONLY public.level_regime_performance ALTER COLUMN id SET DEFAULT nex
 
 
 --
+-- Name: level_touches id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.level_touches ALTER COLUMN id SET DEFAULT nextval('public.level_touches_id_seq'::regclass);
+
+
+--
 -- Name: live_attestations id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -15410,6 +15495,22 @@ ALTER TABLE ONLY public.level_regime_performance
 
 ALTER TABLE ONLY public.level_regime_performance
     ADD CONSTRAINT level_regime_performance_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: level_touches level_touches_episode_uq; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.level_touches
+    ADD CONSTRAINT level_touches_episode_uq UNIQUE (trade_date, session, level_name, touched_at);
+
+
+--
+-- Name: level_touches level_touches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.level_touches
+    ADD CONSTRAINT level_touches_pkey PRIMARY KEY (id);
 
 
 --
@@ -17271,6 +17372,13 @@ CREATE INDEX idx_learning_digest_created ON public.learning_digest_events USING 
 --
 
 CREATE INDEX idx_learning_digest_shown ON public.learning_digest_events USING btree (shown) WHERE (NOT shown);
+
+
+--
+-- Name: idx_level_touches_date_outcome; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_level_touches_date_outcome ON public.level_touches USING btree (trade_date, outcome);
 
 
 --

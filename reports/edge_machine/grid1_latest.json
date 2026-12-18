@@ -1,0 +1,312 @@
+{
+ "generated_at": "2026-12-18T04:04:16-05:00",
+ "grid": [
+  {
+   "rule": "BREAK_RUN",
+   "root": "ES",
+   "session": "RTH",
+   "status": "NEW"
+  },
+  {
+   "rule": "BREAK_RUN",
+   "root": "ES",
+   "session": "GLOBEX",
+   "status": "NOT_APPLICABLE: the rule is anchored to the cash open (hr-002, recorded)"
+  },
+  {
+   "rule": "BREAK_RUN",
+   "root": "RTY",
+   "session": "RTH",
+   "status": "NEW"
+  },
+  {
+   "rule": "BREAK_RUN",
+   "root": "RTY",
+   "session": "GLOBEX",
+   "status": "NOT_APPLICABLE: the rule is anchored to the cash open (hr-002, recorded)"
+  },
+  {
+   "rule": "STRONG_OPEN",
+   "root": "ES",
+   "session": "RTH",
+   "status": "TESTED row 303 (one MES instead of one MNQ for the opening rule)"
+  },
+  {
+   "rule": "STRONG_OPEN",
+   "root": "ES",
+   "session": "GLOBEX",
+   "status": "NOT_APPLICABLE: the rule is anchored to the cash open (hr-002, recorded)"
+  },
+  {
+   "rule": "STRONG_OPEN",
+   "root": "RTY",
+   "session": "RTH",
+   "status": "NEW"
+  },
+  {
+   "rule": "STRONG_OPEN",
+   "root": "RTY",
+   "session": "GLOBEX",
+   "status": "NOT_APPLICABLE: the rule is anchored to the cash open (hr-002, recorded)"
+  },
+  {
+   "rule": "OOB_ORB",
+   "root": "ES",
+   "session": "RTH",
+   "status": "LIVE: the OOB seat's own MES fallback (oobOrbOrders.js, row 487-era build); its forward record is the test"
+  },
+  {
+   "rule": "OOB_ORB",
+   "root": "ES",
+   "session": "GLOBEX",
+   "status": "NOT_APPLICABLE: the rule is anchored to the cash open (hr-002, recorded)"
+  },
+  {
+   "rule": "OOB_ORB",
+   "root": "RTY",
+   "session": "RTH",
+   "status": "NEW"
+  },
+  {
+   "rule": "OOB_ORB",
+   "root": "RTY",
+   "session": "GLOBEX",
+   "status": "NOT_APPLICABLE: the rule is anchored to the cash open (hr-002, recorded)"
+  },
+  {
+   "rule": "GAP_REVERSAL",
+   "root": "ES",
+   "session": "RTH",
+   "status": "TESTED row 519 (MNQ and MES) + forward log row 520"
+  },
+  {
+   "rule": "GAP_REVERSAL",
+   "root": "ES",
+   "session": "GLOBEX",
+   "status": "NOT_APPLICABLE: the rule is anchored to the cash open (hr-002, recorded)"
+  },
+  {
+   "rule": "GAP_REVERSAL",
+   "root": "RTY",
+   "session": "RTH",
+   "status": "TESTED row 523 (M2K)"
+  },
+  {
+   "rule": "GAP_REVERSAL",
+   "root": "RTY",
+   "session": "GLOBEX",
+   "status": "NOT_APPLICABLE: the rule is anchored to the cash open (hr-002, recorded)"
+  },
+  {
+   "rule": "NOISE_BAND",
+   "root": "ES/RTY",
+   "session": "RTH",
+   "status": "TESTED row 500 (MES) and row 517 (M2K)"
+  },
+  {
+   "rule": "CLOSE_RULE_VCC",
+   "root": "ES/RTY",
+   "session": "RTH",
+   "status": "ES is LIVE (the MES vol-control close seat); RTY: no port function yet (next build)"
+  }
+ ],
+ "n_cells": 18,
+ "n_new": 4,
+ "port_parity": {
+  "parity": {
+   "brk_events": {
+    "label": "break-run events (ON/IB first breaks)",
+    "orig": 4063,
+    "port": 4063,
+    "matched_keys": 4063,
+    "only_orig": 0,
+    "only_port": 0,
+    "H_equal": 4063,
+    "L_equal": 4063,
+    "adr_equal": 4063,
+    "PARITY": true
+   },
+   "brk_trades": {
+    "label": "break-run trade list (entry, stop, target from GBR.grid on the ORIGINAL, planned exit)",
+    "orig": 4063,
+    "port": 4063,
+    "matched_keys": 4063,
+    "only_orig": 0,
+    "only_port": 0,
+    "entry_px_equal": 4063,
+    "stop_px_equal": 4063,
+    "target_px_equal": 4063,
+    "exit_ns_equal": 4063,
+    "PARITY": true
+   },
+   "so_table": {
+    "label": "strong-open readings table (every session with a reading: ns, p, side)",
+    "orig": 2099,
+    "port": 2099,
+    "matched_keys": 2099,
+    "only_orig": 0,
+    "only_port": 0,
+    "p_equal": 2099,
+    "s_equal": 2099,
+    "fifth_equal": 2099,
+    "PARITY": true
+   },
+   "so_trades": {
+    "label": "strong-open trade list (fifth events)",
+    "orig": 926,
+    "port": 926,
+    "matched_keys": 926,
+    "only_orig": 0,
+    "only_port": 0,
+    "entry_px_equal": 926,
+    "stop_px_equal": 926,
+    "target_px_equal": 926,
+    "exit_ns_equal": 926,
+    "PARITY": true
+   },
+   "oob_states": {
+    "orig_days": 2218,
+    "port_days": 2218,
+    "same_days": 2218,
+    "state_equal": 2218,
+    "state_diff": []
+   },
+   "oob_trades": {
+    "label": "OOB trade list (state OK: side, entry minute, entry, OR, stop, target)",
+    "orig": 598,
+    "port": 598,
+    "matched_keys": 598,
+    "only_orig": 0,
+    "only_port": 0,
+    "entry_px_equal": 598,
+    "orh_equal": 598,
+    "orl_equal": 598,
+    "stop_px_equal": 598,
+    "target_px_equal": 598,
+    "PARITY": true
+   },
+   "gap_T1_OPEN": {
+    "label": "gap T1_OPEN trade list (entry price and the gap itself)",
+    "orig": 68,
+    "port": 68,
+    "matched_keys": 68,
+    "only_orig": 0,
+    "only_port": 0,
+    "entry_px_equal": 68,
+    "gap_equal": 68,
+    "PARITY": true
+   },
+   "gap_T3_OPEN": {
+    "label": "gap T3_OPEN trade list (entry price and the gap itself)",
+    "orig": 120,
+    "port": 120,
+    "matched_keys": 120,
+    "only_orig": 0,
+    "only_port": 0,
+    "entry_px_equal": 120,
+    "gap_equal": 120,
+    "PARITY": true
+   },
+   "gap_T1_LIVE": {
+    "label": "gap T1_LIVE trade list (entry price and the gap itself)",
+    "orig": 67,
+    "port": 67,
+    "matched_keys": 67,
+    "only_orig": 0,
+    "only_port": 0,
+    "entry_px_equal": 67,
+    "gap_equal": 67,
+    "PARITY": true
+   },
+   "gap_T3_LIVE": {
+    "label": "gap T3_LIVE trade list (entry price and the gap itself)",
+    "orig": 119,
+    "port": 119,
+    "matched_keys": 119,
+    "only_orig": 0,
+    "only_port": 0,
+    "entry_px_equal": 119,
+    "gap_equal": 119,
+    "PARITY": true
+   }
+  },
+  "shift": {
+   "BREAK_RUN": true,
+   "STRONG_OPEN": true,
+   "OOB_ORB": true,
+   "GAP_T1_OPEN": true,
+   "GAP_T3_OPEN": true,
+   "GAP_T1_LIVE": true,
+   "GAP_T3_LIVE": true
+  }
+ },
+ "outcome_blind": true,
+ "explore_window": [
+  "2016-09-09",
+  "2025-05-16"
+ ],
+ "mde_usd": 15.0,
+ "note": "M1 only. No history screen: an M3 screen is charged and capped by free paper slots (section 3.5); the shuffle-of-the-whole-scan runs there.",
+ "cards": [
+  {
+   "slug": "g1_break_run_es_rth",
+   "gates": {
+    "card": true,
+    "tick": true,
+    "truncation": true,
+    "dry": true
+   },
+   "pass_all": true,
+   "fires": 4026,
+   "fires_per_session": 1.7989,
+   "n_max": 130,
+   "dry_reasons": []
+  },
+  {
+   "slug": "g1_break_run_rty_rth",
+   "gates": {
+    "card": true,
+    "tick": true,
+    "truncation": true,
+    "dry": true
+   },
+   "pass_all": true,
+   "fires": 3630,
+   "fires_per_session": 1.7733,
+   "n_max": 115,
+   "dry_reasons": []
+  },
+  {
+   "slug": "g1_strong_open_rty_rth",
+   "gates": {
+    "card": true,
+    "tick": true,
+    "truncation": true,
+    "dry": false
+   },
+   "pass_all": false,
+   "fires": 815,
+   "fires_per_session": 0.3981,
+   "n_max": 500,
+   "dry_reasons": [
+    "MDE $15.0/trade needs p80 500 sessions > horizon 250 (cannot be confirmed in time)"
+   ]
+  },
+  {
+   "slug": "g1_oob_orb_rty_rth",
+   "gates": {
+    "card": true,
+    "tick": true,
+    "truncation": true,
+    "dry": false
+   },
+   "pass_all": false,
+   "fires": 674,
+   "fires_per_session": 0.3293,
+   "n_max": 500,
+   "dry_reasons": [
+    "MDE $15.0/trade needs p80 500 sessions > horizon 250 (cannot be confirmed in time)"
+   ]
+  }
+ ]
+}

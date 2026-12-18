@@ -6421,8 +6421,23 @@ function renderSetupSituations(d) {
   const badge = (v) => v === 'CONSISTENT_GAIN' ? '<span style="font-size:10.5px;color:#22c55e;border:1px solid #22c55e55;border-radius:4px;padding:0 4px">steady gain</span>'
     : v === 'CONSISTENT_LOSS' ? '<span style="font-size:10.5px;color:#ef4444;border:1px solid #ef444455;border-radius:4px;padding:0 4px">steady loss</span>'
     : '<span style="font-size:10.5px;color:var(--dim);border:1px solid rgba(148,163,184,0.3);border-radius:4px;padding:0 4px">mixed</span>';
-  let rows = (ssView === 'unit' ? ss.units : ss.setups).filter((r) => ssSess === 'all' || sessOf(r) === ssSess);
-  const key = { net: (r) => r.net, per: (r) => r.perTrade, risk: (r) => -(r.p95Loss || 0), steady: (r) => (r.verdict === 'CONSISTENT_GAIN' ? 2 : r.verdict === 'MIXED' ? 1 : 0) * 1e6 + r.net }[ssSort];
+  // 2026-12-17 card audit (user: 'some of the numbers dont change'): All = ONE row per setup / family with both sessions together (setupsAll / unitsAll from the
+  // weekly report) plus the session split under it; RTH / Globex = the per-session rows. Older reports without the combined rows fall back to listing both sessions.
+  const combined = ssSess === 'all' && Array.isArray(ss.setupsAll) && ss.setupsAll.length > 0;
+  const baseOf = (u) => String(u || '').replace(/\|ALL$/, '');
+  let rows = combined ? ((ssView === 'unit' ? ss.unitsAll : ss.setupsAll) || []) : (ssView === 'unit' ? ss.units : ss.setups).filter((r) => ssSess === 'all' || sessOf(r) === ssSess);
+  const tradesOf = (r) => (r.nFilled != null ? r.nFilled : r.n), perOf = (r) => (r.perFilled != null ? r.perFilled : r.perTrade), winOf = (r) => (r.winFilled != null ? r.winFilled : r.winPct);
+  const partsOf = (r) => (ssView === 'unit' ? ['RTH', 'GLX'].map((x) => [x, (ss.units || []).find((u) => u.unit === baseOf(r.unit) + '|' + x)])
+    : ['RTH', 'GLX'].map((x) => [x, (ss.setups || []).find((u) => u.setup === r.setup && u.sess === x)]));
+  const onlySess = (r) => { if (!combined) return null; const one = partsOf(r).find(([, u]) => u && u.n === r.n); return one ? one[0] : null; };   // every fire in one session
+  const sessLabel = (r) => { const o = onlySess(r); return o ? ' (' + (o === 'RTH' ? 'RTH' : 'GLX') + ' only)' : combined ? ' (both sessions)' : ''; };
+  const splitOf = (r) => {
+    if (!combined || onlySess(r)) return '';
+    const parts = partsOf(r);
+    return '<div style="font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums">' + parts.map(([x, u]) => (x === 'RTH' ? 'Cash hours ' : 'Globex ')
+      + (u ? '<span style="color:' + col(u.net) + '">' + money(u.net) + '</span> (' + tradesOf(u) + ' trades)' : 'under 20 fires')).join(' · ') + '</div>';
+  };
+  const key = { net: (r) => r.net, per: (r) => perOf(r), risk: (r) => -(r.p95Loss || 0), steady: (r) => (r.verdict === 'CONSISTENT_GAIN' ? 2 : r.verdict === 'MIXED' ? 1 : 0) * 1e6 + r.net }[ssSort];
   rows = rows.slice().sort((a, b) => key(b) - key(a));
   const btn = (k, v, lab, cur) => '<button type="button" class="mdl-gate-pill ' + (cur === v ? 'active' : '') + '" onclick="ssSet(\'' + k + '\',\'' + v + '\')">' + lab + '</button>';
   const ctrl = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">'
@@ -6430,16 +6445,19 @@ function renderSetupSituations(d) {
     + btn('sess', 'all', 'All', ssSess) + btn('sess', 'RTH', 'RTH', ssSess) + btn('sess', 'GLX', 'Globex', ssSess) + '<span style="width:8px"></span>'
     + btn('sort', 'net', 'Sort $', ssSort) + btn('sort', 'per', '$/trade', ssSort) + btn('sort', 'steady', 'Steady first', ssSort) + btn('sort', 'risk', 'Lowest risk', ssSort) + '</div>';
   const line = (r) => '<div style="display:grid;grid-template-columns:1fr auto;gap:6px;font-size:13px">'
-    + '<span style="color:var(--text)">' + monEsc(ssView === 'unit' ? pretty(r.unit) : pretty(r.setup) + (r.sess ? ' (' + r.sess + ')' : '')) + ' ' + badge(r.verdict) + (r.propRisk ? ' <span title="95th-percentile loss above $400" style="font-size:10.5px;color:#f59e0b">big-loss risk</span>' : '') + '</span>'
+    + '<span style="color:var(--text)">' + monEsc(ssView === 'unit' ? pretty(baseOf(r.unit)) + sessLabel(r) : pretty(r.setup) + (r.sess === 'ALL' ? sessLabel(r) : r.sess ? ' (' + r.sess + ')' : '')) + ' ' + badge(r.verdict) + (r.propRisk ? ' <span title="1-in-20 loss bigger than $400" style="font-size:10.5px;color:#f59e0b">big-loss risk</span>' : '') + '</span>'
     + '<span style="color:' + col(r.net) + ';font-variant-numeric:tabular-nums">' + money(r.net) + '</span></div>'
-    + '<div style="font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums">' + r.n + ' trades / ' + r.days + ' days · ' + money(r.perTrade) + '/trade · win ' + Math.round(r.winPct) + '% · avg win ' + money(r.avgWin) + ' / loss ' + money(r.avgLoss) + ' · worst ' + money(r.worst) + ' · 95% loss ' + money(-(r.p95Loss || 0)) + ' · ' + Math.round(r.holdMin || 0) + ' min</div>';
+    + '<div style="font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums">' + tradesOf(r) + ' trades' + (r.nFilled != null && r.n > r.nFilled ? ' (+' + (r.n - r.nFilled) + ' unfilled)' : '') + ' / ' + r.days + ' days · ' + money(perOf(r)) + '/trade · win ' + Math.round(winOf(r)) + '% · avg win ' + money(r.avgWin) + ' / loss ' + money(r.avgLoss) + ' · worst ' + money(r.worst) + ' · 1-in-20 loss ' + money(-(r.p95Loss || 0)) + ' · ' + Math.round(r.holdMin || 0) + ' min</div>' + splitOf(r);
   const cellsFor = (unit) => {
-    const cs = (ss.cells || []).filter((c) => c.unit === unit);
+    // combined (All) family: its situations come per session (the weekly report keeps situation cells per session), each dimension labelled with its session
+    const units = combined ? [['RTH', baseOf(unit) + '|RTH'], ['GLX', baseOf(unit) + '|GLX']] : [['', unit]];
+    const cs = [];
+    for (const [sx, u] of units) for (const c of (ss.cells || [])) if (c.unit === u) cs.push(Object.assign({ _s: sx }, c));
     if (!cs.length) return '<div style="font-size:12px;color:var(--dim);padding:4px 0 4px 8px">No situation with 20+ trades yet.</div>';
     const byDim = {};
-    for (const c of cs) (byDim[c.dim] = byDim[c.dim] || []).push(c);
-    return Object.entries(byDim).map(([dim, list]) => '<div style="padding:4px 0 2px 8px"><div style="font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)">' + monEsc(SS_DIM_LABEL[dim] || dim) + '</div>'
-      + list.sort((a, b) => b.net - a.net).map((c) => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:1px 0"><span>' + monEsc(SS_VALUE_LABEL[c.value] || String(c.value).replace(/_/g, ' ').toLowerCase()) + ' ' + badge(c.verdict) + ' <span style="color:var(--dim);font-size:11.5px">' + c.n + ' tr · ' + money(c.perTrade) + '/tr · win ' + Math.round(c.winPct) + '%</span></span><span style="color:' + col(c.net) + ';font-variant-numeric:tabular-nums">' + money(c.net) + '</span></div>').join('')
+    for (const c of cs) (byDim[(c._s ? (c._s === 'RTH' ? 'Cash hours · ' : 'Globex · ') : '') + (SS_DIM_LABEL[c.dim] || c.dim)] = byDim[(c._s ? (c._s === 'RTH' ? 'Cash hours · ' : 'Globex · ') : '') + (SS_DIM_LABEL[c.dim] || c.dim)] || []).push(c);
+    return Object.entries(byDim).map(([dim, list]) => '<div style="padding:4px 0 2px 8px"><div style="font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)">' + monEsc(dim) + '</div>'
+      + list.sort((a, b) => b.net - a.net).map((c) => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:1px 0"><span>' + monEsc(SS_VALUE_LABEL[c.value] || String(c.value).replace(/_/g, ' ').toLowerCase()) + ' ' + badge(c.verdict) + ' <span style="color:var(--dim);font-size:11.5px">' + tradesOf(c) + ' tr · ' + money(perOf(c)) + '/tr · win ' + Math.round(winOf(c)) + '%</span></span><span style="color:' + col(c.net) + ';font-variant-numeric:tabular-nums">' + money(c.net) + '</span></div>').join('')
       + '</div>').join('');
   };
   const list = rows.length ? rows.map((r, i) => {

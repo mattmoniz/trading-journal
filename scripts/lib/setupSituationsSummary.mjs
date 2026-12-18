@@ -22,6 +22,8 @@ function compact(row, extra = {}) {
   return {
     ...extra,
     n: row.n, days: row.days, net: r2(row.net), perTrade: r2(row.dollars_per_trade), winPct: r2(row.win_pct),
+    // 2026-12-17 card audit: filled trades only (fires whose order never filled are $0 and not a trade); absent in pre-12-17 reports (the page falls back)
+    nFilled: row.n_filled ?? null, perFilled: r2(row.dollars_per_filled), winFilled: r2(row.win_pct_filled),
     avgWin: r2(row.avg_win), avgLoss: r2(row.avg_loss), payoff: r2(row.payoff_ratio), worst: r2(row.worst_trade),
     p95Loss: r2(row.p95_loss), propRisk: !!row.prop_risk_flag_gt400, maxDD: r2(row.max_drawdown), holdMin: r2(row.avg_hold_min),
     perMin: r2(row.dollars_per_min_held), top5DayShare: r2(row.top5_abs_day_share), ci80: row.ci80_mean || null, verdict: verdict(row),
@@ -39,6 +41,9 @@ export function setupSituationsSummary() {
   const units = (c.unit_dir_scorecard || []).filter((r) => r.n >= MIN_N).map((r) => compact(r, { unit: r.unit_dir }));
   const cells = (c.unit_situation_cells || []).filter((r) => r.n >= MIN_N).map((r) => compact(r, { unit: r.unit_dir, dim: r.dim, value: String(r.value) }));
   const setups = (c.setup_scorecard || []).filter((r) => r.n >= MIN_N).map((r) => compact(r, { setup: r.setup_type, sess: r.sess }));
+  // 2026-12-17: both sessions together, for the card's 'All' toggle (each session row stays as above); absent in pre-12-17 reports
+  const setupsAll = (c.setup_scorecard_all || []).filter((r) => r.n >= MIN_N).map((r) => compact(r, { setup: r.setup_type, sess: 'ALL' }));
+  const unitsAll = (c.unit_dir_scorecard_all || []).filter((r) => r.n >= MIN_N).map((r) => compact(r, { unit: r.unit_dir }));
   return {
     state: 'OK',
     source: src,
@@ -46,8 +51,8 @@ export function setupSituationsSummary() {
     window: raw.window || null,
     thirds: c.thirds_windows || null,
     minN: MIN_N,
-    units, cells, setups,
-    note: 'Realistic fills (fire_sim LIVE), 1 MNQ, $2 round trip; every fire counted (not only what the model took); blind forward-test fires hidden. Consistent = per-trade 80% range excludes $0 and all three time-thirds agree.',
+    units, cells, setups, setupsAll, unitsAll,
+    note: 'Realistic fills (fire_sim LIVE), 1 MNQ, $2 round trip; every fire counted (not only what the model took); trades, $/trade and win % count filled orders only (a fire whose order never filled is $0); All = both sessions together; blind forward-test fires hidden. Steady gain = the per-trade 80% range is above $0 and all three time-thirds made money. 1-in-20 loss = only 1 losing trade in 20 lost more than this (a size, not a chance).',
   };
 }
 

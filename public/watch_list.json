@@ -4,14 +4,14 @@
  "q": 0.1,
  "bar": 180.0,
  "ebh_rejections": 0,
- "date": "2026-12-15",
+ "date": "2026-12-17",
  "members": [
   {
    "key": "noise_band",
    "row": 500,
    "name": "Noise-band whole-day trend, NQ",
-   "sessions": 2,
-   "fires": 6,
+   "sessions": 3,
+   "fires": 7,
    "verdict": "NOT_DECIDED",
    "status": "OK"
   },
@@ -19,8 +19,8 @@
    "key": "noise_band_vix9d",
    "row": 505,
    "name": "Noise-band, VIX9D/VIX calm-day half size, NQ",
-   "sessions": 2,
-   "fires": 2,
+   "sessions": 3,
+   "fires": 3,
    "verdict": "NOT_DECIDED",
    "status": "OK"
   },
@@ -28,8 +28,8 @@
    "key": "authors_orb5_nq",
    "row": 504,
    "name": "Authors ORB5 (5-min opening-range break), NQ",
-   "sessions": 2,
-   "fires": 2,
+   "sessions": 4,
+   "fires": 4,
    "verdict": "NOT_DECIDED",
    "status": "OK"
   },
@@ -37,17 +37,17 @@
    "key": "authors_band_nq",
    "row": 504,
    "name": "Authors BAND (ATR-band breakout), NQ",
-   "sessions": 0,
-   "fires": 0,
-   "verdict": "NO_DATA",
-   "status": "NO_DATA"
+   "sessions": 1,
+   "fires": 1,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
   },
   {
    "key": "authors_orb5_es",
    "row": 504,
    "name": "Authors ORB5, ES on one MES",
-   "sessions": 2,
-   "fires": 2,
+   "sessions": 4,
+   "fires": 4,
    "verdict": "NOT_DECIDED",
    "status": "OK"
   },
@@ -55,8 +55,8 @@
    "key": "authors_band_es",
    "row": 504,
    "name": "Authors BAND, ES on one MES",
-   "sessions": 2,
-   "fires": 2,
+   "sessions": 4,
+   "fires": 4,
    "verdict": "NOT_DECIDED",
    "status": "OK"
   },
@@ -100,8 +100,8 @@
    "key": "gold_auction",
    "row": 514,
    "name": "Gold last 5 min before the London auction, short",
-   "sessions": 2,
-   "fires": 2,
+   "sessions": 4,
+   "fires": 4,
    "verdict": "NOT_DECIDED",
    "status": "OK"
   },
@@ -109,8 +109,8 @@
    "key": "silver_auction",
    "row": 557,
    "name": "Silver last 5 min before the 12:00 London auction, short",
-   "sessions": 1,
-   "fires": 1,
+   "sessions": 3,
+   "fires": 3,
    "verdict": "NOT_DECIDED",
    "status": "OK"
   },
@@ -136,10 +136,10 @@
    "key": "crude_api",
    "row": 542,
    "name": "Crude with the Tuesday API-report move, Tue 18:05 to Wed 10:25",
-   "sessions": 0,
-   "fires": 0,
-   "verdict": "NO_DATA",
-   "status": "NO_DATA"
+   "sessions": 1,
+   "fires": 1,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
   },
   {
    "key": "nq_auction",
@@ -154,8 +154,8 @@
    "key": "opening_half_hour",
    "row": 297,
    "name": "Opening half hour entered at 09:59, NQ",
-   "sessions": 4,
-   "fires": 4,
+   "sessions": 6,
+   "fires": 6,
    "verdict": "NOT_DECIDED",
    "status": "OK"
   },
@@ -163,8 +163,8 @@
    "key": "break_run",
    "row": 328,
    "name": "Break and run, cash-hours break trade, NQ",
-   "sessions": 7,
-   "fires": 14,
+   "sessions": 9,
+   "fires": 18,
    "verdict": "NOT_DECIDED",
    "status": "OK"
   }

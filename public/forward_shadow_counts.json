@@ -1,128 +1,56 @@
 {
   "coreFadeTargets": {
-    "n": 111,
+    "n": 122,
     "target": 60,
     "since": "2026-11-16",
-    "updated": "2026-12-16T01:26:05.642Z"
+    "updated": "2026-12-18T01:25:55.416Z"
   },
   "gbx2000v": {
     "n": 0,
     "target": 60,
     "since": "2026-11-16",
-    "last_session": "2026-12-15",
-    "updated": "2026-12-16T01:26:14.716725+00:00"
+    "last_session": "2026-12-17",
+    "updated": "2026-12-18T01:26:03.635724+00:00"
   },
   "earlyDirection": {
     "n_with": 161,
     "n_against": 172,
-    "n_none": 2977,
+    "n_none": 3209,
     "target": 60,
     "since": "2026-11-16",
     "labelled_days": 4,
-    "updated": "2026-12-16T01:26:16.837998+00:00"
+    "updated": "2026-12-18T01:26:05.751740+00:00"
   },
   "swing10Tag": {
-    "days": 19,
-    "fires": 803,
-    "tight": 465,
+    "days": 21,
+    "fires": 875,
+    "tight": 492,
     "checkpoints": [
       40,
       100
     ],
     "since": "2026-11-16",
-    "updated": "2026-12-16T01:27:40.319Z"
+    "updated": "2026-12-18T01:27:29.404Z"
   },
   "msmH60Forward": {
-    "sessions": 16,
+    "sessions": 18,
     "labeled_sessions": 0,
-    "events_cusum": 484,
-    "events_random": 160,
-    "fires": 250,
-    "long_fires": 89,
-    "short_fires": 161,
+    "events_cusum": 547,
+    "events_random": 180,
+    "fires": 262,
+    "long_fires": 99,
+    "short_fires": 163,
     "checkpoints": [
       60,
       120,
       250
     ],
     "since": "2026-11-18",
-    "last_session": "2026-12-11",
+    "last_session": "2026-12-17",
     "model": "sf",
-    "updated": "2026-12-15T22:42:21.844082+00:00",
+    "updated": "2026-12-17T22:40:58.220775+00:00",
     "status": "UNPROVEN: Gate A NOT PASSED (look 414); watch-only, never places orders",
     "recent_fires": [
-      {
-        "date": "2026-12-11",
-        "time_et": "10:24:00",
-        "side": "SHORT",
-        "ref_price": 26177.5
-      },
-      {
-        "date": "2026-12-11",
-        "time_et": "10:33:00",
-        "side": "SHORT",
-        "ref_price": 26274
-      },
-      {
-        "date": "2026-12-11",
-        "time_et": "10:53:00",
-        "side": "SHORT",
-        "ref_price": 26282
-      },
-      {
-        "date": "2026-12-11",
-        "time_et": "11:11:00",
-        "side": "SHORT",
-        "ref_price": 26334.25
-      },
-      {
-        "date": "2026-12-11",
-        "time_et": "11:21:00",
-        "side": "SHORT",
-        "ref_price": 26378.75
-      },
-      {
-        "date": "2026-12-11",
-        "time_et": "11:28:00",
-        "side": "SHORT",
-        "ref_price": 26452.75
-      },
-      {
-        "date": "2026-12-11",
-        "time_et": "11:40:00",
-        "side": "SHORT",
-        "ref_price": 26445.5
-      },
-      {
-        "date": "2026-12-11",
-        "time_et": "11:46:00",
-        "side": "SHORT",
-        "ref_price": 26368.75
-      },
-      {
-        "date": "2026-12-11",
-        "time_et": "11:56:00",
-        "side": "SHORT",
-        "ref_price": 26412
-      },
-      {
-        "date": "2026-12-11",
-        "time_et": "12:10:00",
-        "side": "SHORT",
-        "ref_price": 26465.5
-      },
-      {
-        "date": "2026-12-11",
-        "time_et": "12:20:00",
-        "side": "SHORT",
-        "ref_price": 26404.5
-      },
-      {
-        "date": "2026-12-11",
-        "time_et": "12:31:00",
-        "side": "SHORT",
-        "ref_price": 26414.75
-      },
       {
         "date": "2026-12-11",
         "time_et": "12:45:00",
@@ -200,6 +128,78 @@
         "time_et": "14:57:00",
         "side": "SHORT",
         "ref_price": 26340.75
+      },
+      {
+        "date": "2026-12-16",
+        "time_et": "10:10:00",
+        "side": "SHORT",
+        "ref_price": 26390.5
+      },
+      {
+        "date": "2026-12-16",
+        "time_et": "12:05:00",
+        "side": "SHORT",
+        "ref_price": 26334.75
+      },
+      {
+        "date": "2026-12-17",
+        "time_et": "09:35:00",
+        "side": "LONG",
+        "ref_price": 27099.75
+      },
+      {
+        "date": "2026-12-17",
+        "time_et": "09:40:00",
+        "side": "LONG",
+        "ref_price": 27152.5
+      },
+      {
+        "date": "2026-12-17",
+        "time_et": "09:46:00",
+        "side": "LONG",
+        "ref_price": 27195
+      },
+      {
+        "date": "2026-12-17",
+        "time_et": "09:48:00",
+        "side": "LONG",
+        "ref_price": 27257.5
+      },
+      {
+        "date": "2026-12-17",
+        "time_et": "09:56:00",
+        "side": "LONG",
+        "ref_price": 27298
+      },
+      {
+        "date": "2026-12-17",
+        "time_et": "10:07:00",
+        "side": "LONG",
+        "ref_price": 27347.75
+      },
+      {
+        "date": "2026-12-17",
+        "time_et": "10:24:00",
+        "side": "LONG",
+        "ref_price": 27325.75
+      },
+      {
+        "date": "2026-12-17",
+        "time_et": "10:38:00",
+        "side": "LONG",
+        "ref_price": 27297
+      },
+      {
+        "date": "2026-12-17",
+        "time_et": "10:45:00",
+        "side": "LONG",
+        "ref_price": 27352.25
+      },
+      {
+        "date": "2026-12-17",
+        "time_et": "11:03:00",
+        "side": "LONG",
+        "ref_price": 27349.25
       }
     ]
   },
@@ -207,10 +207,10 @@
     "prereg": "docs/MSM_HEAD2_FORWARD_SHADOW_PREREG_20261125.md",
     "since": "2026-11-18",
     "cap_date": "2027-01-06",
-    "sessions": 16,
+    "sessions": 17,
     "joined_sessions": 16,
     "target_sessions": 60,
-    "predictions": 72720,
+    "predictions": 77265,
     "refit_gen": 3,
     "trained_days": 15,
     "trained_through": "2026-12-10",
@@ -222,162 +222,162 @@
       3
     ],
     "learning_curve_status": "gen 3 (refit @15d, next @20d)",
-    "last_session": "2026-12-11",
+    "last_session": "2026-12-16",
     "ready_for_read": false,
     "read_verdict": null,
-    "updated": "2026-12-15T22:48:02+00:00"
+    "updated": "2026-12-17T22:50:45+00:00"
   },
   "tellBarSpeed": {
     "prereg": "docs/TELL_BAR_SPEED_SKIP_FORWARD_PREREG_20261126.md",
     "since": "2026-11-27",
-    "fires": 58,
-    "tagged": 58,
+    "fires": 66,
+    "tagged": 66,
     "flagged": 4,
     "no_features": 0,
-    "sessions": 13,
+    "sessions": 15,
     "target_flagged": 40,
     "cap_date": "2027-09-30",
     "ready_for_read": false,
-    "updated": "2026-12-15T17:48:11"
+    "updated": "2026-12-17T17:50:57"
   },
   "volClockLive": {
     "prereg": "docs/TIME60_NO_PROGRESS_FORWARD_PREREG_20261126.md",
     "rule": "B_K20_M010",
     "since": "2026-11-27",
-    "trades_watched": 40,
+    "trades_watched": 43,
     "open_watched": 0,
     "would_close": 4,
     "missed_while_stale": 0,
-    "stale_minutes": 370,
-    "no_denom_count": 14,
+    "stale_minutes": 433,
+    "no_denom_count": 15,
     "no_risk_count": 0,
     "median_decision_latency_sec": 30.0,
-    "sessions": 11,
+    "sessions": 13,
     "target_exits": 40,
-    "last_heartbeat": "2026-12-15T21:50:30-05:00",
+    "last_heartbeat": "2026-12-18T06:32:45-05:00",
     "state": "LIVE",
-    "updated": "2026-12-15T21:50:30-05:00"
+    "updated": "2026-12-18T06:32:45-05:00"
   },
   "openHalfHour": {
     "prereg": "docs/OPENING_HALF_HOUR_FORWARD_PREREG_20261204.md",
     "row": 297,
     "since": "2026-12-07",
-    "sessions": 7,
-    "n": 4,
-    "long": 3,
-    "short": 1,
-    "outer": 1,
+    "sessions": 9,
+    "n": 6,
+    "long": 4,
+    "short": 2,
+    "outer": 3,
     "target": 40,
     "read_kind": "tracking",
     "ready_for_read": false,
     "reads_done": [],
-    "last_session": "2026-12-15",
-    "bars_through": "2026-12-15",
-    "es_sessions": 7,
-    "es_events": 2,
-    "rty_sessions": 2,
-    "rty_events": 0,
+    "last_session": "2026-12-17",
+    "bars_through": "2026-12-17",
+    "es_sessions": 9,
+    "es_events": 4,
+    "rty_sessions": 4,
+    "rty_events": 2,
     "rule_sha": "57fd45dd1eb91377",
-    "updated": "2026-12-15T20:30:58-05:00"
+    "updated": "2026-12-17T20:31:43-05:00"
   },
   "openHalfHourPush": {
     "prereg": "docs/OPENING_HALF_HOUR_FORWARD_PREREG_20261204.md",
     "row": 309,
     "since": "2026-12-07",
-    "days": 4,
+    "days": 6,
     "with": 3,
-    "against": 1,
+    "against": 3,
     "flat": 0,
     "history_share": 0.711825487944891,
     "target": 40,
     "ready_for_read": false,
     "reads_done": [],
-    "last_session": "2026-12-15",
+    "last_session": "2026-12-17",
     "waiting_for_trades": 0,
-    "es_days": 2,
+    "es_days": 4,
     "es_with": 0,
-    "es_against": 2,
-    "updated": "2026-12-15T20:33:15-05:00"
+    "es_against": 4,
+    "updated": "2026-12-17T20:37:49-05:00"
   },
   "breakRun": {
     "prereg": "docs/BREAK_RUN_SIM1_DESIGN_20261205.md",
     "row": 328,
     "since": "2026-12-07",
-    "sessions": 7,
-    "n": 14,
-    "on": 7,
-    "ib": 7,
-    "long": 5,
-    "short": 9,
-    "taken": 7,
-    "skipped": 7,
-    "rule_true": 11,
+    "sessions": 9,
+    "n": 18,
+    "on": 9,
+    "ib": 9,
+    "long": 8,
+    "short": 10,
+    "taken": 9,
+    "skipped": 9,
+    "rule_true": 15,
     "rule_false": 3,
     "target": 60,
     "read_by": "2027-01-18",
     "ready_for_read": false,
     "read_done": false,
-    "last_session": "2026-12-15",
-    "bars_through": "2026-12-15",
-    "rule_sha": "1da23575c3e4fb98",
-    "updated": "2026-12-15T20:31:01-05:00"
+    "last_session": "2026-12-17",
+    "bars_through": "2026-12-17",
+    "rule_sha": "48e7ae1b23b07cd6",
+    "updated": "2026-12-17T20:31:46-05:00"
   },
   "noiseBandPaper": {
     "prereg": "docs/NOISE_BAND_MOMENTUM_PREREG_20261213.md",
     "row": 501,
     "since": "2026-12-14",
-    "sessions": 2,
-    "n": 6,
-    "long": 1,
+    "sessions": 4,
+    "n": 7,
+    "long": 2,
     "short": 5,
-    "es_sessions": 2,
-    "es_n": 3,
+    "es_sessions": 4,
+    "es_n": 5,
     "target": 60,
     "read_by": "2027-03-31",
     "ready_for_read": false,
     "read_done": false,
-    "last_session": "2026-12-15",
-    "bars_through": "2026-12-15",
+    "last_session": "2026-12-17",
+    "bars_through": "2026-12-17",
     "rule_sha": "9dc736b72ca8a4b0",
-    "updated": "2026-12-15T20:31:05-05:00"
+    "updated": "2026-12-17T20:31:48-05:00"
   },
   "orb5Paper": {
     "prereg": "docs/AUTHORS_OTHER_RULES_PREREG_20261213.md",
     "row": 504,
     "since": "2026-12-14",
-    "sessions": 2,
-    "n": 2,
-    "long": 1,
+    "sessions": 4,
+    "n": 4,
+    "long": 3,
     "short": 1,
-    "es_sessions": 2,
-    "es_n": 2,
+    "es_sessions": 4,
+    "es_n": 4,
     "target": 60,
     "read_by": "2027-03-31",
     "ready_for_read": false,
     "read_done": false,
-    "last_session": "2026-12-15",
-    "bars_through": "2026-12-15",
+    "last_session": "2026-12-17",
+    "bars_through": "2026-12-17",
     "rule_sha": "be365ea224168028",
-    "updated": "2026-12-15T20:31:21-05:00"
+    "updated": "2026-12-17T20:32:00-05:00"
   },
   "atrBandPaper": {
     "prereg": "docs/AUTHORS_OTHER_RULES_PREREG_20261213.md",
     "row": 504,
     "since": "2026-12-14",
-    "sessions": 2,
-    "n": 0,
-    "long": 0,
+    "sessions": 4,
+    "n": 1,
+    "long": 1,
     "short": 0,
-    "es_sessions": 2,
-    "es_n": 2,
+    "es_sessions": 4,
+    "es_n": 4,
     "target": 60,
     "read_by": "2027-03-31",
     "ready_for_read": false,
     "read_done": false,
-    "last_session": "2026-12-15",
-    "bars_through": "2026-12-15",
+    "last_session": "2026-12-17",
+    "bars_through": "2026-12-17",
     "rule_sha": "be365ea224168028",
-    "updated": "2026-12-15T20:31:21-05:00"
+    "updated": "2026-12-17T20:32:00-05:00"
   },
   "weeklyVolResetPaper": {
     "prereg": "docs/WEEKLY_VOL_RESET_PREREG_20261213.md",
@@ -394,11 +394,11 @@
     "ready_for_read": false,
     "read_done": false,
     "last_event": null,
-    "bars_through": "2026-12-15",
-    "vxn_through": "2026-12-15",
-    "panel_through": "2026-12-15",
+    "bars_through": "2026-12-17",
+    "vxn_through": "2026-12-17",
+    "panel_through": "2026-12-17",
     "rule_sha": "33e1a8737183cd87",
-    "updated": "2026-12-15T20:31:27-05:00"
+    "updated": "2026-12-17T20:32:05-05:00"
   },
   "monthEndEuroPaper": {
     "prereg": "docs/MONTH_END_FX_FIX_PREREG_20261213.md",
@@ -415,10 +415,10 @@
     "ready_for_read": false,
     "read_done": false,
     "last_month": null,
-    "bars_through": "2026-12-02",
-    "es_panel_through": "2026-12-15",
+    "bars_through": "2026-12-17",
+    "es_panel_through": "2026-12-17",
     "rule_sha": "4d08eb6c092c6b91",
-    "updated": "2026-12-15T20:31:36-05:00"
+    "updated": "2026-12-17T20:32:12-05:00"
   },
   "monthEndZnPaper": {
     "prereg": "docs/PUBLISHED_FLOWS_PREREG_20261213.md",
@@ -432,63 +432,63 @@
     "ready_for_read": false,
     "read_done": false,
     "last_window": null,
-    "panel_through": "2026-12-03",
+    "panel_through": "2026-12-18",
     "rule_sha": "25fb483a9ed610a3",
-    "updated": "2026-12-15T20:31:40-05:00"
+    "updated": "2026-12-17T20:32:14-05:00"
   },
   "goldAuctionPaper": {
-    "n": 2,
+    "n": 4,
     "target": 250,
     "read_by": "2027-12-17",
-    "bars_through": "2026-12-16",
+    "bars_through": "2026-12-18",
     "first": "2026-12-14",
-    "with_spread": 2,
+    "with_spread": 4,
     "read_done": false,
-    "updated": "2026-12-15T20:31:59-05:00"
+    "updated": "2026-12-17T20:32:51-05:00"
   },
   "crudeRollPaper": {
     "n_t1_days": 0,
     "n_t2_months": 0,
     "target_months": 36,
     "read_by": "2030-02-15",
-    "bars_through": "2026-12-14",
+    "bars_through": "2026-12-17",
     "first": null,
     "read_done": false,
-    "updated": "2026-12-15T20:32:15-05:00"
+    "updated": "2026-12-17T20:33:05-05:00"
   },
   "noiseBandVix9dPaper": {
     "prereg": "docs/NOISE_BAND_VIX9D_FORWARD_PREREG_20261214.md",
     "since": "2026-12-14",
-    "sessions": 2,
-    "high_sessions": 2,
+    "sessions": 4,
+    "high_sessions": 4,
     "low_sessions": 0,
-    "n": 6,
-    "high_n": 6,
+    "n": 7,
+    "high_n": 7,
     "low_n": 0,
     "waiting_iv": 0,
     "target_sessions": 60,
     "read_by": "2027-03-31",
     "ready_for_read": false,
     "read_done": false,
-    "last_session": "2026-12-15",
-    "bars_through": "2026-12-15",
-    "iv_through": "2026-12-14",
+    "last_session": "2026-12-17",
+    "bars_through": "2026-12-17",
+    "iv_through": "2026-12-16",
     "rule_sha": "ea1fa68c501154b7",
-    "updated": "2026-12-15T20:31:17-05:00"
+    "updated": "2026-12-17T20:31:55-05:00"
   },
   "gapReversalPaper": {
     "prereg": "docs/AUTHORS_GAP_REVERSAL_PREREG_20261214.md",
     "row": 520,
     "since": "2026-12-14",
-    "sessions": 2,
+    "sessions": 4,
     "target": 30,
     "read_by": "2027-12-31",
     "ready_for_read": false,
     "read_done": false,
-    "last_session": "2026-12-15",
-    "bars_through": "2026-12-15",
+    "last_session": "2026-12-17",
+    "bars_through": "2026-12-17",
     "rule_sha": "dd30e34622402526",
-    "updated": "2026-12-15T20:31:24-05:00",
+    "updated": "2026-12-17T20:32:02-05:00",
     "n_t1": 0,
     "long_t1": 0,
     "short_t1": 0,
@@ -500,14 +500,14 @@
     "short_t3": 0
   },
   "crudeApiPaper": {
-    "n": 0,
+    "n": 1,
     "n_clock_fail": 0,
     "target": 84,
     "read_by": "2029-01-31",
-    "bars_through": "2026-12-14 16:59",
-    "first": null,
+    "bars_through": "2026-12-17 20:22",
+    "first": "2026-12-15",
     "read_done": false,
-    "updated": "2026-12-15T20:32:26-05:00"
+    "updated": "2026-12-17T20:33:13-05:00"
   },
   "nqAuctionPaper": {
     "n": 0,
@@ -516,76 +516,76 @@
     "next_date": "2026-12-22",
     "target": 60,
     "read_by": "2028-12-31",
-    "bars_through": "2026-12-15 16:59",
+    "bars_through": "2026-12-17 16:59",
     "first": null,
     "read_done": false,
-    "updated": "2026-12-15T20:32:36-05:00"
+    "updated": "2026-12-17T20:33:22-05:00"
   },
   "volFilteredShadowPaper": {
     "prereg": "docs/VOL_FILTERED_SHADOW_PREREG_20261214.md",
     "since": "2026-12-14",
-    "total_trades": 2,
-    "filtered_trades": 1,
+    "total_trades": 4,
+    "filtered_trades": 2,
     "globex_flush_total": 1,
     "globex_flush_calm": 0,
-    "grind_up_total": 1,
-    "grind_up_vix_down": 1,
+    "grind_up_total": 3,
+    "grind_up_vix_down": 2,
     "waiting_iv": 0,
     "target_filtered": 40,
     "read_by": "2027-03-31",
     "ready_for_read": false,
     "read_done": false,
-    "last_trade_date": "2026-12-14",
-    "iv_through": "2026-12-14",
+    "last_trade_date": "2026-12-17",
+    "iv_through": "2026-12-16",
     "rule_sha": "a863d9e1718b80ab",
-    "updated": "2026-12-15T20:31:19-05:00"
+    "updated": "2026-12-17T20:31:57-05:00"
   },
   "silverAuctionPaper": {
-    "n": 1,
+    "n": 3,
     "target": 250,
     "read_by": "2027-12-17",
-    "bars_through": "2026-12-16",
+    "bars_through": "2026-12-18",
     "first": "2026-12-15",
     "read_done": false,
-    "updated": "2026-12-15T20:32:07-05:00"
+    "updated": "2026-12-17T20:32:57-05:00"
   },
   "silverMonthPaper": {
     "n": 0,
     "target": 40,
     "read_by": "2028-12-15",
-    "bars_through": "2026-12-15",
+    "bars_through": "2026-12-17",
     "first": null,
     "read_done": false,
-    "updated": "2026-12-15T20:32:09-05:00"
+    "updated": "2026-12-17T20:33:00-05:00"
   },
   "pocJoinC4Paper": {
     "n": 0,
     "n_cash_top_all": 0,
-    "sessions_logged": 0,
+    "sessions_logged": 2,
     "target": 60,
     "read_by": "2027-12-31",
-    "bars_through": "2026-12-15",
-    "vxn_through": "2026-12-15",
+    "bars_through": "2026-12-17",
+    "vxn_through": "2026-12-17",
     "first": null,
     "last": null,
     "read_done": false,
-    "updated": "2026-12-16T01:32:44Z"
+    "updated": "2026-12-18T01:36:48Z"
   },
   "ovnFloorPivotShortPaper": {
-    "n": 0,
-    "sessions": 0,
+    "n": 7,
+    "sessions": 1,
     "by_type": {
-      "FLOOR_PIVOT_FADE_SHORT_OVERNIGHT": 0,
-      "FLOOR_R1_FADE_SHORT_OVERNIGHT": 0,
-      "FLOOR_R2_FADE_SHORT_OVERNIGHT": 0
+      "FLOOR_PIVOT_FADE_SHORT_OVERNIGHT": 1,
+      "FLOOR_R1_FADE_SHORT_OVERNIGHT": 4,
+      "FLOOR_R2_FADE_SHORT_OVERNIGHT": 2
     },
     "target": 100,
     "read_by": "2027-03-12",
     "since": "2026-12-16",
-    "through": null,
+    "through": "2026-12-17",
     "read_done": false,
     "prereg": "docs/OVN_FLOOR_PIVOT_SHORT_FORWARD_PREREG_20261215.md",
-    "updated": "2026-12-15T20:31:43"
+    "updated": "2026-12-17T20:32:27"
   },
   "reportBookPaper": {
     "since": "2026-12-16",
@@ -627,9 +627,9 @@
         "report": "CLAIMS",
         "market": "GC",
         "status": "OK",
-        "events_logged": 0,
-        "days_frozen": 0,
-        "last_day": null
+        "events_logged": 1,
+        "days_frozen": 1,
+        "last_day": "2026-12-17"
       },
       "GDP/SI": {
         "report": "GDP",
@@ -643,9 +643,9 @@
         "report": "RETAIL",
         "market": "SI",
         "status": "OK",
-        "events_logged": 0,
-        "days_frozen": 0,
-        "last_day": null
+        "events_logged": 1,
+        "days_frozen": 1,
+        "last_day": "2026-12-16"
       },
       "PPI/6E": {
         "report": "PPI",
@@ -656,9 +656,9 @@
         "last_day": null
       }
     },
-    "events_logged": 0,
+    "events_logged": 2,
     "read_done": false,
-    "updated": "2026-12-15T20:33:00"
+    "updated": "2026-12-17T20:37:05"
   },
   "reportWindowsPaper": {
     "since": "2026-12-16",
@@ -705,12 +705,12 @@
         "root": "ES",
         "window": "NEXT_DAY",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "PPI/6J/PRE_2H": {
         "report": "PPI",
@@ -729,12 +729,12 @@
         "root": "6E",
         "window": "UNWIND",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       },
       "ADP/ES/AFTER_1H": {
         "report": "ADP",
@@ -765,12 +765,12 @@
         "root": "ES",
         "window": "DURING",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "JOLTS/ES/NEXT_DAY": {
         "report": "JOLTS",
@@ -801,36 +801,36 @@
         "root": "NQ",
         "window": "DAY_BEFORE",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "HOUSING/RTY/REST_OF_DAY": {
         "report": "HOUSING",
         "root": "RTY",
         "window": "REST_OF_DAY",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       },
       "INDPRO/CL/UNWIND": {
         "report": "INDPRO",
         "root": "CL",
         "window": "UNWIND",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "NFP/NQ/AFTER_1H": {
         "report": "NFP",
@@ -873,24 +873,24 @@
         "root": "RTY",
         "window": "NEXT_DAY",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "RETAIL/NQ/DURING": {
         "report": "RETAIL",
         "root": "NQ",
         "window": "DURING",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "FACTORY/NQ/AFTER_2H": {
         "report": "FACTORY",
@@ -1017,12 +1017,12 @@
         "root": "RTY",
         "window": "DAY_BEFORE",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "NFP/ZN/DAY_BEFORE": {
         "report": "NFP",
@@ -1065,12 +1065,12 @@
         "root": "ES",
         "window": "DAY_BEFORE",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "INDPRO/SI/AFTER_2H": {
         "report": "INDPRO",
@@ -1081,8 +1081,8 @@
         "pending": 0,
         "stale": 0,
         "no_data": 0,
-        "no_trade": 0,
-        "last_date": null
+        "no_trade": 1,
+        "last_date": "2026-12-16"
       },
       "UMICH/ES/REST_OF_DAY": {
         "report": "UMICH",
@@ -1149,36 +1149,36 @@
         "root": "GC",
         "window": "NEXT_DAY",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "INDPRO/SI/DAY_BEFORE": {
         "report": "INDPRO",
         "root": "SI",
         "window": "DAY_BEFORE",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "INDPRO/RTY/DAY_BEFORE": {
         "report": "INDPRO",
         "root": "RTY",
         "window": "DAY_BEFORE",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "HOUSING/6E/NEXT_DAY": {
         "report": "HOUSING",
@@ -1186,11 +1186,11 @@
         "window": "NEXT_DAY",
         "status": "OK",
         "ok": 0,
-        "pending": 0,
+        "pending": 1,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       },
       "PPI/ZN/NEXT_DAY": {
         "report": "PPI",
@@ -1233,12 +1233,12 @@
         "root": "CL",
         "window": "AFTER_1H",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       },
       "JOLTS/NQ/UNWIND": {
         "report": "JOLTS",
@@ -1341,48 +1341,48 @@
         "root": "CL",
         "window": "DAY_BEFORE",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "HOUSING/ES/REST_OF_DAY": {
         "report": "HOUSING",
         "root": "ES",
         "window": "REST_OF_DAY",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       },
       "INDPRO/ZN/NEXT_DAY": {
         "report": "INDPRO",
         "root": "ZN",
         "window": "NEXT_DAY",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "INDPRO/SI/UNWIND": {
         "report": "INDPRO",
         "root": "SI",
         "window": "UNWIND",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "JOLTS/NQ/NEXT_DAY": {
         "report": "JOLTS",
@@ -1425,24 +1425,24 @@
         "root": "SI",
         "window": "UNWIND",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       },
       "INDPRO/RTY/REST_OF_DAY": {
         "report": "INDPRO",
         "root": "RTY",
         "window": "REST_OF_DAY",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "FACTORY/NQ/UNWIND": {
         "report": "FACTORY",
@@ -1473,12 +1473,12 @@
         "root": "NQ",
         "window": "DURING",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "PCE/ES/NEXT_DAY": {
         "report": "PCE",
@@ -1617,12 +1617,12 @@
         "root": "RTY",
         "window": "NEXT_DAY",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "FOMC/NQ/UNWIND": {
         "report": "FOMC",
@@ -1665,12 +1665,12 @@
         "root": "NQ",
         "window": "PRE_2H",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "JOLTS/RTY/REST_OF_DAY": {
         "report": "JOLTS",
@@ -1737,12 +1737,12 @@
         "root": "GC",
         "window": "DAY_BEFORE",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-16"
       },
       "CPI/CL/DURING": {
         "report": "CPI",
@@ -2036,7 +2036,7 @@
         "report": "RETAIL",
         "root": "CL",
         "window": "OVERNIGHT",
-        "status": "OK",
+        "status": "ERROR:KeyError",
         "ok": 0,
         "pending": 0,
         "stale": 0,
@@ -2144,7 +2144,7 @@
         "report": "HOUSING",
         "root": "GC",
         "window": "OVERNIGHT",
-        "status": "OK",
+        "status": "ERROR:KeyError",
         "ok": 0,
         "pending": 0,
         "stale": 0,
@@ -2168,7 +2168,7 @@
         "report": "INDPRO",
         "root": "ES",
         "window": "OVERNIGHT",
-        "status": "OK",
+        "status": "ERROR:KeyError",
         "ok": 0,
         "pending": 0,
         "stale": 0,
@@ -2180,7 +2180,7 @@
         "report": "INDPRO",
         "root": "NQ",
         "window": "OVERNIGHT",
-        "status": "OK",
+        "status": "ERROR:KeyError",
         "ok": 0,
         "pending": 0,
         "stale": 0,
@@ -2289,24 +2289,24 @@
         "root": "SI",
         "window": "AFTER_2H",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       },
       "PHILLY/6J/AFTER_2H": {
         "report": "PHILLY",
         "root": "6J",
         "window": "AFTER_2H",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       },
       "FOMC_MIN/GC/PRE_2H": {
         "report": "FOMC_MIN",
@@ -2349,24 +2349,24 @@
         "root": "GC",
         "window": "AFTER_2H",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       },
       "PHILLY/ES/UNWIND": {
         "report": "PHILLY",
         "root": "ES",
         "window": "UNWIND",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       },
       "FOMC_MIN/RTY/REST_OF_DAY": {
         "report": "FOMC_MIN",
@@ -2397,30 +2397,142 @@
         "root": "ES",
         "window": "DAY_BEFORE",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       },
       "PHILLY/SI/DAY_BEFORE": {
         "report": "PHILLY",
         "root": "SI",
         "window": "DAY_BEFORE",
         "status": "OK",
-        "ok": 0,
+        "ok": 1,
         "pending": 0,
         "stale": 0,
         "no_data": 0,
         "no_trade": 0,
-        "last_date": null
+        "last_date": "2026-12-17"
       }
     },
     "n_cells": 146,
-    "cells_with_dates": 138,
-    "ok_rows": 0,
+    "cells_with_dates": 134,
+    "ok_rows": 30,
     "read_done": false,
-    "updated": "2026-12-15T20:33:02"
+    "updated": "2026-12-17T20:37:13"
+  },
+  "volControlPaper": {
+    "prereg": "docs/VOL_CONTROL_PREREG_20261208.md",
+    "row": 400,
+    "since": "2026-12-09",
+    "sessions": 7,
+    "n": 4,
+    "long": 1,
+    "short": 3,
+    "flat": 3,
+    "es_n": 4,
+    "rty_n": 4,
+    "target": 60,
+    "read_by": null,
+    "ready_for_read": false,
+    "read_done": false,
+    "last_session": "2026-12-17",
+    "bars_through": "2026-12-17",
+    "updated": "2026-12-17T20:32:17-05:00"
+  },
+  "withMoveDownWeekPaper": {
+    "n": 0,
+    "labelled": 0,
+    "after_down": 0,
+    "after_up": 0,
+    "weeks": 0,
+    "down_weeks": 0,
+    "by_family": {},
+    "read_by": "2027-12-17",
+    "since": "2026-12-18",
+    "through": null,
+    "read_done": false,
+    "prereg": "docs/WITH_MOVE_SHADOW_DOWN_WEEK_FORWARD_PREREG_20261217.md",
+    "updated": "2026-12-17T20:32:30"
+  },
+  "onPokeFailJoinedPaper": {
+    "prereg": "docs/ON_POKE_FAIL_JOINED_FORWARD_PREREG_20261217.md",
+    "row": 669,
+    "since": "2026-12-18",
+    "pokes": 0,
+    "joined": 0,
+    "primary": 0,
+    "primary_long": 0,
+    "primary_short": 0,
+    "sessions": 0,
+    "target": 40,
+    "read_by": "2027-12-17",
+    "ready_for_read": false,
+    "bars_through": "2026-12-17",
+    "updated": "2026-12-17T20:32:34-05:00"
+  },
+  "bookThicknessRangePaper": {
+    "row": 670,
+    "since": "2026-12-17",
+    "sessions": 1,
+    "hours": 6,
+    "target": 60,
+    "read_by": "2027-06-30",
+    "ready_for_read": false,
+    "last_session": "2026-12-17",
+    "updated": "2026-12-17T21:41:41-05:00"
+  },
+  "stackAddThinBookPaper": {
+    "row": 673,
+    "since": "2026-12-18",
+    "stacked_adds": 0,
+    "rth_adds": 0,
+    "closed_rth": 0,
+    "target": 60,
+    "read_by": "2027-04-30",
+    "ready_for_read": false,
+    "updated": "2026-12-17T21:41:44-05:00"
+  },
+  "gcOvernightPaper": {
+    "prereg": "docs/GC_OVERNIGHT_WATCH_SPEC_20261217.md",
+    "since": "2026-12-18",
+    "n_all": 0,
+    "n_mon_thu": 0,
+    "waiting_nights": 0,
+    "target": 60,
+    "read_by": "2027-06-30",
+    "ready_for_read": false,
+    "read_done": false,
+    "last_night": null,
+    "data_through": "2026-12-18",
+    "rule_sha": "0bb7c1b21118bedd",
+    "updated": "2026-12-17T20:32:37"
+  },
+  "postOpexMondayPaper": {
+    "prereg": "docs/POST_OPEX_MONDAY_WATCH_SPEC_20261217.md",
+    "since": "2026-12-18",
+    "n_nq": 0,
+    "n_es": 0,
+    "target": 12,
+    "read_by": "2027-12-31",
+    "ready_for_read": false,
+    "read_done": false,
+    "last_event": null,
+    "data_through": "2026-12-17",
+    "rule_sha": "c92999f2b73b6034",
+    "updated": "2026-12-17T20:32:39"
+  },
+  "oobTightStopPaper": {
+    "row": 684,
+    "since": "2026-12-18",
+    "sessions": 0,
+    "trades": 0,
+    "target": 60,
+    "read_by": "2027-09-30",
+    "ready_for_read": false,
+    "last_trade": null,
+    "updated": "2026-12-17T21:44:29-05:00"
   }
 }

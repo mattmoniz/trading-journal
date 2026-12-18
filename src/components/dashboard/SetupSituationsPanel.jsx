@@ -30,6 +30,11 @@ const pretty = (x) => String(x || '')
   .replace('LEVEL|VALUE_FADE|', 'Level fades ').replace('LEVEL|GLOBEX_LEVEL|', 'Globex level fades ')
   .replace(/\|/g, ' ').replace(/_/g, ' ').replace(/\bGLX\b/, 'Globex').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 const sessOf = (r) => r.sess || (String(r.unit || '').endsWith('|GLX') ? 'GLX' : (String(r.unit || '').endsWith('|RTH') ? 'RTH' : ''));
+// 2026-12-17 card audit (parity with quick-check.html): filled trades only (fallback to all fires for pre-12-17 reports); All = both sessions together
+const baseOf = (u) => String(u || '').replace(/\|ALL$/, '');
+const tradesOf = (r) => (r.nFilled != null ? r.nFilled : r.n);
+const perOf = (r) => (r.perFilled != null ? r.perFilled : r.perTrade);
+const winOf = (r) => (r.winFilled != null ? r.winFilled : r.winPct);
 
 function Badge({ v }) {
   const map = {
@@ -46,20 +51,29 @@ const pill = (active) => ({
   background: active ? 'rgba(56, 189, 248, 0.16)' : 'rgba(15, 23, 42, 0.75)', color: active ? '#e0f2fe' : MC.muted,
 });
 
-function Row({ r, isUnit }) {
+function Row({ r, isUnit, parts }) {
+  const one = parts ? parts.find(([, u]) => u && u.n === r.n) : null;
+  const label = parts ? (one ? ` (${one[0]} only)` : ' (both sessions)') : '';
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, ...numStyle }}>
         <span style={{ color: MC.text }}>
-          {isUnit ? pretty(r.unit) : `${pretty(r.setup)}${r.sess ? ` (${r.sess})` : ''}`}
+          {isUnit ? `${pretty(baseOf(r.unit))}${label}` : `${pretty(r.setup)}${parts ? label : r.sess ? ` (${r.sess})` : ''}`}
           <Badge v={r.verdict} />
-          {r.propRisk && <span title="95th-percentile loss above $400" style={{ fontSize: 10.5, color: '#f59e0b', marginLeft: 4 }}>big-loss risk</span>}
+          {r.propRisk && <span title="1-in-20 loss bigger than $400" style={{ fontSize: 10.5, color: '#f59e0b', marginLeft: 4 }}>big-loss risk</span>}
         </span>
         <span style={{ color: col(r.net) }}>{money(r.net)}</span>
       </div>
       <div style={{ fontSize: 11.5, color: MC.muted, ...numStyle }}>
-        {r.n} trades / {r.days} days · {money(r.perTrade)}/trade · win {Math.round(r.winPct)}% · avg win {money(r.avgWin)} / loss {money(r.avgLoss)} · worst {money(r.worst)} · 95% loss {money(-(r.p95Loss || 0))} · {Math.round(r.holdMin || 0)} min
+        {tradesOf(r)} trades{r.nFilled != null && r.n > r.nFilled ? ` (+${r.n - r.nFilled} unfilled)` : ''} / {r.days} days · {money(perOf(r))}/trade · win {Math.round(winOf(r))}% · avg win {money(r.avgWin)} / loss {money(r.avgLoss)} · worst {money(r.worst)} · 1-in-20 loss {money(-(r.p95Loss || 0))} · {Math.round(r.holdMin || 0)} min
       </div>
+      {parts && !one && (
+        <div style={{ fontSize: 11.5, color: MC.muted, ...numStyle }}>
+          {parts.map(([x, u], i) => (
+            <span key={x}>{i ? ' · ' : ''}{x === 'RTH' ? 'Cash hours ' : 'Globex '}{u ? <><span style={{ color: col(u.net) }}>{money(u.net)}</span> ({tradesOf(u)} trades)</> : 'under 20 fires'}</span>
+          ))}
+        </div>
+      )}
     </>
   );
 }
@@ -71,32 +85,43 @@ export default function SetupSituationsPanel({ ss }) {
 
   const rows = useMemo(() => {
     if (!ss || ss.state !== 'OK') return [];
-    const src = (view === 'unit' ? ss.units : ss.setups) || [];
+    const combined = sess === 'all' && Array.isArray(ss.setupsAll) && ss.setupsAll.length > 0;
+    const src = (combined ? (view === 'unit' ? ss.unitsAll : ss.setupsAll) : (view === 'unit' ? ss.units : ss.setups)) || [];
     const key = {
       net: (r) => r.net,
-      per: (r) => r.perTrade,
+      per: (r) => perOf(r),
       risk: (r) => -(r.p95Loss || 0),
       steady: (r) => (r.verdict === 'CONSISTENT_GAIN' ? 2 : r.verdict === 'MIXED' ? 1 : 0) * 1e6 + r.net,
     }[sort];
-    return src.filter((r) => sess === 'all' || sessOf(r) === sess).slice().sort((a, b) => key(b) - key(a));
+    return src.filter((r) => combined || sess === 'all' || sessOf(r) === sess).slice().sort((a, b) => key(b) - key(a));
   }, [ss, view, sess, sort]);
 
   if (!ss || ss.state !== 'OK') return null;
   const win = Array.isArray(ss.window) ? ss.window.join(' to ') : String(ss.window || '').replace('..', ' to ');
+  const combined = sess === 'all' && Array.isArray(ss.setupsAll) && ss.setupsAll.length > 0;
+  const partsOf = (r) => (!combined ? null : view === 'unit'
+    ? ['RTH', 'GLX'].map((x) => [x, (ss.units || []).find((u) => u.unit === `${baseOf(r.unit)}|${x}`)])
+    : ['RTH', 'GLX'].map((x) => [x, (ss.setups || []).find((u) => u.setup === r.setup && u.sess === x)]));
   const cellsFor = (unit) => {
     const byDim = {};
-    for (const c of (ss.cells || []).filter((x) => x.unit === unit)) (byDim[c.dim] = byDim[c.dim] || []).push(c);
+    const units = combined ? [['RTH', `${baseOf(unit)}|RTH`], ['GLX', `${baseOf(unit)}|GLX`]] : [['', unit]];
+    for (const [sx, u] of units) {
+      for (const c of (ss.cells || []).filter((x) => x.unit === u)) {
+        const k = `${sx ? (sx === 'RTH' ? 'Cash hours · ' : 'Globex · ') : ''}${DIM_LABEL[c.dim] || c.dim}`;
+        (byDim[k] = byDim[k] || []).push(c);
+      }
+    }
     const dims = Object.entries(byDim);
     if (!dims.length) return <div style={{ ...smallText, paddingLeft: 8 }}>No situation with 20+ trades yet.</div>;
     return dims.map(([dim, list]) => (
       <div key={dim} style={{ padding: '4px 0 2px 8px' }}>
-        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: MC.muted }}>{DIM_LABEL[dim] || dim}</div>
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: MC.muted }}>{dim}</div>
         {list.slice().sort((a, b) => b.net - a.net).map((c) => (
           <div key={`${dim}-${c.value}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12.5, padding: '1px 0', ...numStyle }}>
             <span style={{ color: MC.text }}>
               {VALUE_LABEL[c.value] || String(c.value).replace(/_/g, ' ').toLowerCase()}
               <Badge v={c.verdict} />
-              <span style={{ color: MC.muted, fontSize: 11.5, marginLeft: 4 }}>{c.n} tr · {money(c.perTrade)}/tr · win {Math.round(c.winPct)}%</span>
+              <span style={{ color: MC.muted, fontSize: 11.5, marginLeft: 4 }}>{tradesOf(c)} tr · {money(perOf(c))}/tr · win {Math.round(winOf(c))}%</span>
             </span>
             <span style={{ color: col(c.net) }}>{money(c.net)}</span>
           </div>
@@ -122,11 +147,11 @@ export default function SetupSituationsPanel({ ss }) {
         <div style={smallText}>No setups with 20+ trades for this filter.</div>
       ) : rows.map((r) => (view === 'unit' ? (
         <details key={r.unit} style={{ padding: '5px 0', borderTop: '1px solid rgba(148,163,184,0.1)' }}>
-          <summary style={{ listStyle: 'none', cursor: 'pointer' }}><Row r={r} isUnit /></summary>
+          <summary style={{ listStyle: 'none', cursor: 'pointer' }}><Row r={r} isUnit parts={partsOf(r)} /></summary>
           {cellsFor(r.unit)}
         </details>
       ) : (
-        <div key={`${r.setup}-${r.sess}`} style={{ padding: '5px 0', borderTop: '1px solid rgba(148,163,184,0.1)' }}><Row r={r} isUnit={false} /></div>
+        <div key={`${r.setup}-${r.sess}`} style={{ padding: '5px 0', borderTop: '1px solid rgba(148,163,184,0.1)' }}><Row r={r} isUnit={false} parts={partsOf(r)} /></div>
       )))}
       <div style={{ ...smallText, fontSize: 11, marginTop: 8 }}>{ss.note || ''}</div>
     </div>

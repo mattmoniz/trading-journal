@@ -24,7 +24,9 @@ try {
     for (const t of ['PD_VAH_FADE_SHORT', 'PD_VAL_FADE_LONG_OVERNIGHT', 'CAM_S2_FADE_LONG_TRAIL', 'MONTHLY_VWAP_FADE_SHORT_OVERNIGHT', 'GLOBEX_VWAP_FADE_LONG', 'OR5_MID_FADE_SHORT']) assert.equal(isSim1FadeLogOnly(t), true, t);
     for (const t of ['STOP_SWEEP_LONG', 'OPEN_DRIVE_LONG', 'VWAP_MAGNET_LONG', 'AMT_TELL_SHORT', 'STRONG_OPEN_LONG', 'RTH_FLUSH_LONG', '', null, undefined]) assert.equal(isSim1FadeLogOnly(t), false, String(t));
     for (const t of SIM_FORWARD_TEST.keys()) assert.equal(isSim1FadeLogOnly(t), false, `forward-test type ${t} keeps its own rules`);
-    assert.ok([...SIM_FORWARD_TEST.keys()].some((t) => t.includes('_FADE')), 'the exemption is not vacuous');
+    // 2026-12-17 (user: level fades off entirely): no _FADE stream is left in the forward test, so every fade is log-only on Sim1
+    assert.ok(![...SIM_FORWARD_TEST.keys()].some((t) => t.includes('_FADE')), 'no level fade left in the forward test (2026-12-17)');
+    for (const t of ['IB_HIGH_FADE_SHORT', 'FLOOR_R1_FADE_SHORT_OVERNIGHT', 'PD_LOW_FADE_SHORT', 'CAM_S1_FADE_LONG', 'FLOOR_R3_FADE_SHORT']) assert.equal(isSim1FadeLogOnly(t), true, `${t} is log-only since it left the test`);
     SIM1_FADE_LOG_ONLY.enabled = false; assert.equal(isSim1FadeLogOnly('PD_VAH_FADE_SHORT'), false); SIM1_FADE_LOG_ONLY.enabled = true;
   });
 
@@ -33,7 +35,8 @@ try {
     assert.equal(isPromotableShadowRow({ ...fade, setup_type: 'RTH_FLUSH_LONG' }), true);
     SIM1_FADE_LOG_ONLY.enabled = false; assert.equal(isPromotableShadowRow(fade), true, 'kill switch restores the old behaviour'); SIM1_FADE_LOG_ONLY.enabled = true;
     assert.equal(isSim1SwitchExempt('GLOBEX_VWAP_FADE_SHORT'), false, 'it left the forward test on 2026-12-06 (its read: BACK TO SHADOW): a fade like any other');
-    assert.equal(isSim1SwitchExempt('IB_HIGH_FADE_SHORT'), true, 'a fade still in the forward-test map stays switch-exempt');
+    assert.equal(isSim1SwitchExempt('IB_HIGH_FADE_SHORT'), false, 'left the forward test 2026-12-17 (user: level fades off): a fade like any other');
+    assert.equal(isSim1SwitchExempt('STOP_SWEEP_LONG'), true, 'a type still in the forward-test map stays switch-exempt');
   });
 
   await check('hard safety gates refuse a fade with the gate reason', async () => {

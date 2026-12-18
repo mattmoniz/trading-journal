@@ -1,0 +1,7 @@
+{
+  "note": "Known, already-handled layer-B faults. An issue whose text contains `match` is shown as ACKED (not counted in the status) until `until` (ET date, inclusive). Never ack an open problem.",
+  "acks": [
+    { "match": "(roll basis mismatch)", "days": ["2026-12-10", "2026-12-11"], "until": "2027-01-15", "why": "Dec->Mar roll week: orders on H27, signals priced on Z26; handled 2026-12-12..14 (docs/ROLL_WEEK_PROCESS.md, mismatch entry block). Next roll check: 2027-03-14." },
+    { "match": "skipped for a plumbing reason (NO_NEXT_BAR)", "days": ["2026-12-07"], "until": "2027-01-15", "why": "single 09:31 break-and-run fire on 12-07 with no next bar stored yet; not repeated since. Re-open if it recurs." }
+  ]
+}

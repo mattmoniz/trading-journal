@@ -49,6 +49,7 @@ export const GAP_REVERSAL_ORDERS = {
   readerTimeoutMs: 90000,
   maxAgeSec: GAP_REVERSAL_ENTRY_MAX_AGE_SEC,   // one copy (setupTypes.js); fired_at is 09:30:00 sharp; an event older than this at insert time is SKIPPED_LATE (design: stale event > 30 s)
   allowSameDirectionStack: false,   // MAX 1 concurrent position per root across equity seats
+  stackOntoWinners: true,   // 2026-12-17 (row 651, user 'Yes build it'): same side may stack onto WINNING MNQ positions when STACK_ONTO_WINNERS.enabled (stackOntoWinners.js)
   immediateSweep: true,
 };
 
@@ -230,7 +231,7 @@ export async function considerEntries(deps = {}) {
     const ctx = {
       off, sim, armed: armedFn(), earlyClose: needsCtx ? earlyCloseFn(e) : false,
       busyRow: needsCtx ? (await q(BUSY_ROW_SQL, [setupType, e.trade_date])).rows.length > 0 : false,
-      busyBroker: needsCtx ? await busyFn(dir, { root: cfg.root, allowSameDirection: !!cfg.allowSameDirectionStack }) : false,   // MAX 1 per root across index seats
+      busyBroker: needsCtx ? await busyFn(dir, { root: cfg.root, allowSameDirection: !!cfg.allowSameDirectionStack , stackOntoWinners: cfg.stackOntoWinners === true }) : false,   // MAX 1 per root across index seats
       rosterLogOnly: needsCtx ? rosterFn(setupType) : false,
     };
     const decision = decideEntry(e, ctx, cfg);

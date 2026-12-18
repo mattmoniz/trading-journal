@@ -1,0 +1,23 @@
+{
+ "n_sessions": 11,
+ "expected": {
+  "full_backtest": {
+   "avg_day_over_swing": 0.108,
+   "up_weeks": 0.574,
+   "up_months": 0.702
+  },
+  "marked_down": {
+   "avg_day_over_swing": 0.021,
+   "up_weeks": 0.475,
+   "up_months": 0.529
+  }
+ },
+ "word": "INSIDE the marked-down band (and inside the full-backtest band)",
+ "drawdown": "ordinary",
+ "since": "2026-12-03",
+ "through": "2026-12-17",
+ "n_trades_pooled": 17,
+ "generated_at": "2026-12-18T04:08:36-05:00",
+ "prereg": "docs/EDGE_MACHINE_SCOREBOARD_PREREG_20261218.md",
+ "live_up_weeks": "shown from 13 weeks"
+}

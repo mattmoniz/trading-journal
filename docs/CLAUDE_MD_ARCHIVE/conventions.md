@@ -150,6 +150,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-144](#cv-144) After a host/WSL reboot check `/api/sierra-chart/summary`: a server started before Postgres fails the boot self-test and stays DISARMED.
 - [cv-145](#cv-145) A fixed-dollar stop cap on an ADR-scaled stop benches the seat silently as ranges rise; check the cap against today's ADR.
 - [cv-146](#cv-146) fire_sim `fired_ts` is naive ET; localize it before any UTC merge.
+- [cv-147](#cv-147) Old-era ADR-unit R x today's ADR inflates a fixed-tick cost ($4 read as ~$19): quote before-cost R + real cost.
 
 ---
 
@@ -1099,3 +1100,10 @@ Before a seat on a NEW symbol or venue is switched on:
 
 Details: `docs/GOLD_AUCTION_SIM1_DESIGN_20261214.md`, last section.
 Likely cause (Sierra support board, unconfirmed): the real-time Trading Evaluator refuses symbols whose exchange's real-time data fee is not active on the account. A delayed feed for a symbol is therefore a warning that its orders may be refused, not only that its prices are stale.
+
+<a id="cv-147"></a>
+
+- **Old-era ADR-unit R x today's ADR inflates a fixed-tick cost ($4 read as ~$19): quote before-cost R + real cost.**
+
+Incident 2026-12-16 (row 607, gold sweeps): results were computed as net R in ADR20 units with a FIXED 4-tick cost, then converted to "dollars a trade today" by multiplying by today's ADR20. In 2009-16 gold's range was about 25 points, so the 4-tick cost was about 0.016 ADR20; times today's 117-point range that printed as about -$19 of cost per trade, while the real cost today is $4. The printed dollar losses (-$18 to -$60) overstated the damage several-fold; the honest line was "about zero before a $4 cost".
+Rule: when a fixed-tick cost is folded into an ADR-scaled R from an older era, report the before-cost R and today's real cost separately (or recompute the cost at today's ADR) before quoting dollars; never quote "net R x today's ADR" as today's dollars when the era's range differs a lot from today's.

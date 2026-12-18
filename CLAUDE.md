@@ -35,12 +35,12 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/hard_rules.md`, anchor = the id
 - WSL2 to the Windows host: use the NAT gateway IP (`ip route show | grep default`), not the LAN IP, which connects then resets once data flows. (hr-015)
 - WSL2 sleep is a FULL outage with no app-log trace: look for a Started without a Stopped; check `dmesg -T`/`uptime`. (hr-016)
 - After any backgrounded `./restart.sh`/`./start.sh`, verify exactly ONE `node server/index.js` with `ps -ef` (not `pgrep -f`); run `./stop.sh` if there are two. (hr-017)
-- Active Sierra chart picks which instance exports bars (ask before setting `SIERRA_DATA_PATH`); at a roll orders switch by date, bars when the chart moves: docs/ROLL_WEEK_PROCESS.md (hr-018)
+- Active Sierra chart picks the bar-exporting instance (ask before setting `SIERRA_DATA_PATH`); rolls: docs/ROLL_WEEK_PROCESS.md (hr-018)
 - Never hand-type a WR%/N/$ literal into a live-rendered card or label; derive it from a fetched `performance_audit` row or a backtest script. (hr-019)
 - No lookahead: backtests, replays and the case engine may use only information available at that point in time. (hr-020)
 - Volume profiles (POC/VAH/VAL) must spread each bar's volume across its high-low range; use `computeProfile()`/`computeVolumeProfileForRange()`. (hr-021)
 - Export and reuse the real function; never re-implement live-derived classification logic in a backtest script (two copies disagree). (hr-022)
-- Every script that reads outcome labels logs a look in the ledger (`research_looks`) first; spend a sealed hold-out only via `spendSealedLook()`. (hr-023)
+- Log a `research_looks` row before reading outcomes; sealed hold-out only via `spendSealedLook()`, END below it; count events before a vault look. (hr-023)
 - Record every tested claim (positive or negative) via `recordClaim()`; never hand-write the INSERT. (hr-024)
 - A claim's `next_recheck_due` is only a flag; wire open findings' scripts into the weekly/daily job or they never recompute. (hr-025)
 - Resolve every `isolation: worktree` agent dispatch (merge or discard) before the session ends; never leave one to be found later. (hr-026)
@@ -197,7 +197,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - `allRthBarsRow.rows` freezes at the 4PM RTH close; never use it for anything needing bars through right now. (cv-099)
 - A time-window gate must test the candidate row's own `fired_at` (the triggering bar's time), not the poll's wall-clock `etMin`, when `fired_at` is not `NOW()`. (cv-100)
 - The Stop hook's pattern A-E alert repeats on a false positive; fix the shared pattern file with a `git blame`-verified exclude, re-test a true positive. (cv-101)
-- A restart disarms the Sierra switch; re-arm only on the user's go. Sim profiles re-arm after ANY clean reconcile (a halt lasts <15 min): hold it with `scripts/sierra_rearm_hold.mjs`; check `/api/sierra-chart/summary`. (cv-102)
+- A restart disarms Sierra; re-arm only on the user's go. Sim profiles auto re-arm after any clean reconcile: hold with `scripts/sierra_rearm_hold.mjs`. (cv-102)
 - A status banner must show a failed check visibly, never hide on error; a polled endpoint must also be in the `~/.cloudflared/config.yml` allowlist. (cv-103)
 - Validate a broker fill price against its order type before storing (no limit fill on the wrong side, no stop fill short of its trigger): `fillPriceSanity()`. (cv-104)
 - DTC order submission needs `Symbol` and `Exchange` as separate wire fields, never `"MNQZ6.CME"` with an empty Exchange. (cv-105)
@@ -242,6 +242,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - After a host/WSL reboot check `/api/sierra-chart/summary`: a server started before Postgres fails the boot self-test and stays DISARMED. (cv-144)
 - A fixed-dollar stop cap on an ADR-scaled stop benches the seat silently as ranges rise; check the cap against today's ADR. (cv-145)
 - fire_sim `fired_ts` is naive ET; localize it before any UTC merge. (cv-146)
+- Old-era ADR-unit R x today's ADR inflates a fixed-tick cost ($4 read as ~$19): quote before-cost R + real cost. (cv-147)
 
 ## Collaboration
 

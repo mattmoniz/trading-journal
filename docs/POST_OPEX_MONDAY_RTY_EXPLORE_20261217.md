@@ -1,0 +1,6 @@
+# Post-OPEX Monday long on RTY (M2K) (EXPLORE, 2026-12-17, look 1787)
+
+- **Why (Claude hunch on Gemini's post-OPEX Monday, the user 12-17 'any hunches related to this work that gemini did'):** NQ and ES both showed it in 2010-16, 2016-25 and the held-back year. RTY / M2K is a prop-account market; if the effect is a broad "dealer hedges come off after expiry" flow it should show in a third index.
+- **Rule:** Gemini's own trigger and loader (`vix_spike_and_post_opex_vault.load_window`, t2_trig: the session after the 3rd-Friday OPEX), long 09:30 -> 15:58 ET, cost 0.5 RTY pt (M2K $5/pt, $2 round trip + slippage). Explore 2016-09-09..2025-05-16 only. Script `scratch/edge_plan/post_opex_rty/run.py`. Family / claim `post_opex_monday_rty_20261217`; register row 675.
+- **Result: NOT SHOWN.** RTY N 79, +0.0110 R (t 0.21, p 0.43, WR 53%); halves -0.017 / +0.039; vs random RTY days p 0.21 (RTY's all-days RTH drift is -0.037 R after cost). Same window, same code: NQ +0.098 R (t 1.80), ES +0.074 R (t 1.58).
+- **Read:** the post-OPEX Monday lift is a large-cap (NQ / ES) thing, not a broad index flow; it does not hand the prop account an M2K version. Consistent with the effect riding on SPX / NDX option hedging, which dwarfs Russell's.

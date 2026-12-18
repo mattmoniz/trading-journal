@@ -72,6 +72,16 @@ export async function logGatedCandidate({ tradeDate, setupType, gateName, gateRe
     `, [tradeDate, setupType, gateName, gateReason ?? null, entry ?? null, stop ?? null, target ?? null, getBetClass(setupType)]);
   } catch (_) { /* informational only, never block detection */ }
 }
+// Fire-once variant for record-only skips that would otherwise log on every 15 s poll (cv-089): one gated_candidates row per process per (trade_date, setup_type, gate).
+// In memory, so a restart can add one more row that day; no extra DB read per poll. First used by LEVEL_FADE_ROWS_OFF (setupEligibility.js, 2026-12-17).
+const _gatedOnceKeys = new Set();
+export function logGatedCandidateOnce(args) {
+  const key = `${args.tradeDate}|${args.setupType}|${args.gateName}`;
+  if (_gatedOnceKeys.has(key)) return Promise.resolve();
+  if (_gatedOnceKeys.size > 20000) _gatedOnceKeys.clear();   // bound: a few hundred keys a day
+  _gatedOnceKeys.add(key);
+  return logGatedCandidate(args);
+}
 
 // Already pure (no closure dependency) -- hoisted out of runSetupDetection unchanged rather
 // than redefined fresh on every single poll call. Returns the nearest valid T1 candidate in

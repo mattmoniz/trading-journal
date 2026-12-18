@@ -1,0 +1,62 @@
+Edge machine layer B: plumbing and fills, 2026-12-04 .. 2026-12-18 (exclusive), 10 sessions. Status DIVERGENCE.
+Fires 65, orders 23, filled 21; faults 3, warnings 2, acknowledged 8. No result of any seat is read.
+
+Seat                          fires ordered filled | on paper: design / cap / plumbing / unknown | fill gap mid/worst pt | lag mid/worst s | basis faults
+STRONG_OPEN_LONG                  4       3      3 | 0 / 1 / 0 / 0 (STOP_CAP 1) | 4.5 / 10 | 8 / 9 | 1
+STRONG_OPEN_SHORT                 2       2      2 | 0 / 0 / 0 / 0 (-) | 10.75 / 13.75 | 10 / 12 | 0
+VOL_CONTROL_CLOSE_LONG            1       0      0 | 1 / 0 / 0 / 0 (BUSY 1) | - / - | - / - | 0
+VOL_CONTROL_CLOSE_SHORT           2       0      0 | 1 / 1 / 0 / 0 (STOP_CAP 1, BUSY 1) | - / - | - / - | 0
+VOL_CONTROL_CLOSE_MES_LONG        1       1      1 | 0 / 0 / 0 / 0 (-) | - / - | 11 / 11 | 1
+VOL_CONTROL_CLOSE_MES_SHORT       3       2      2 | 1 / 0 / 0 / 0 (MES_OFF 1) | - / - | 14 / 18 | 2
+EXPIRY_WEEK_AM_LONG               2       0      0 | 2 / 0 / 0 / 0 (DISABLED 2) | - / - | - / - | 0
+EXPIRY_WEEK_AM_MES_LONG           2       0      0 | 2 / 0 / 0 / 0 (DISABLED 2) | - / - | - / - | 0
+NOISE_BAND_LONG                   6       1      1 | 5 / 0 / 0 / 0 (DISABLED 1, BUSY 4) | -11.25 / -11.25 | 6 / 6 | 0
+NOISE_BAND_SHORT                  7       3      3 | 4 / 0 / 0 / 0 (DISABLED 1, BUSY 3) | 0.25 / 0.5 | 8 / 15 | 0
+GOLD_AUCTION_SHORT                3       1      1 | 2 / 0 / 0 / 0 (DISABLED 2) | -1.8 / -1.8 | 2 / 2 | 0
+BREAK_RUN_ON_LONG                 5       2      2 | 3 / 0 / 0 / 0 (PRIOR_CLOSE 1, DISABLED 2) | -14 / -14 | 21 / 22 | 1
+BREAK_RUN_ON_SHORT                3       1      1 | 1 / 0 / 1 / 0 (NO_NEXT_BAR 1, DISABLED 1) | - / - | 20 / 20 | 1
+BREAK_RUN_IB_LONG                 2       1      1 | 1 / 0 / 0 / 0 (DISABLED 1) | - / - | 22 / 22 | 1
+BREAK_RUN_IB_SHORT                6       4      4 | 2 / 0 / 0 / 0 (DISABLED 2) | 8.25 / 19.25 | 21 / 22 | 1
+BREAK_RETEST_ON_LONG              4       1      0 | 3 / 0 / 0 / 0 (PRIOR_CLOSE 1, DISABLED 2) | - / - | 22 / 22 | 1
+BREAK_RETEST_IB_LONG              2       1      0 | 1 / 0 / 0 / 0 (DISABLED 1) | - / - | 23 / 23 | 1
+GRIND_UP_LONG                    10       0      0 | 10 / 0 / 0 / 0 (SHADOW_ONLY 10) | - / - | - / - | 0
+
+No fire in the window: OOB_ORB_LONG, OOB_ORB_SHORT, OOB_ORB_MES_LONG, OOB_ORB_MES_SHORT, GOLD_MONTH_LONG, GOLD_MONTH_SHORT, EXPIRY_FRIDAY_SHORT, EXPIRY_FRIDAY_MES_SHORT, GAP_REVERSAL_LONG, GAP_REVERSAL_SHORT, CRUDE_API_LONG, CRUDE_API_SHORT, PAYROLLS_AM_NQ_LONG, PAYROLLS_AM_NQ_SHORT, PAYROLLS_AM_MES_LONG, PAYROLLS_AM_MES_SHORT, PAYROLLS_AM_M2K_LONG, PAYROLLS_AM_M2K_SHORT, RETAIL_EVE_NQ_LONG, RETAIL_EVE_MES_LONG
+
+Flags:
+  [ACKED] STRONG_OPEN_LONG 2026-12-10: order went to H27 but the signal was priced on Z26 (roll basis mismatch)  (known: Dec->Mar roll week: orders on H27, signals priced on Z26; handled 2026-12-12..14 (docs/ROLL_WEEK_PROCESS.md, mismatch entry block). Next roll check: 2027-03-14.)
+  [WARN] STRONG_OPEN_LONG: 1 of 4 fires benched by a fixed stop cap (cv-145: the cap does not grow with the range)
+  [WARN] VOL_CONTROL_CLOSE_SHORT: 1 of 2 fires benched by a fixed stop cap (cv-145: the cap does not grow with the range)
+  [FAULT] VOL_CONTROL_CLOSE_MES_LONG 2026-12-10: filled 144.25 pt from its trigger, farther than its own stop (22.75 pt): trigger and fill are not on the same price basis
+  [FAULT] VOL_CONTROL_CLOSE_MES_SHORT 2026-12-11: filled 102.75 pt from its trigger, farther than its own stop (24 pt): trigger and fill are not on the same price basis
+  [FAULT] VOL_CONTROL_CLOSE_MES_SHORT 2026-12-15: filled 36 pt from its trigger, farther than its own stop (23.75 pt): trigger and fill are not on the same price basis
+  [INFO] OOB_ORB_LONG: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] OOB_ORB_SHORT: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] OOB_ORB_MES_LONG: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] OOB_ORB_MES_SHORT: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] GOLD_MONTH_LONG: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] GOLD_MONTH_SHORT: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] EXPIRY_WEEK_AM_LONG: on the roster but every fire stayed on paper by a switch (DISABLED): roster text and switch should agree
+  [INFO] EXPIRY_WEEK_AM_MES_LONG: on the roster but every fire stayed on paper by a switch (DISABLED): roster text and switch should agree
+  [INFO] EXPIRY_FRIDAY_SHORT: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] EXPIRY_FRIDAY_MES_SHORT: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] GAP_REVERSAL_LONG: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] GAP_REVERSAL_SHORT: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] CRUDE_API_LONG: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] CRUDE_API_SHORT: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] PAYROLLS_AM_NQ_LONG: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] PAYROLLS_AM_NQ_SHORT: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] PAYROLLS_AM_MES_LONG: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] PAYROLLS_AM_MES_SHORT: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] PAYROLLS_AM_M2K_LONG: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] PAYROLLS_AM_M2K_SHORT: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] RETAIL_EVE_NQ_LONG: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [INFO] RETAIL_EVE_MES_LONG: no fire in the last 10 sessions (silent: check its own log for why it did not qualify)
+  [ACKED] BREAK_RUN_ON_LONG 2026-12-11: order went to H27 but the signal was priced on Z26 (roll basis mismatch)  (known: Dec->Mar roll week: orders on H27, signals priced on Z26; handled 2026-12-12..14 (docs/ROLL_WEEK_PROCESS.md, mismatch entry block). Next roll check: 2027-03-14.)
+  [ACKED] BREAK_RUN_ON_SHORT 2026-12-07: skipped for a plumbing reason (NO_NEXT_BAR)  (known: single 09:31 break-and-run fire on 12-07 with no next bar stored yet; not repeated since. Re-open if it recurs.)
+  [ACKED] BREAK_RUN_ON_SHORT 2026-12-10: order went to H27 but the signal was priced on Z26 (roll basis mismatch)  (known: Dec->Mar roll week: orders on H27, signals priced on Z26; handled 2026-12-12..14 (docs/ROLL_WEEK_PROCESS.md, mismatch entry block). Next roll check: 2027-03-14.)
+  [ACKED] BREAK_RUN_IB_LONG 2026-12-11: order went to H27 but the signal was priced on Z26 (roll basis mismatch)  (known: Dec->Mar roll week: orders on H27, signals priced on Z26; handled 2026-12-12..14 (docs/ROLL_WEEK_PROCESS.md, mismatch entry block). Next roll check: 2027-03-14.)
+  [ACKED] BREAK_RUN_IB_SHORT 2026-12-10: order went to H27 but the signal was priced on Z26 (roll basis mismatch)  (known: Dec->Mar roll week: orders on H27, signals priced on Z26; handled 2026-12-12..14 (docs/ROLL_WEEK_PROCESS.md, mismatch entry block). Next roll check: 2027-03-14.)
+  [ACKED] BREAK_RETEST_ON_LONG 2026-12-11: order went to H27 but the signal was priced on Z26 (roll basis mismatch)  (known: Dec->Mar roll week: orders on H27, signals priced on Z26; handled 2026-12-12..14 (docs/ROLL_WEEK_PROCESS.md, mismatch entry block). Next roll check: 2027-03-14.)
+  [ACKED] BREAK_RETEST_IB_LONG 2026-12-11: order went to H27 but the signal was priced on Z26 (roll basis mismatch)  (known: Dec->Mar roll week: orders on H27, signals priced on Z26; handled 2026-12-12..14 (docs/ROLL_WEEK_PROCESS.md, mismatch entry block). Next roll check: 2027-03-14.)
+  [INFO] GRIND_UP_LONG: on the roster but every fire stayed on paper by a switch (SHADOW_ONLY): roster text and switch should agree

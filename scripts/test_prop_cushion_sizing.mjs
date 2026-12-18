@@ -17,14 +17,14 @@ import { getClient } from '../server/db.js';
 let n = 0;
 const t = (name, fn) => Promise.resolve(fn()).then(() => { n++; console.log('  ok ', name); });
 
-await t('prop-mirror service configs: $200 caps, MNQ-only VOL_CONTROL orders, BREAK_RUN paused', () => {
+await t('prop-mirror service configs: $200 caps, MNQ-only VOL_CONTROL orders, BREAK_RUN down weeks only + one position', () => {
   assert.equal(STRONG_OPEN_ORDERS.enabled, true);
   assert.equal(STRONG_OPEN_ORDERS.maxStopUsd, null); // uncapped on Sim1 2026-12-14 (user)
   assert.equal(VOL_CONTROL_CLOSE_ORDERS.enabled, true);
   assert.equal(VOL_CONTROL_CLOSE_ORDERS.maxStopUsd, null);   // uncapped 2026-12-14 (user)
   assert.deepEqual(VOL_CONTROL_CLOSE_ORDERS.orderRoots, ['NQ', 'ES']);   // MES back on 2026-12-14 (user)
   assert.deepEqual(VOL_CONTROL_CLOSE_ORDERS.roots, ['NQ', 'ES']);
-  assert.equal(BREAK_RUN_ORDERS.enabled, false);
+  assert.deepEqual([BREAK_RUN_ORDERS.enabled, BREAK_RUN_ORDERS.downWeekOnly, BREAK_RUN_ORDERS.allowSameDirectionStack], [true, true, false]);   // back ON 2026-12-17 (user): down weeks only, one MNQ position
 });
 
 await t('STRONG_OPEN decideEntry: uncapped (2026-12-14) - a wide stop enters; the cap check still works when a cap is set', () => {

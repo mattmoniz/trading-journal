@@ -4,7 +4,7 @@
  "q": 0.1,
  "bar": 70.0,
  "ebh_rejections": 0,
- "date": "2026-12-15",
+ "date": "2026-12-17",
  "members": [
   {
    "key": "nq_after_hours_against",
@@ -19,10 +19,10 @@
    "key": "vwap15_nq",
    "row": 571,
    "name": "Authors 15-minute VWAP trend, NQ on one MNQ",
-   "sessions": 0,
-   "fires": 0,
-   "verdict": "NO_DATA",
-   "status": "NO_DATA"
+   "sessions": 2,
+   "fires": 7,
+   "verdict": "NOT_DECIDED",
+   "status": "OK"
   },
   {
    "key": "gold_ppi_0930",

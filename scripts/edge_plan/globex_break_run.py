@@ -78,10 +78,10 @@ def grid(x, up):
     k = x / TICK; return float(TICK * (np.ceil(k - 1e-9) if up else np.floor(k + 1e-9)))
 
 
-def trades(B, E, f=F, withb=True):
+def trades(B, E, f=F, withb=True, tm=1.0):
     """Entry at the open of the bar after the break bar; D = the distance from the entry back to the far edge. withb: the trade goes with the break, target = D
     beyond the entry, stop = f x D back toward the range. Not withb (the twin): the opposite side, target = the far edge, stop = f x D beyond the entry. Target
-    and stop are moved AWAY from the entry to the tick grid. Fills: the barrier, or the bar's open if it opened beyond it; stop and target inside one bar = the
+    and stop are moved AWAY from the entry to the tick grid. tm (2026-12-17, row 649): target = tm x D (default 1.0 = unchanged). Fills: the barrier, or the bar's open if it opened beyond it; stop and target inside one bar = the
     stop. Out at the close of the watch's last bar. code +1 target, -1 stop, 0 time; gross = points with the trade before costs; risk = entry to stop."""
     ns, o, h, l, c = (B[x].to_numpy() for x in ('ns', 'open', 'high', 'low', 'close')); a = np.searchsorted(ns, E.ns.to_numpy()) + 1; b = np.searchsorted(ns, E.end_ns.to_numpy()) + 1
     n_ev = len(E); code, gross, entry, dist, held, risk, side_ = (np.full(n_ev, np.nan) for _ in range(7)); dd, HH, LL = E.d.to_numpy(), E.H.to_numpy(), E.L.to_numpy()
@@ -92,7 +92,7 @@ def trades(B, E, f=F, withb=True):
         e = float(o[i0]); D = d * ((HH[n] if d == 1 else LL[n]) - e)
         if D <= 0:
             continue
-        side = -d if withb else d; tg = grid(e + side * D, side == 1); stp = grid(e - side * f * D, side != 1)
+        side = -d if withb else d; tg = grid(e + side * tm * D, side == 1); stp = grid(e - side * f * D, side != 1)
         hs = (l[i0:i1] <= stp) if side == 1 else (h[i0:i1] >= stp); ht = (h[i0:i1] >= tg) if side == 1 else (l[i0:i1] <= tg)
         fs, ft = (int(np.argmax(hs)) if hs.any() else BIG), (int(np.argmax(ht)) if ht.any() else BIG)
         if fs <= ft and fs < BIG:

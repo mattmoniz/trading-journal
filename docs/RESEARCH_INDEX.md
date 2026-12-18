@@ -1,8 +1,8 @@
-# Research index (generated 2026-12-16 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-12-18 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-648 documents · 1551 looks since 2026-10-25 · 2333 claims since 2026-10-25
+704 documents · 1737 looks since 2026-10-25 · 2475 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (45 trading days, 2026-10-25..2026-12-16). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$150.68/day, day-blocked 95% CI [-$207.09, +$511.32], halves +$43.87 / +
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (47 trading days, 2026-10-25..2026-12-18). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$28.39/day, day-blocked 95% CI [-$374.58, +$408.70], halves +$29.48 / +$
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -869,7 +869,7 @@ Vacuum item 2: thin versus crowded (the user's duration idea, candidate B) (pre-
 
 ## FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111
 Strategy-review diagnostic battery — pre-registration (2026-11-11)
-- Looks (60): #277 fable_review_eod_continuation_20261111 (EXPLORE, 2 tests, 2026-11-11); #278 fable_review_open_displacement_20261111 (EXPLORE, 1 tests, 2026-11-11); #279 fable_review_library_selection_20261111 (EXPLORE, 1 tests, 2026-11-11); #280 fable_review_descriptive_20261111 (EXPLORE, 0 tests, 2026-11-11); #281 fable_review_exec_latency_20261111 (FORWARD, 0 tests, 2026-11-11); #282 fable_review_exec_latency_20261111 (EXPLORE, 0 tests, 2026-11-11); #283 fable_review_exec_latency_20261111 (EXPLORE, 0 tests, 2026-11-11); #284 fable_review_time_split_20261111 (EXPLORE, 2 tests, 2026-11-11); #285 fable_review_library_selection_20261111 (EXPLORE, 0 tests, 2026-11-11); #286 fable_review_tell_refire_20261111 (EXPLORE, 1 tests, 2026-11-11); #287 fable_review_opening_drive_20261111 (EXPLORE, 1 tests, 2026-11-11); #288 fable_review_session_handoff_20261111 (EXPLORE, 4 tests, 2026-11-11); #289 fable_review_vacuum_rvol_gate_20261111 (EXPLORE, 6 tests, 2026-11-11); #290 fable_review_vacuum_period_hold_20261111 (EXPLORE, 6 tests, 2026-11-11); #291 fable_review_vacuum_period_hold_20261111 (EXPLORE, 4 tests, 2026-11-11); #292 fable_review_vacuum_side_lock_20261111 (EXPLORE, 2 tests, 2026-11-11); #293 fable_review_vacuum_side_lock_20261111 (EXPLORE, 2 tests, 2026-11-11); #294 fable_review_vacuum_pullback_20261111 (EXPLORE, 3 tests, 2026-11-11); #295 fable_review_vacuum_openair_fast_20261111 (EXPLORE, 2 tests, 2026-11-11); #296 fable_review_tell_delayed_entry_20261112 (EXPLORE, 3 tests, 2026-11-12); #297 fable_review_vacuum_refill_20261111 (EXPLORE, 3 tests, 2026-11-12); #298 fable_review_excursion_random_20261112 (EXPLORE, 5 tests, 2026-11-12); #299 fable_review_es_shared_20261112 (EXPLORE, 1 tests, 2026-11-12); #300 fable_review_nq_only_fade_20261112 (EXPLORE, 2 tests, 2026-11-12); #301 fable_review_sweep_second_push_20261112 (EXPLORE, 1 tests, 2026-11-12); #302 fable_review_adaptive_hold_20261112 (EXPLORE, 2 tests, 2026-11-12); #303 fable_review_overnight_breakout_fade_20261112 (EXPLORE, 2 tests, 2026-11-12); #304 fable_review_ratio_drop_wave_trail_20261112 (EXPLORE, 2 tests, 2026-11-12); #305 fable_review_overnight_breakout_continuation_20261112 (EXPLORE, 1 tests, 2026-11-12); #306 fable_review_ratio_slope_20261112 (EXPLORE, 2 tests, 2026-11-12); #307 fable_review_book_imbalance_20261112 (EXPLORE, 1 tests, 2026-11-12); #308 fable_review_fast_start_hold_20261112 (EXPLORE, 1 tests, 2026-11-12); #309 fable_review_opening_delta_gap_20261112 (EXPLORE, 1 tests, 2026-11-12); #310 fable_review_globex_value_open_20261112 (EXPLORE, 2 tests, 2026-11-12); #311 giveback_afternoon_20261112 (EXPLORE, 1 tests, 2026-11-12); #312 giveback_afternoon_20261112 (EXPLORE, 0 tests, 2026-11-12); #313 globex_flow_with_20261112 (EXPLORE, 2 tests, 2026-11-12); #314 pace_absolute_20261112 (EXPLORE, 2 tests, 2026-11-12); #315 ovn_flow_stops_20261112 (EXPLORE, 0 tests, 2026-11-12); #316 ovn_flow_trend_20261112 (EXPLORE, 2 tests, 2026-11-12); #317 vacuum_afternoon_20261112 (EXPLORE, 1 tests, 2026-11-12); #318 stop_sweep_500v_20261112 (EXPLORE, 2 tests, 2026-11-12); #319 fable_review_zlookback_20261112 (EXPLORE, 3 tests, 2026-11-12); #320 fable_review_exec_package_20261112 (EXPLORE, 3 tests, 2026-11-12); #321 fable_review_daylow_explore_20261112 (EXPLORE, 2 tests, 2026-11-12); #322 fable_review_globex_l100_fresh_20261112 (EXPLORE, 2 tests, 2026-11-12); #323 fable_review_rth_roc_length_20261112 (EXPLORE, 9 tests, 2026-11-12); #324 fable_review_thrust_size_fresh_20261112 (EXPLORE, 2 tests, 2026-11-12); #325 fable_review_thrust_size_fresh_20261112 (EXPLORE, 2 tests, 2026-11-12); #326 fable_review_thrust_size_fresh_20261112 (EXPLORE, 0 tests, 2026-11-12); #327 fable_review_es_shared_20261112 (EXPLORE, 1 tests, 2026-11-12); #328 fable_review_nq_only_fade_20261112 (EXPLORE, 2 tests, 2026-11-12); #332 fable_review_globex_thirds_20261112 (EXPLORE, 6 tests, 2026-11-12); #333 fable_review_globex_thirds_20261112 (EXPLORE, 0 tests, 2026-11-12); #334 fable_review_globex_thirds_20261112 (EXPLORE, 0 tests, 2026-11-12); #335 fable_review_globex_thirds_20261112 (EXPLORE, 0 tests, 2026-11-12); #336 fable_review_globex_thirds_20261112 (EXPLORE, 0 tests, 2026-11-12); #839 vacuum_forward_labels_20261112 (FORWARD, 1 tests, 2026-12-04); #1011 fable_review_sim1_forward_20261112 (FORWARD, 1 tests, 2026-12-06); #1614 fable_vacuum_structure_log_20261111 (FORWARD, 1 tests, 2026-12-15)
+- Looks (61): #277 fable_review_eod_continuation_20261111 (EXPLORE, 2 tests, 2026-11-11); #278 fable_review_open_displacement_20261111 (EXPLORE, 1 tests, 2026-11-11); #279 fable_review_library_selection_20261111 (EXPLORE, 1 tests, 2026-11-11); #280 fable_review_descriptive_20261111 (EXPLORE, 0 tests, 2026-11-11); #281 fable_review_exec_latency_20261111 (FORWARD, 0 tests, 2026-11-11); #282 fable_review_exec_latency_20261111 (EXPLORE, 0 tests, 2026-11-11); #283 fable_review_exec_latency_20261111 (EXPLORE, 0 tests, 2026-11-11); #284 fable_review_time_split_20261111 (EXPLORE, 2 tests, 2026-11-11); #285 fable_review_library_selection_20261111 (EXPLORE, 0 tests, 2026-11-11); #286 fable_review_tell_refire_20261111 (EXPLORE, 1 tests, 2026-11-11); #287 fable_review_opening_drive_20261111 (EXPLORE, 1 tests, 2026-11-11); #288 fable_review_session_handoff_20261111 (EXPLORE, 4 tests, 2026-11-11); #289 fable_review_vacuum_rvol_gate_20261111 (EXPLORE, 6 tests, 2026-11-11); #290 fable_review_vacuum_period_hold_20261111 (EXPLORE, 6 tests, 2026-11-11); #291 fable_review_vacuum_period_hold_20261111 (EXPLORE, 4 tests, 2026-11-11); #292 fable_review_vacuum_side_lock_20261111 (EXPLORE, 2 tests, 2026-11-11); #293 fable_review_vacuum_side_lock_20261111 (EXPLORE, 2 tests, 2026-11-11); #294 fable_review_vacuum_pullback_20261111 (EXPLORE, 3 tests, 2026-11-11); #295 fable_review_vacuum_openair_fast_20261111 (EXPLORE, 2 tests, 2026-11-11); #296 fable_review_tell_delayed_entry_20261112 (EXPLORE, 3 tests, 2026-11-12); #297 fable_review_vacuum_refill_20261111 (EXPLORE, 3 tests, 2026-11-12); #298 fable_review_excursion_random_20261112 (EXPLORE, 5 tests, 2026-11-12); #299 fable_review_es_shared_20261112 (EXPLORE, 1 tests, 2026-11-12); #300 fable_review_nq_only_fade_20261112 (EXPLORE, 2 tests, 2026-11-12); #301 fable_review_sweep_second_push_20261112 (EXPLORE, 1 tests, 2026-11-12); #302 fable_review_adaptive_hold_20261112 (EXPLORE, 2 tests, 2026-11-12); #303 fable_review_overnight_breakout_fade_20261112 (EXPLORE, 2 tests, 2026-11-12); #304 fable_review_ratio_drop_wave_trail_20261112 (EXPLORE, 2 tests, 2026-11-12); #305 fable_review_overnight_breakout_continuation_20261112 (EXPLORE, 1 tests, 2026-11-12); #306 fable_review_ratio_slope_20261112 (EXPLORE, 2 tests, 2026-11-12); #307 fable_review_book_imbalance_20261112 (EXPLORE, 1 tests, 2026-11-12); #308 fable_review_fast_start_hold_20261112 (EXPLORE, 1 tests, 2026-11-12); #309 fable_review_opening_delta_gap_20261112 (EXPLORE, 1 tests, 2026-11-12); #310 fable_review_globex_value_open_20261112 (EXPLORE, 2 tests, 2026-11-12); #311 giveback_afternoon_20261112 (EXPLORE, 1 tests, 2026-11-12); #312 giveback_afternoon_20261112 (EXPLORE, 0 tests, 2026-11-12); #313 globex_flow_with_20261112 (EXPLORE, 2 tests, 2026-11-12); #314 pace_absolute_20261112 (EXPLORE, 2 tests, 2026-11-12); #315 ovn_flow_stops_20261112 (EXPLORE, 0 tests, 2026-11-12); #316 ovn_flow_trend_20261112 (EXPLORE, 2 tests, 2026-11-12); #317 vacuum_afternoon_20261112 (EXPLORE, 1 tests, 2026-11-12); #318 stop_sweep_500v_20261112 (EXPLORE, 2 tests, 2026-11-12); #319 fable_review_zlookback_20261112 (EXPLORE, 3 tests, 2026-11-12); #320 fable_review_exec_package_20261112 (EXPLORE, 3 tests, 2026-11-12); #321 fable_review_daylow_explore_20261112 (EXPLORE, 2 tests, 2026-11-12); #322 fable_review_globex_l100_fresh_20261112 (EXPLORE, 2 tests, 2026-11-12); #323 fable_review_rth_roc_length_20261112 (EXPLORE, 9 tests, 2026-11-12); #324 fable_review_thrust_size_fresh_20261112 (EXPLORE, 2 tests, 2026-11-12); #325 fable_review_thrust_size_fresh_20261112 (EXPLORE, 2 tests, 2026-11-12); #326 fable_review_thrust_size_fresh_20261112 (EXPLORE, 0 tests, 2026-11-12); #327 fable_review_es_shared_20261112 (EXPLORE, 1 tests, 2026-11-12); #328 fable_review_nq_only_fade_20261112 (EXPLORE, 2 tests, 2026-11-12); #332 fable_review_globex_thirds_20261112 (EXPLORE, 6 tests, 2026-11-12); #333 fable_review_globex_thirds_20261112 (EXPLORE, 0 tests, 2026-11-12); #334 fable_review_globex_thirds_20261112 (EXPLORE, 0 tests, 2026-11-12); #335 fable_review_globex_thirds_20261112 (EXPLORE, 0 tests, 2026-11-12); #336 fable_review_globex_thirds_20261112 (EXPLORE, 0 tests, 2026-11-12); #839 vacuum_forward_labels_20261112 (FORWARD, 1 tests, 2026-12-04); #1011 fable_review_sim1_forward_20261112 (FORWARD, 1 tests, 2026-12-06); #1614 fable_vacuum_structure_log_20261111 (FORWARD, 1 tests, 2026-12-15); #1771 fable_review_sim1_forward_20261112 (FORWARD, 0 tests, 2026-12-17)
 - Claims (8):
   - `fable_library_selection_20261111` [checked_failed / PROVISIONAL]: NOT SHOWN (real ACTIVE+SHADOW RTH rows 2026-06-15..2026-10-11, N 3,999, 67 days): the setup library does not pick direction within the day. Side x 30-minute market move after the fire = -0.46 pt; within-day shuffle of sides gives 
   - `fable_exec_latency_20261111` [not_checked / PROVISIONAL]: MEASUREMENT. (1) Live Sim1 market entries 2026-10-29..11-11: tell N 49 fire to detection median 3.4 s, detection to order submit median 7.5 s (p90 12.9, max 16.8), submit to fill 1.1 s; total median 11.8 s. Vacuum N 25: 1.8 + 6.8 
@@ -1429,7 +1429,7 @@ Phase 2 Signal-Skip Model `v2` (Corrected VIX Inputs) — Pre-Registration (2026
 
 ## SETUP_PRIORITY_CONFLICTS_PREREG_20261126
 Pre-Registration: Setup Priority, Same-Touch Conflicts, One-Position Blocking & Situation Scorecard (J108)
-- Looks (9): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #560 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #562 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #573 setup_priority_20261126 (EXPLORE, 4 tests, 2026-11-26); #577 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-27); #653 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-30); #1018 setup_priority_20261126 (EXPLORE, 1 tests, 2026-12-07); #1435 setup_priority_20261126 (EXPLORE, 1 tests, 2026-12-14)
+- Looks (10): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #560 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #562 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #573 setup_priority_20261126 (EXPLORE, 4 tests, 2026-11-26); #577 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-27); #653 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-30); #1018 setup_priority_20261126 (EXPLORE, 1 tests, 2026-12-07); #1435 setup_priority_20261126 (EXPLORE, 1 tests, 2026-12-14); #1696 setup_priority_20261126 (EXPLORE, 1 tests, 2026-12-17)
 - Claims (1):
   - `setup_priority_conflicts_20261126` [day_blocked_bootstrap_and_200seed_placebo / PROVISIONAL]: J108 explore (look 558, 2026-07-09..11-25, N=12587 clean fires): Part A live acd.js primary selection (+$2570.44, >90th pct vs random +$907.18) beats CAUSAL_MEAN_60D (-$1791.70, 46.5th pct), CAUSAL_BT (-$4813.98, 4.5th pct), HIGHE
 
@@ -1632,7 +1632,7 @@ Watch-only tag: v3 direction + Move-Size Forecast on every live setup fire (regi
 
 ## STAT_MODEL_HTF_DIRECTION_PREREG_20261201
 DRAFT pre-registration: does the bigger picture (4-hour / multi-day) tell which way the market leans next? (written 2026-12-01 ~14:35 ET)
-- Looks (38): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #721 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #722 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #723 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #726 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #733 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #734 stat_htf_direction_20261201 (EXPLORE, 7 tests, 2026-12-01); #735 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #736 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #738 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #739 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #740 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #741 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #747 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #749 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #750 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #751 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #758 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #760 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #764 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #825 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #826 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #849 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #850 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #1154 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1155 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1165 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1166 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1188 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-10); #1189 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-10); #1288 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-11); #1289 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-11); #1481 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-14); #1482 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-14); #1483 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-14); #1484 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-14); #1584 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-15); #1586 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-15)
+- Looks (42): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #721 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #722 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #723 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #726 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #733 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #734 stat_htf_direction_20261201 (EXPLORE, 7 tests, 2026-12-01); #735 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #736 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #738 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #739 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #740 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #741 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #747 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #749 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #750 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #751 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #758 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #760 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #764 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #825 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #826 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #849 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #850 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #1154 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1155 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1165 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1166 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1188 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-10); #1189 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-10); #1288 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-11); #1289 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-11); #1481 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-14); #1482 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-14); #1483 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-14); #1484 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-14); #1584 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-15); #1586 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-15); #1674 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-16); #1675 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-16); #1781 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-17); #1782 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-17)
 - Claims: none recorded against this doc
 
 ## STAT_MODEL_NEXT_TESTS_PREREG_20261201
@@ -1648,7 +1648,7 @@ Pre-registration: six next tests for the Statistical Edge Model (written 2026-12
 
 ## STAT_MODEL_V3_ALL_HOURS_PREREG_20261201
 DRAFT pre-registration: Statistical Edge Model v3, ONE all-hours model (written 2026-12-01 ~13:30 ET, before any v3 outcome exists)
-- Looks (56): #690 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #691 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #692 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #693 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #694 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #695 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #696 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #697 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #698 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #699 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #701 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #702 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #704 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #705 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #706 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #707 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #708 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #709 stat_edge_model_v3_20261201 (EXPLORE, 2 tests, 2026-12-01); #710 stat_edge_model_v3_20261201 (EXPLORE, 1 tests, 2026-12-01); #711 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #712 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #713 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #717 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #718 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #719 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #720 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #724 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #725 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #727 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #728 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #729 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #730 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #731 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #732 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #737 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #742 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #743 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #744 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #745 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #746 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #748 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #752 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #753 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #754 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #755 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #756 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #757 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #759 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-02); #761 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-02); #762 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-02); #763 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-02); #1477 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-14); #1478 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-14); #1479 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-14); #1480 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-14); #1583 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-15)
+- Looks (58): #690 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #691 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #692 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #693 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #694 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #695 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #696 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #697 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #698 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #699 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #701 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #702 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #704 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #705 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #706 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #707 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #708 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #709 stat_edge_model_v3_20261201 (EXPLORE, 2 tests, 2026-12-01); #710 stat_edge_model_v3_20261201 (EXPLORE, 1 tests, 2026-12-01); #711 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #712 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #713 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #717 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #718 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #719 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #720 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #724 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #725 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #727 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #728 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #729 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #730 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #731 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #732 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #737 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #742 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #743 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #744 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #745 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #746 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #748 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #752 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #753 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #754 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #755 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #756 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #757 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #759 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-02); #761 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-02); #762 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-02); #763 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-02); #1477 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-14); #1478 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-14); #1479 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-14); #1480 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-14); #1583 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-15); #1673 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-16); #1780 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-17)
 - Claims: none recorded against this doc
 
 ## STAT_MODEL_V3_SIZE_GATE_FORWARD_PREREG_20261201
@@ -2705,12 +2705,12 @@ Stat book leans: the OOB_ORB trade, and the break-side lean on 2010-2016 (regist
 
 ## STATBOOK_OUTLOOK_PREREG_20261212
 Stat book DAY OUTLOOK: pre-registration (register row 476)
-- Looks (4): #1331 statbook_outlook_20261212 (EXPLORE, 26 tests, 2026-12-12); #1332 statbook_outlook_20261212 (FORWARD, 0 tests, 2026-12-12); #1509 statbook_outlook_20261212 (FORWARD, 0 tests, 2026-12-14); #1616 statbook_outlook_20261212 (FORWARD, 0 tests, 2026-12-15)
+- Looks (6): #1331 statbook_outlook_20261212 (EXPLORE, 26 tests, 2026-12-12); #1332 statbook_outlook_20261212 (FORWARD, 0 tests, 2026-12-12); #1509 statbook_outlook_20261212 (FORWARD, 0 tests, 2026-12-14); #1616 statbook_outlook_20261212 (FORWARD, 0 tests, 2026-12-15); #1694 statbook_outlook_20261212 (FORWARD, 0 tests, 2026-12-16); #1803 statbook_outlook_20261212 (FORWARD, 0 tests, 2026-12-17)
 - Claims: none recorded against this doc
 
 ## STATBOOK_PREREG_20261212
 The stat book (register row 475): PREREG
-- Looks (3): #1330 statbook_20261212 (EXPLORE, 600 tests, 2026-12-12); #1508 statbook_20261212 (FORWARD, 0 tests, 2026-12-14); #1615 statbook_20261212 (FORWARD, 0 tests, 2026-12-15)
+- Looks (5): #1330 statbook_20261212 (EXPLORE, 600 tests, 2026-12-12); #1508 statbook_20261212 (FORWARD, 0 tests, 2026-12-14); #1615 statbook_20261212 (FORWARD, 0 tests, 2026-12-15); #1693 statbook_20261212 (FORWARD, 0 tests, 2026-12-16); #1802 statbook_20261212 (FORWARD, 0 tests, 2026-12-17)
 - Claims: none recorded against this doc
 
 ## TUSSLE_10AM_ES_REPLICATION_PREREG_20261212
@@ -2806,7 +2806,7 @@ Expiry-week morning long on the untouched 2010-2015 years (register row 486)
 
 ## EXPIRY_WEEK_PACKAGE_FORWARD_PREREG_20261213
 Expiry-week package: forward paper log (register row 485)
-- Looks (11): #1354 expiry_week_package_forward_20261213 (EXPLORE, 0 tests, 2026-12-13); #1355 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1356 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1360 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1361 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1362 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1363 expiry_week_package_forward_20261213 (EXPLORE, 0 tests, 2026-12-13); #1364 expiry_week_package_forward_20261213 (EXPLORE, 0 tests, 2026-12-13); #1365 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1510 expiry_week_package_forward_20261213 (FORWARD, 0 tests, 2026-12-14); #1617 expiry_week_package_forward_20261213 (FORWARD, 0 tests, 2026-12-15)
+- Looks (13): #1354 expiry_week_package_forward_20261213 (EXPLORE, 0 tests, 2026-12-13); #1355 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1356 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1360 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1361 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1362 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1363 expiry_week_package_forward_20261213 (EXPLORE, 0 tests, 2026-12-13); #1364 expiry_week_package_forward_20261213 (EXPLORE, 0 tests, 2026-12-13); #1365 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1510 expiry_week_package_forward_20261213 (FORWARD, 0 tests, 2026-12-14); #1617 expiry_week_package_forward_20261213 (FORWARD, 0 tests, 2026-12-15); #1695 expiry_week_package_forward_20261213 (FORWARD, 0 tests, 2026-12-16); #1804 expiry_week_package_forward_20261213 (FORWARD, 0 tests, 2026-12-17)
 - Claims: none recorded against this doc
 
 ## GOLD_CLOCK_TIMES_PREREG_20261213
@@ -3273,6 +3273,12 @@ Level and mechanics setups: is a volatility-scaled or a tighter stop better than
 - Claims (1):
   - `level_stop_vol_20261215` [not_checked / NOT_SHOWN]: Row 587 NOT SHOWN (all 7, look 1590): on real level / mechanics fires (tick replay, parity 0 of 11,200) a k x ADR20 stop is not shown better than the stored stop (judge: cash +1.70 a trade p 0.20, overnight +1.35 p 0.39, mechanics
 
+## NQ_LEADS_ES_1000_VAULT_PREREG_20261215
+Row 605: NQ up while ES is down at 10:00, long NQ to 15:55, ONE look at 2010-2016
+- Looks (1): #1622 nq_leads_es_1000_20261215 (EXPLORE, 0 tests, 2026-12-15)
+- Claims (1):
+  - `nq_leads_es_1000_20261215` [checked / PROVISIONAL]: Row 605: NQ up / ES down at 10:00 (09:30 open to 09:59 close), long NQ 10:00->15:55 vs both-up days. Check 2016-09-09..2025-05-16 (look 1622, already seen): DIV 229, trade after cost +0.066 ADR20 (p 0.052) but counted contrast DIV
+
 ## NQ_RELEASE_ACCEPTANCE_PREREG_20261215
 NQ after the 08:30 reports: ACCEPTED outside the pre-report range -> go with it; REJECTED back inside -> go against it (pre-registration)
 - Looks (2): #1518 nq_release_acceptance_20261215 (EXPLORE, 0 tests, 2026-12-15); #1519 nq_release_acceptance_20261215 (EXPLORE, 2 tests, 2026-12-15)
@@ -3343,7 +3349,7 @@ Prereg: POC rotation join at different ROTATION SIZES, scaled to the day's range
 
 ## POC_JOIN_SI_ON_HELD_BACK_PREREG_20261215
 Prereg: Silver (`SI` / `SIL`) Overnight POC Rotation Join on Held-Back Months `2025-05-17..2026-12-14`
-- Looks (2): #1563 poc_join_si_on_held_back_20261215 (SEALED, 1 tests, 2026-12-15); #1564 poc_join_si_on_held_back_20261215 (EXPLORE, 0 tests, 2026-12-15)
+- Looks (3): #1563 poc_join_si_on_held_back_20261215 (SEALED, 1 tests, 2026-12-15); #1564 poc_join_si_on_held_back_20261215 (EXPLORE, 0 tests, 2026-12-15); #1668 poc_join_si_on_held_back_20261215 (EXPLORE, 0 tests, 2026-12-16)
 - Claims: none recorded against this doc
 
 ## POC_JOIN_VWAP24_LIVE_CHECK_PREREG_20261215
@@ -3388,7 +3394,7 @@ Row 602 prereg: three more scheduled releases on rule-built dates (FOMC minutes,
 
 ## RELEASE_OVERNIGHT_PREREG_20261215
 Overnight into the announcement: every report x every instrument (register row 601)
-- Looks (1): #1607 release_overnight_20261215 (EXPLORE, 153 tests, 2026-12-15)
+- Looks (2): #1607 release_overnight_20261215 (EXPLORE, 153 tests, 2026-12-15); #1652 release_overnight_20261215 (EXPLORE, 0 tests, 2026-12-16)
 - Claims: none recorded against this doc
 
 ## RELEASE_WINDOWS_ALL_PREREG_20261215
@@ -3403,7 +3409,7 @@ Before, during and after a scheduled report: six windows x the row 592 cells (re
 
 ## RETAIL_EVE_SIM1_DESIGN_20261215
 RETAIL_EVE Sim1 trial seat: design (2026-12-15, register rows 595 / 598, held-back look 1603)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #1619 retail_eve_seat_build_20261215 (EXPLORE, 0 tests, 2026-12-15)
 - Claims: none recorded against this doc
 
 ## SEATS_REPORT_DAYS_PREREG_20261215
@@ -3442,7 +3448,327 @@ Watch list scoreboard, phase A (register row 578)
 ## ZN_RATES_CLEAN_TEST_PREREG_20261215
 ZN (10-Year Treasury Note) Rates Clean Test Preregistration — 2026-12-15
 - Looks (1): #1577 zn_rates_clean_test_20261215 (EXPLORE, 2 tests, 2026-12-15)
+- Claims (1):
+  - `non_equity_native_scan_20261215` [descriptive_unaudited / PROVISIONAL]: Nine-year native-mechanism scan on GC, CL, SI, RTY, ZN, 6E, look 1574, 2016-09..2025-05-16 calibration only. No result file and no per-market numbers are written down. The only written outcome is in docs/ZN_RATES_CLEAN_TEST_PREREG
+
+## CEILING_FAILED_POKE_PREREG_20261216
+Row 606: a ceiling that keeps turning price back, then a failed poke above (and the mirror floor), on gold, NQ and ES
+- Looks (2): #1623 ceiling_failed_poke_20261216 (EXPLORE, 3 tests, 2026-12-16); #1624 ceiling_failed_poke_20261216 (EXPLORE, 0 tests, 2026-12-16)
+- Claims (1):
+  - `ceiling_failed_poke_20261216` [checked / PROVISIONAL]: Row 606 v1 (running-highest-high ceiling, 3+ turn-backs of 2/6 ADR20 over 2+ sessions, failed poke within 60 min, short next open, stop 1 tick over the poke, clock 16:55; floors mirrored). PICK 2016-09..2020 (look 1623): after cos
+
+## CPI_EURO_HELD_BACK_PREREG_20261216
+CPI morning euro long, one full 6E: the ONE read of the held-back year (2025-05-17..2026-06-14) — FROZEN 2026-12-16 13:50 ET, before any out
+- Looks (1): #1653 cpi_euro_overnight_20261216 (SEALED, 1 tests, 2026-12-16)
+- Claims (1):
+  - `cpi_euro_overnight_20261216` [checked / REFUTED]: Row 615 FAILED (SEALED look 1653, the held-back year 2025-05-17..2026-06-14, 12 CPI mornings, all present, one contract per session): the CPI-morning euro long (row 601 cell: long one full 6E from the 18:00 open the evening before
+
+## DIP_BOND_CUSHION_VAULT_PREREG_20261216
+Row 612: buy after a flight to safety (stocks down hard, bonds up): the ONE look at 2010-2016 (FROZEN before the look)
+- Looks (3): #1645 dip_bond_cushion_vault_20261216 (EXPLORE, 0 tests, 2026-12-16); #1646 stock_bond_selloff_20261216 (EXPLORE, 0 tests, 2026-12-16); #1647 dip_bond_cushion_vault_20261216 (EXPLORE, 2 tests, 2026-12-16)
+- Claims (2):
+  - `dip_with_bond_cushion_lead_20261216` [checked / REFUTED]: LEAD NOT CONFIRMED on 2010-2016 (row 612, look 1647): the 2016-25 post-hoc result (NQ +0.161 own-sigma a session, 390 sessions) fell to +0.025 (NQ) / +0.064 (ES) on 455 sessions of 2010-03..2016-09. In-sample only; not a trade.
+  - `dip_bond_cushion_vault_20261216` [checked / REFUTED]: Row 612 NOT CONFIRMED (look 1647, the one look at 2010-03..2016-09, 455 sessions / 181 signals): long the 3 sessions after stocks fell >= 1 own-sigma while bonds rose: NQ +0.025 own-sigma a session net (p 0.33, CI90 -0.074..+0.127
+
+## ES_WALL_MAGNET_NQ_PREREG_20261216
+ES RTH Wall-Magnet → NQ (and ES): Sealed Held-Back Check — Pre-Registration — 2026-12-16 19:53 ET
+- Looks (1): #1688 vix_wall_proxy_20261216 (SEALED, 1 tests, 2026-12-16)
+- Claims (1):
+  - `es_wall_magnet_nq_20261216` [sealed_null / REFUTED]: ES RTH Wall-Magnet (abs_z>=2.0) -> NQ (+/-0.50*F5, lag +1s, deduped 5m): NOT CONFIRMED on 30-day sealed Nov-Dec held-back (Look 1688): n=196 (29d), FP 53.6%, -$0.01/MNQ (t=-0.02, p=0.51) vs matched pure-flow ctrl -$1.60/MNQ (paire
+
+## ES_WALL250_FORWARD_PREREG_20261216
+ES brightest wall on the 250V volume clock, cash hours, 2nd-4th approach — FORWARD watch (no orders) — prereg 2026-12-16 20:28 ET
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims (1):
+  - `es_wall250_forward_20261216` [preregistered / PROVISIONAL]: Forward watch registered 2026-12-16 20:28 ET (row 625, docs/ES_WALL250_FORWARD_PREREG_20261216.md): ES brightest wall on the 250V volume clock (A15), cash hours, approach 2-4, bow-away entry; primary F-scalp $/MES after cost vs or
+
+## ES_WALLS_HISTORY_PREREG_20261216
+ES depth walls on downloaded history: explore / held-back split — pre-registration — 2026-12-16 16:54 ET
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
+
+## EURO_BURST_FADE_CHECK_PREREG_20261216
+Euro: a burst in European hours whose speed fades fast -> trade against it for two hours. ONE frozen check on 2021-01..2025-05-16 (register 
+- Looks (1): #1651 euro_burst_fade_20261216 (EXPLORE, 1 tests, 2026-12-16)
+- Claims (1):
+  - `euro_burst_fade_20261216` [checked / REFUTED]: Row 614 NOT CONFIRMED (look 1651, frozen check 2021-01..2025-05-16): trade one full 6E against a European-hours (03:00-09:29 ET) burst whose speed falls to 40% of its peak within 15 minutes, hold 2 h. Net of cost -0.0303 ADR20 (gr
+
+## GOLD_LEVEL_SWEEP_PREREG_20261216
+Row 607: gold sweeps of prior highs and lows that close back inside (failed breakouts), five level families
+- Looks (2): #1625 gold_level_sweep_20261216 (EXPLORE, 0 tests, 2026-12-16); #1626 gold_level_sweep_20261216 (EXPLORE, 5 tests, 2026-12-16)
+- Claims (1):
+  - `gold_level_sweep_20261216` [checked / REFUTED]: Row 607: gold sweeps of PD / ON / PW / PM / SWING highs-lows closing back inside within 60 min, traded against at the next open (stop past extreme + 0.05 ADR20, target max(risk, half range left), flat 16:55). PICK 2009-01..2016-09
+
+## GOLD_SWEEP_TAPE_PREREG_20261216
+Row 608 (frozen 2026-12-16 10:02 ET, BEFORE row 607's PICK result was opened; REGISTERED 10:11 ET on the user's "yes run it"): does absorpti
+- Looks (3): #1627 gold_sweep_tape_20261216 (EXPLORE, 0 tests, 2026-12-16); #1628 gold_sweep_tape_20261216 (EXPLORE, 2 tests, 2026-12-16); #1629 gold_sweep_tape_20261216 (EXPLORE, 2 tests, 2026-12-16)
+- Claims (1):
+  - `gold_sweep_tape_20261216` [checked / REFUTED]: Row 608 NOT SHOWN x2 (CHECK 2021-01..2025-05, spent on the user word "spend it"): T1 TapeLens absorbed bar at a gold sweep (2.2% of sweeps): with -0.037 ADR20 net vs without -0.018, diff -0.019 p 0.77 n 73; across windows the diff
+
+## MONTH_END_FX_FIX_6J_PREREG_20261216
+The month-end currency fix on the YEN future (6J): row 498's rule, unchanged, on a fresh market — prereg (register row 617)
+- Looks (1): #1656 month_end_fx_fix_6j_20261216 (EXPLORE, 2 tests, 2026-12-16)
+- Claims (1):
+  - `month_end_fx_fix_6j_20261216` [explore / REFUTED]: Row 617 NOT SHOWN, OPPOSITE SIGN (EXPLORE look, 6J 2016-09-16..2025-05-16, 100 month-ends): row 498's month-end hedge-fix rule on one full 6J. P1 (with the ES month sign, 11:00-16:00 London, last weekday) -13.3 ticks a trade befor
+
+## OFFER_WALL_SHORT_POOLED_PREREG_20261216
+Short at the brightest OFFER wall, 2nd-4th approach, pooled NQ / ES / GC / CL — ONE held-back check — prereg 2026-12-16 20:30 ET
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims (1):
+  - `offer_wall_short_pooled_20261216` [descriptive / PROVISIONAL]: Described 2026-12-16 (look 1691, explore): at the brightest A14 wall, approach 2-4, bow-away, the offer wall -> short beats ordinary-price shorts in all four markets (DIR300/F5 per-day excess NQ +0.05 t1.4, ES +0.31 t1.4, GC +0.10
+
+## OVERNIGHT_BUSY_PUSH_CHECK_PREREG_20261216
+Overnight busy push -> long NQ for two hours: ONE frozen check on 2021-01..2025-05-16 (register row 613) — FROZEN 2026-12-16 ~13:32 ET, befo
+- Looks (1): #1649 overnight_busy_push_20261216 (EXPLORE, 1 tests, 2026-12-16)
+- Claims (1):
+  - `overnight_busy_push_20261216` [checked / REFUTED]: Row 613 NOT CONFIRMED (look 1649, frozen check on 2021-01..2025-05-16): long NQ 2 h after an overnight half-hour with a top-20 pct move on about twice its usual volume. NQ x120 above the same half-hour drift -0.0011 ADR20 pooled (
+
+## STOCK_BOND_SELLOFF_PREREG_20261216
+Row 611: stocks and bonds fall together -> balanced / risk-parity funds forced to sell the next days (FROZEN before any outcome was read)
+- Looks (2): #1643 stock_bond_selloff_20261216 (EXPLORE, 2 tests, 2026-12-16); #1644 stock_bond_selloff_20261216 (EXPLORE, 0 tests, 2026-12-16)
+- Claims (1):
+  - `stock_bond_selloff_20261216` [checked / REFUTED]: Row 611 NOT SHOWN x2 (look 1643, 2016-09..2025-05, 215 signal days / 557 state sessions): SHORT the 3 sessions after stocks and bonds fall together: ES -0.055 own-sigma a session net (p 0.86, placebo 0.20), NQ -0.073 (p 0.94); no 
+
+## US_BUSY_PUSH_DOWN_CHECK_PREREG_20261216
+US hours: after a big, busy half-hour push, short crude (MCL) and Russell (M2K) for the next hour — ONE frozen check on 2021-01..2025-05-16 
+- Looks (1): #1659 us_busy_push_down_20261216 (EXPLORE, 2 tests, 2026-12-16)
+- Claims (1):
+  - `us_busy_push_down_20261216` [checked / REFUTED]: Row 619 CHECK (look 1659, 2021-01-04..2025-05-16, frozen): after a big busy US-hours half-hour push, short for 60 min: CL NOT CONFIRMED (n 656, price still fell -0.0153 ADR20 but net of the $3 MCL cost +0.0018, t 0.22, +$0.62 a tr
+
+## VIX1D_STRETCH_PREREG_20261216
+Row 610: price stretched past its VIX1D move by late morning: does it come back? (FROZEN before any outcome was read)
+- Looks (1): #1642 vix1d_stretch_20261216 (EXPLORE, 4 tests, 2026-12-16)
+- Claims (1):
+  - `vix1d_stretch_20261216` [checked / REFUTED]: Row 610 NOT SHOWN x4 (ES+NQ 2022-05..2025-05): price already past its whole VIX1D-implied day move from the 09:30 open by 11:00 / 13:00 (rare: 2-11% of days) does not come back by 15:59 (before cost ES 11:00 +0.104 n16 one half ne
+
+## VOL_BRACKET_PREREG_20261216
+Row 609: the volatility bracket (FROZEN before any outcome was read)
+- Looks (1): #1641 vol_bracket_20261216 (EXPLORE, 2 tests, 2026-12-16)
+- Claims (1):
+  - `vol_bracket_20261216` [checked / REFUTED]: Row 609 PICK NOT SHOWN x2 (look 1641, NQ 2016-09..2020): side-free bracket (+-0.5 x prior-30-bar range, far-side stop, 2d target, 60 bars) at FAST moments (prior range top fifth of its half-hour): RTH before cost +0.0048 ADR20 (se
+
+## WALL_RETEST_FORWARD_PREREG_20261216
+Crude / gold: enter after a wall's 2nd+ test once price has pulled away — FORWARD check on new recorded depth days — prereg 2026-12-16 15:41
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims (1):
+  - `wall_retest_forward_20261216` [forward_pending / PROVISIONAL]: Registered 2026-12-16 (row 621, docs/WALL_RETEST_FORWARD_PREREG_20261216.md): entering after a depth wall's 2nd+ test once price has pulled away (wall still standing) beats an empty mirror level. Explore (4 recorded days each, 24 
+
+## ACD_CANDIDATES_DOWN_WEEK_REPLAY_PREREG_20261217
+Open drive + bracket breakout after a down week, on a replay of the REAL candidate code (2026-12-17, register row 664; explore, ONE counted 
+- Looks (1): #1758 acd_candidates_down_week_replay_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims (1):
+  - `acd_candidates_down_week_replay_20261217` [not_checked / REFUTED]: Row 664 NOT SHOWN (look 1758): OPEN_DRIVE + BRACKET_BREAKOUT replayed through the real buildAllCandidates on NQ 2023-03..2025-05 (parity vs live clean from 2026-11-12) do not earn more after a down week: +$2.98 vs +$9.98 a trade a
+
+## BREAK_DOWN_WEEK_VAULT_PREREG_20261217
+Break and run after a down week vs after an up week: the ONE look at 2010-2016 (register row 644)
+- Looks (2): #1726 break_down_week_vault_20261217 (EXPLORE, 0 tests, 2026-12-17); #1729 break_down_week_vault_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims (1):
+  - `break_down_week_vault_20261217` [NOT_SHOWN / PROVISIONAL]: Break and run after a down week vs after an up week, 2010-2016 NQ + ES pooled (look 1729, 5,964 trades): +$24.16 vs +$5.70 a trade, gap +$17.88 (90% -7.4..+43.9, p 0.12), halves +33.3 / +2.4, 5 of 7 years; NQ alone gap +$22.46 (p 
+
+## CRUDE_TREND_SILVER_REVERSAL_VAULT_PREREG_20261217
+ONE 2010-2016 LOOK: crude WITH its trend, silver AGAINST its trend (FROZEN 2026-12-17, before any vault price is read)
+- Looks (3): #1789 crude_trend_silver_rev_vault_20261217 (EXPLORE, 0 tests, 2026-12-17); #1790 crude_trend_silver_rev_vault_20261217 (EXPLORE, 0 tests, 2026-12-17); #1791 crude_trend_silver_rev_vault_20261217 (EXPLORE, 2 tests, 2026-12-17)
+- Claims (1):
+  - `crude_trend_silver_rev_vault_20261217` [not_checked / REFUTED]: One 2010-2016 look (user go 12-17, look 1791) on two leads from row 676's scan: crude WITH its 20/60/120/250 blend trend, 3-session hold: -0.0091 R (N 873, p 0.56); silver AGAINST its 60-session trend, 3-session hold: -0.0022 R (N
+
+## DNWK_UPDAY_CARRY_SEALED_PREREG_20261217
+NQ Up-Day After Down-Week (`DnWk + UpDay`) AM->PM Carry: ONE-SHOT SEALED CHECK (2025-05-17..2026-06-14; ONE counted test)
+- Looks (1): #1764 dnwk_upday_carry_20261217 (SEALED, 1 tests, 2026-12-17)
+- Claims (1):
+  - `dnwk_upday_carry_20261217` [day_block_ci / PROVISIONAL]: SEALED one-shot (look 1764, spendSealedLook, 2025-05-17..2026-06-14, N=24): NQ DnWk + UpDay AM->PM Carry (11:30->15:58 WITH >=0.25 ADR morning, 1 MNQ, 1 pt cost). Result: POSITIVE, CONSISTENT (LOW POWER): +0.0618 R (+6.48/tr, +,11
+
+## DOUBLE_SIZE_BY_SEAT_RACE_PREREG_20261217
+Double size on ONE seat / time slot at a time: 50K race (2026-12-17, register row 654; described, 0 counted tests)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## DOWN_WEEK_ONE_WAY_VAULT_PREREG_20261217
+Are cash days more one-way after a down week? The mechanism behind the break-and-run hunch, ONE look at 2010-2016 (register row 647)
+- Looks (2): #1730 down_week_one_way_vault_20261217 (EXPLORE, 0 tests, 2026-12-17); #1731 down_week_one_way_vault_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims (1):
+  - `down_week_one_way_vault_20261217` [PASSED / CONFIRMED]: CONFIRMED on 2010-2016 (look 1731, NQ + ES, 3,235 cash sessions): cash days are more one-way after a down week, 0.485 vs 0.453 (gap +0.032, 90% +0.013..+0.053, p 0.003, both halves, NQ p 0.005, ES p 0.017); down days not more comm
+
+## DOWN_WEEK_SIZING_RACE_PREREG_20261217
+Size the with-the-move seats by the week: 50K race prereg (2026-12-17, register row 653)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## EDGE_MACHINE_DESIGN_20261217
+The edge machine: find, prove, trade, watch, adjust, retire (plan v2, 2026-12-17 night)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## ES_TO_NQ_NEXTDAY_FADE_VAULT_PREREG_20261217
+Broad-ES Big Day -> Fade NQ Next Cash Session: ONE Look at the 2010-2016 VAULT (2026-12-17; ONE counted test)
+- Looks (1): #1761 es_to_nq_nextday_fade_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims (1):
+  - `es_to_nq_nextday_fade_20261217` [day_block_ci / PROVISIONAL]: VAULT one-shot (look 1761, 2010-04..2016-08, N=274): |ES prior RTH| >= 0.65 ADR20 -> fade NQ 09:30..15:58. Result: POSITIVE, NOT CLEAR (+0.0315 R hist cost / +0.0539 R today-ADR cost, p=0.212, dir placebo p=0.080, halves -0.0087/+
+
+## FIRST_VISIT_BIG_SIZE_HELDBACK_PREREG_20261217
+Row 632: first visit to a big resting size goes THROUGH it, ONE frozen check on held-back NQ depth days (prereg, frozen 2026-12-17 09:26 ET)
+- Looks (1): #1709 first_visit_big_size_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims (1):
+  - `first_visit_big_size_20261217` [descriptive / REFUTED]: Row 632 frozen held-back check 2026-12-17 (look 1709, docs/FIRST_VISIT_BIG_SIZE_HELDBACK_PREREG_20261217.md): first visit (cash hours) to a big resting size (>= 16 lots) vs no size at a flash line, 5-min move through the line. Exp
+
+## GC_CL_BIG_MOMENT_RIDE_PREREG_20261217
+Gold and crude: get in on the day's BIG moment and ride it (row 679, FROZEN 2026-12-17 after 18:37 ET, before any outcome)
+- Looks (1): #1794 gc_cl_big_moment_ride_20261217 (EXPLORE, 2 tests, 2026-12-17)
+- Claims (1):
+  - `gc_cl_big_moment_ride_20261217` [checked / REFUTED]: Row 679 (look 1794, 2011-03..2018-12 pit hours): riding gold's / crude's first BIG 5-minute move of the day (above the 80th percentile of the prior 60 sessions' biggest, own-pace ADR units) to the pit close with a stop at the move
+
+## GC_CL_PULLBACK_ENTRY_PREREG_20261217
+Gold and crude: after the big moment, get in on the pullback instead of chasing (row 681, FROZEN 2026-12-17 evening, before any outcome)
+- Looks (1): #1797 gc_cl_pullback_entry_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims (1):
+  - `gc_cl_pullback_entry_20261217` [checked / REFUTED]: Row 681 (look 1797, 2011-03..2016-09 pit hours): entering gold / crude big moments on a half-way pullback (resting limit 60 min, stop at the burst start, out at the pit close) is NOT SHOWN and worse than chasing: pooled -0.047 R a
+
+## GC_CL_VWAP_RESPECT_PREREG_20261217
+Does gold / crude respect its VWAP? (row 680, FROZEN 2026-12-17 evening, before any outcome)
+- Looks (1): #1796 gc_cl_vwap_respect_20261217 (EXPLORE, 2 tests, 2026-12-17)
+- Claims (1):
+  - `gc_cl_vwap_respect_20261217` [checked / REFUTED]: Row 680 (look 1796, 2011-03..2018-12 pit hours): gold and crude do NOT respect their pit-session VWAP more than a line 0.15 ADR20 away. The frozen per-session statistic read LEAN (gold +0.0079 ADR20 p 0.047, crude +0.0077 p 0.042,
+
+## GC_GVZ_DEALER_REGIME_PREREG_20261217
+Gold vol (GVZ) as the dealer-hedging regime: does the big-moment ride pay when gold's option vol moves WITH price? (row 682, FROZEN 2026-12-
+- Looks (1): #1798 gc_gvz_dealer_regime_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims (1):
+  - `gc_gvz_dealer_regime_20261217` [checked / REFUTED]: Row 682 (look 1798, 2019-01..2025-05): gating row 679's gold big-moment ride by the GVZ spot-vol regime (prior-20-day correlation of daily GVZ and gold changes > 0, a proxy for dealers hedging with the move) is NOT SHOWN: +0.014 R
+
+## GC_POST_COMEX_OVERNIGHT_SEALED_PREREG_20261217
+ONE-SHOT SEALED PREREG — Gold (`GC`) Post-COMEX Overnight Long (`13:30 → Next 08:20 ET`)
+- Looks (1): #1778 gc_post_comex_overnight_sealed_20261217 (SEALED, 1 tests, 2026-12-17)
+- Claims (1):
+  - `gc_post_comex_overnight_audit_20261217` [not_checked / PROVISIONAL]: Claude audit of Gemini's GC 13:30->next 08:20 long (sealed look 1778 HELD): explore numbers reproduce exactly with independent code (N 2125, +0.0212 R, t 2.02; NY day -0.0174 R). But the explore edge is the 2024-25 gold bull run: 
+
+## LEV_ETF_FINAL_HOUR_VAULT_PREREG_20261217
+High-Vol Final-Hour Leveraged-ETF Flow on NQ (15:00-15:58 ET): ONE Look at 2011-2016 VAULT (2026-12-17; ONE counted test)
+- Looks (1): #1765 lev_etf_final_hour_vault_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims (1):
+  - `lev_etf_final_hour_vault_20261217` [day_block_ci / NOT_SHOWN]: VAULT one-shot (look 1765, 2011-01..2016-09, N=261): High-Vol Final-Hour Lev-ETF Flow on NQ (15:00->15:58 WITH >=0.5 ADR). Result: POSITIVE, NOT CLEAR (+0.0079 R today-cost / -0.0118 R hist, p=0.283, halves +0.0083/+0.0075, Short 
+
+## MIDMONTH_401K_INFLOW_VAULT_PREREG_20261217
+ONE-SHOT VAULT PREREG — Mid-Month 401(k) Payroll Inflow (`MidMo_1stDay`)
+- Looks (1): #1770 midmonth_401k_inflow_vault_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims: none recorded against this doc
+
+## MULTISCALE_DNWK_CARRY_VAULT_PREREG_20261217
+Multi-Scale Down-Week & Up-Day-After-Down-Week AM->PM Carry: ONE Look at 2010-2016 VAULT (2026-12-17; THREE counted tests, Holm)
+- Looks (1): #1763 multiscale_dnwk_carry_vault_20261217 (EXPLORE, 3 tests, 2026-12-17)
+- Claims (1):
+  - `multiscale_dnwk_carry_vault_20261217` [day_block_ci / PROVISIONAL]: VAULT one-shot (look 1763, 2010-03..2016-09): NQ AM->PM Carry (11:30->15:58 WITH >=0.25 ADR morning). T1 PriorWk_DN pooled (N=328): +0.0007 R (p=0.49, flat). T2 DnWk+UpDay (N=149): +0.0465 R today-cost / +0.0239 R hist-cost, Sh +1
+
+## ON_POKE_FAIL_JOINED_FORWARD_PREREG_20261217
+Forward paper log: the overnight high / low poke-and-fail when ES pokes too (2026-12-17, register row 669; FORWARD, no orders)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims (1):
+  - `on_poke_fail_joined_forward_20261217` [not_checked / PROVISIONAL]: Row 669: forward PAPER log (no orders) of the ES-joined overnight high/low poke-and-fail, primary = deep pokes (>= 0.0965 ADR20). Loaders equal screen_lib on 2024 H1 (frames, volumes, 96 events). Dry run 2026-11-02..12-16: 29 poke
+
+## OOB_ORB_TIGHT_STOP_PREREG_20261217
+OOB ORB with a stop that fits the $200 cap: register row 684 (FROZEN 2026-12-17 21:16 ET, before any outcome is read)
+- Looks (1): #1801 oob_orb_tight_stop_20261217 (EXPLORE, 4 tests, 2026-12-17)
+- Claims (1):
+  - `oob_orb_tight_stop_20261217` [explore_holm_placebo_two_method_audit / PROVISIONAL]: OOB ORB with a stop that fits the $200 cap on 1 MNQ: only V3 (stop 0.14 x cash-hours ADR20 from the fill, no target, out 15:54) leans: +$22.2/trade today dollars after $3 cost, 840 trades 2016-10..2025-05 (98/yr), p 0.077, Holm 0.
+
+## OVN_DELTA_DIVERGENCE_VAULT_PREREG_20261217
+Evening tug-of-war (delta vs price diverging hour by hour): the ONE look at 2011-2016 (register rows 645 / 646)
+- Looks (1): #1728 ovn_delta_divergence_vault_20261217 (EXPLORE, 0 tests, 2026-12-17)
+- Claims (1):
+  - `ovn_delta_divergence_vault_20261217` [NOT_SHOWN / REFUTED]: Vault look for the evening tug-of-war rule NOT SPENT: its check failed (minute-bar rule covered 25% of the 500V picks and lost -$63.6/night on the explore years).
+
+## OVN_FLOW_930_CUT_PREREG_20261217
+Overnight order-flow trade: get out at 09:30 if it is behind (register row 640)
+- Looks (1): #1722 ovn_flow_930_cut_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims (1):
+  - `ovn_flow_930_cut_20261217` [NOT_SHOWN / REFUTED]: Overnight order-flow trade, exit at 09:30 ET if behind vs hold to 14:30 (10y 500V rebuild, 0.46 ADR20 stop): CUT minus HOLD +$1.40/night (90% -13.5..+15.7, 2,149 nights), halves opposite (-7.24 / +9.66); in 2026-06..12 the cut cos
+
+## PDH_TRAP_SHORT_VALIDATE_PREREG_20261217
+ONE-SHOT VAULT & SEALED PREREG — First-Hour `PDH` Trap Short (`ES` VAULT + `RTY` SEALED)
+- Looks (2): #1774 es_pdh_trap_short_vault_20261217 (EXPLORE, 1 tests, 2026-12-17); #1775 rty_pdh_trap_short_sealed_20261217 (SEALED, 1 tests, 2026-12-17)
+- Claims: none recorded against this doc
+
+## POST_OPEX_MONDAY_SEALED_PREREG_20261217
+ONE-SHOT SEALED PREREG — Post-OPEX Monday NQ RTH Long
+- Looks (2): #1768 post_opex_monday_nq_long_sealed_20261217 (SEALED, 1 tests, 2026-12-17); #1787 post_opex_monday_rty_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims: none recorded against this doc
+
+## RANGE_OUTLOOK_SPREADS_PREREG_20261217
+Row 683: do spreads improve the forecast of the next 1 to 3 months' daily range? (prereg, frozen 2026-12-17 before any result)
+- Looks (2): #1799 range_outlook_spreads_20261217 (EXPLORE, 8 tests, 2026-12-17); #1800 range_outlook_spreads_20261217 (EXPLORE, 0 tests, 2026-12-17)
+- Claims (1):
+  - `range_outlook_spreads_20261217` [holm_not_passed_lean_only / PROVISIONAL]: Row 683 (look 1799, audit by a second method look 1800; NQ / ES / RTY daily 2016-09-09..2025-05-16, out-of-sample purged walk-forward, scored 2019-01..2025-04): forecasting the mean daily range of the next 21 / 63 sessions. NO inp
+
+## ROSTER_PORT_GC_CL_EXPLORE_PREREG_20261217
+NQ's proven day setups, unchanged, on gold (MGC) and crude (MCL): EXPLORE (FROZEN 2026-12-17 before 18:30 ET, before any GC / CL outcome)
+- Looks (2): #1792 roster_port_gc_cl_20261217 (EXPLORE, 0 tests, 2026-12-17); #1793 roster_port_gc_cl_20261217 (EXPLORE, 6 tests, 2026-12-17)
+- Claims (1):
+  - `roster_port_gc_cl_20261217` [checked / REFUTED]: Row 678 (look 1793, explore 2016-09-09..2025-05-16): NQ's break and run, strong open and gap reversal T3, ported unchanged to gold (MGC) and crude (MCL) with the clock shifted to each main-hours open (NQ outcome parity exact, look
+
+## SELLOFF_BIG_FALL_LONG_VAULT_PREREG_20261217
+Row 630: LONG after a big overnight fall in a real sell-off, ONE frozen check (prereg, frozen 2026-12-17 08:58 ET)
+- Looks (3): #1703 selloff_fall_long_vault_20261217 (EXPLORE, 1 tests, 2026-12-17); #1705 selloff_fall_long_vault_20261217 (EXPLORE, 1 tests, 2026-12-17); #1706 selloff_fall_long_vault_20261217 (EXPLORE, 1 tests, 2026-12-17)
+- Claims (1):
+  - `selloff_big_fall_bounce_20261217` [descriptive / PROVISIONAL]: Row 630 frozen check 2026-12-17 (looks 1705 vault, 1706 recent; docs/SELLOFF_BIG_FALL_LONG_VAULT_PREREG_20261217.md): LONG 10:00-15:59 after a big overnight fall (ON <= -0.228 ADR20) while NQ >= 10% below its 1-year high. Explore 
+
+## SIZE_WHEN_AHEAD_PREREG_20261217
+Size up only when ahead: account state, and adding only onto a winning trade (2026-12-17, register row 655; described, 0 counted tests)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## STACK_ADD_TARGET_PREREG_20261217
+A profit target on the stacked add (stack onto winners): 50K race (2026-12-17, register row 656; described, 0 counted tests)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## STACK_ADD_THIN_BOOK_FORWARD_PREREG_20261217
+Are stack-onto-winners adds worse in a thin book? (2026-12-17, register row 673; FORWARD, pre-registered before the first live add; ONE coun
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims (1):
+  - `stack_add_thin_book_20261217` [not_checked / PROVISIONAL]: Row 673 FORWARD hypothesis (pre-registered before any live add): stack-onto-winners adds (tight 0.10 ADR20 stop) made when the NQ book is thin (z40 below median at fired_at) lose more per add than adds in a thick book. Untested: n
+
+## STACK_ONTO_WINNERS_DESIGN_20261217
+Stack onto winners, with a tight stop (Sim1, MNQ): design, 2026-12-17
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## VIX_SPIKE_AM_AND_POST_OPEX_VAULT_PREREG_20261217
+T+1 Morning Bounce After VIX +12% Red Day & Post-OPEX Monday Unpinning: ONE Look at 2010-2016 VAULT (2026-12-17; TWO counted tests, Holm)
+- Looks (1): #1767 vix_spike_and_post_opex_vault_20261217 (EXPLORE, 2 tests, 2026-12-17)
+- Claims (2):
+  - `vix_spike12_am_long_vault_20261217` [day_block_ci / NOT_SHOWN]: VAULT one-shot (look 1767, 2010-03..2016-09, N=89): VIX +12% red-day -> NQ next-AM Long 09:30-11:00. DEAD ON VAULT: +0.0001 R today-cost (-0.0210 R hist), p=0.499, ex-top5 -5.96 R. NOT SHOWN.
+  - `post_opex_monday_nq_long_vault_20261217` [day_block_ci / CONFIRMED]: VAULT one-shot (look 1767, 2010-03..2016-09, N=68): Post-OPEX Monday (Mon after 3rd-Fri OPEX) -> NQ RTH Long 09:30-15:58. HELD ON 2010-2016: +0.1726 R today-cost (+0.1505 R hist, +0.1656 R excess over all-days drift), t=+2.74, Sh=
+
+## WITH_MOVE_SHADOW_DOWN_WEEK_FORWARD_PREREG_20261217
+Four with-the-move SHADOW setups after a down week: FORWARD paper log (2026-12-17, register row 663; frozen before any forward trade)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## EDGE_MACHINE_BOOK_ALARM_PREREG_20261218
+Edge machine build item 4: the layer C book alarm, REPORT-ONLY (2026-12-18)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## EDGE_MACHINE_REPLAY_PREREG_20261218
+Edge machine build item 3: the replay. Does the book alarm + ladder, switched on, help the 50K race? Register row 687
+- Looks (1): #1807 edge_machine_replay_20261218 (EXPLORE, 0 tests, 2026-12-18)
+- Claims (1):
+  - `edge_machine_replay_20261218` [replay_gate_selftest_parity_critique / PROVISIONAL]: Edge machine replay (row 687, look 1807): a pooled CUSUM book alarm (cusum_vs_zero, trailing SD, h1 18 / h2 23 from 2016-20) driving a seat-cut ladder changes NOTHING in the 50K evaluation: races decide in a median 17 sessions, th
+
+## EDGE_MACHINE_SCOREBOARD_PREREG_20261218
+Edge machine scoreboard (plan section 1b): words only, frozen before any live number is read
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## RANGE_LEVEL_RACE_PREREG_20261218
+Check B of the 1 to 3 month outlook: do the book's results and the 50K race odds change with the range level? Register row 685 (FROZEN 2026-
+- Looks (1): #1805 range_level_race_20261218 (EXPLORE, 1 tests, 2026-12-18)
+- Claims (1):
+  - `range_level_race_20261218` [explore_placebo_gate_two_method_audit / PROVISIONAL]: Check B (row 685, look 1805): the row 651 Q1 book earns about the same per unit of range at every range level (WIDE minus QUIET +$7.1/session today's dollars, placebo p 0.84, halves -6.3/+24.8: NOT SHOWN; QUIET +61.7, NORMAL +73.0
+
+## RANGE_LEVEL_SEATS_PREREG_20261218
+Check C of the 1 to 3 month outlook: does any single seat earn differently by range level, beyond a shuffle of the whole scan? Register row 
+- Looks (1): #1806 range_level_seats_20261218 (EXPLORE, 6 tests, 2026-12-18)
+- Claims (1):
+  - `range_level_seats_20261218` [explore_shared_shift_null_holm_scan_two_method_audit / PROVISIONAL]: Check C (row 686, look 1806): no seat of the row 651 Q1 book earns differently per trade by range level (QUIET / NORMAL / WIDE thirds of ADR20 vs the prior year): scan check p 0.934, every seat Holm 1.0 (nb +18.9, so +7.8, vcc -1.
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
@@ -3667,3 +3993,114 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #1591 2026-12-15 `ovn_level_setups_when_scan_20261215` (EXPLORE, 1 tests) prereg: none (descriptive; lead rule fixed before the first run, copied from look 1589); script: scratchpad ovn_scan.py (descriptive scan, within-setup shuffle null for the count of leads; same lead rule as look 1589); claim: none
 - #1592 2026-12-15 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #1613 2026-12-15 `sim1_forward_test_20261112` (FORWARD, 1 tests) prereg: docs/IMPROVEMENT_REGISTER_20261104.md row 85; script: scratch/_vwap_read.mjs; claim: none
+- #1620 2026-12-15 `gemini_es_nq_microstructure_20261215` (EXPLORE, 500 tests) prereg: none; script: /home/mmoniz/.gemini/antigravity-cli/scratch/es-nq-intraday-study/pass2_deep_study.py; claim: gemini_es_nq_microstructure_20261215_retro
+- #1621 2026-12-15 `gemini_es_nq_microstructure_20261215` (EXPLORE, 0 tests) prereg: none; script: scratchpad audit_gemini_20261215; claim: gemini_es_nq_microstructure_20261215_audit
+- #1630 2026-12-16 `tapelens_absorbed_snapback_20261216` (EXPLORE, 8 tests) prereg: none; script: scripts/tape_state/absorbed_snapback_test.py; claim: tapelens_absorbed_snapback_20261216
+- #1631 2026-12-16 `pull_flurry_explore_20261216` (EXPLORE, 0 tests) prereg: docs/PULL_FLURRY_EXPLORE_20261216.md; script: scripts/tape_state/pull_flurry_explore.py; claim: pull_flurry_explore_20261216
+- #1632 2026-12-16 `pull_flurry_scoreboard_explore_20261216` (EXPLORE, 0 tests) prereg: docs/PULL_FLURRY_EXPLORE_20261216.md; script: scripts/tape_state/flurry_scoreboard_explore.py; claim: pull_flurry_explore_20261216
+- #1635 2026-12-16 `pull_flurry_scoreboard_explore_20261216` (EXPLORE, 0 tests) prereg: docs/PULL_FLURRY_EXPLORE_20261216.md; script: scripts/tape_state/flurry_scoreboard_explore.py; claim: pull_flurry_explore_20261216
+- #1636 2026-12-16 `pull_flurry_scoreboard_explore_20261216` (EXPLORE, 0 tests) prereg: docs/PULL_FLURRY_EXPLORE_20261216.md; script: scripts/tape_state/flurry_scoreboard_explore.py; claim: pull_flurry_explore_20261216
+- #1637 2026-12-16 `pivots_at_levels_20261216` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/pivots_at_levels.py; claim: pivots_at_levels_20261216
+- #1638 2026-12-16 `pivots_at_levels_20261216` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/pivots_at_levels.py; claim: pivots_at_levels_20261216
+- #1639 2026-12-16 `tug_of_war_explore_20261216` (EXPLORE, 0 tests) prereg: docs/PULL_FLURRY_EXPLORE_20261216.md; script: scripts/tape_state/tug_of_war_explore.py; claim: tug_of_war_explore_20261216
+- #1640 2026-12-16 `flurry_vol_explore_20261216` (EXPLORE, 0 tests) prereg: docs/PULL_FLURRY_EXPLORE_20261216.md; script: scripts/tape_state/flurry_vol_explore.py; claim: flurry_vol_explore_20261216
+- #1648 2026-12-16 `busy_push_map_20261216` (EXPLORE, 0 tests) prereg: docs/BUSY_PUSH_MAP_EXPLORE_20261216.md; script: scripts/edge_plan/busy_push_map.py; claim: busy_push_map_20261216
+- #1650 2026-12-16 `vol_fade_turn_map_20261216` (EXPLORE, 0 tests) prereg: docs/VOL_FADE_TURN_MAP_EXPLORE_20261216.md; script: scripts/edge_plan/vol_fade_turn_map.py; claim: vol_fade_turn_map_20261216
+- #1654 2026-12-16 `report_mood_map_20261216` (EXPLORE, 1 tests) prereg: docs/REPORT_MOOD_MAP_EXPLORE_20261216.md; script: scripts/edge_plan/report_mood.py; claim: report_mood_map_20261216
+- #1655 2026-12-16 `report_mood_check_20261216` (EXPLORE, 4 tests) prereg: docs/REPORT_MOOD_MAP_EXPLORE_20261216.md; script: scripts/edge_plan/report_mood.py; claim: report_mood_check_20261216
+- #1657 2026-12-16 `yen_leads_nq_map_20261216` (EXPLORE, 4 tests) prereg: docs/YEN_LEADS_NQ_EXPLORE_20261216.md; script: scripts/edge_plan/yen_leads_nq.py; claim: yen_leads_nq_map_20261216
+- #1658 2026-12-16 `yen_leads_nq_check_20261216` (EXPLORE, 1 tests) prereg: docs/YEN_LEADS_NQ_EXPLORE_20261216.md; script: scripts/edge_plan/yen_leads_nq.py; claim: yen_leads_nq_check_20261216
+- #1660 2026-12-16 `wall_context_clgc_20261216` (EXPLORE, 0 tests) prereg: docs/WALL_AGE_PIVOT_EXPLORE_20261216.md; script: scripts/tape_state/wall_context.py; claim: wall_context_clgc_20261216
+- #1661 2026-12-16 `wall_context_clgc_20261216` (EXPLORE, 0 tests) prereg: docs/WALL_AGE_PIVOT_EXPLORE_20261216.md; script: scripts/tape_state/wall_context.py; claim: wall_context_clgc_20261216
+- #1662 2026-12-16 `wall_context_clgc_20261216` (EXPLORE, 0 tests) prereg: docs/WALL_AGE_PIVOT_EXPLORE_20261216.md; script: scratchpad wall_retest_count.py; claim: wall_context_clgc_20261216
+- #1663 2026-12-16 `wall_context_clgc_20261216` (EXPLORE, 0 tests) prereg: docs/WALL_AGE_PIVOT_EXPLORE_20261216.md; script: scratchpad wall_slow_gc.py; claim: wall_context_clgc_20261216
+- #1664 2026-12-16 `wall_age_map_20261216` (EXPLORE, 0 tests) prereg: docs/WALL_AGE_PIVOT_EXPLORE_20261216.md; script: scripts/tape_state/wall_age_map.py; claim: wall_age_map_20261216
+- #1665 2026-12-16 `wall_age_map_20261216` (EXPLORE, 0 tests) prereg: docs/WALL_AGE_PIVOT_EXPLORE_20261216.md; script: scripts/tape_state/wall_age_map.py; claim: wall_age_map_20261216
+- #1666 2026-12-16 `wall_any_tf_20261216` (EXPLORE, 0 tests) prereg: docs/WALL_ANY_TIMEFRAME_EXPLORE_20261216.md; script: scripts/tape_state/wall_any_tf.py; claim: wall_any_tf_20261216
+- #1667 2026-12-16 `wall_any_tf_20261216` (EXPLORE, 0 tests) prereg: docs/WALL_ANY_TIMEFRAME_EXPLORE_20261216.md; script: scripts/tape_state/wall_any_tf.py; claim: wall_any_tf_20261216
+- #1669 2026-12-16 `wall_context_clgc_20261216` (EXPLORE, 0 tests) prereg: docs/WALL_AGE_PIVOT_EXPLORE_20261216.md; script: scratchpad wall_giant.py; claim: wall_context_clgc_20261216
+- #1670 2026-12-16 `vix_wall_proxy_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/vix_wall_proxy.py; claim: none
+- #1671 2026-12-16 `vix_wall_proxy_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/wall_any_tf.py ES --bars; claim: none
+- #1672 2026-12-16 `wall_any_tf_20261216` (EXPLORE, 0 tests) prereg: docs/WALL_ANY_TIMEFRAME_EXPLORE_20261216.md; script: scripts/tape_state/wall_any_tf.py; claim: wall_any_tf_20261216
+- #1676 2026-12-16 `vix_wall_proxy_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/nq_flush_wall.py; claim: none
+- #1677 2026-12-16 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #1678 2026-12-16 `vix_wall_proxy_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/book_signatures.py check; claim: none
+- #1679 2026-12-16 `vix_wall_proxy_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/book_signatures.py scan NQ; describe NQ; claim: none
+- #1680 2026-12-16 `nq_flush_wall_grid_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/book_signatures.py pivots NQ; claim: none
+- #1681 2026-12-16 `vix_wall_proxy_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/book_signatures.py scan ES; claim: none
+- #1682 2026-12-16 `nq_flush_wall_grid_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/flash_lines.py; claim: none
+- #1683 2026-12-16 `nq_flush_wall_grid_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/flash_lines.py describe + flash_lines_brackets.py; claim: none
+- #1684 2026-12-16 `nq_flush_wall_grid_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/flash_lines.py scan/describe GC|CL + flash_lines_brackets.py; claim: none
+- #1685 2026-12-16 `vix_wall_proxy_20261216` (EXPLORE, 1 tests) prereg: docs/DEPTH_ABSORPTION_LINES_EXPLORE_20261216.md; script: scripts/tape_state/depth_walls_v2.py; claim: none
+- #1686 2026-12-16 `nq_flush_wall_grid_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/flash_walls_bright.py; claim: none
+- #1687 2026-12-16 `nq_flush_wall_grid_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/flash_walls_vol.py; claim: none
+- #1689 2026-12-16 `nq_flush_wall_grid_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/flash_walls_vol.py v10; claim: none
+- #1690 2026-12-16 `nq_flush_wall_grid_20261216` (EXPLORE, 1 tests) prereg: none; script: scratchpad held.py; claim: none
+- #1691 2026-12-16 `nq_flush_wall_grid_20261216` (EXPLORE, 1 tests) prereg: none; script: scratchpad side.py; claim: none
+- #1692 2026-12-16 `nq_flush_wall_grid_20261216` (EXPLORE, 1 tests) prereg: none; script: scripts/tape_state/wall_numbers.py; claim: none
+- #1697 2026-12-17 `globex_shorts_day_direction_20261217` (EXPLORE, 1 tests) prereg: docs/GLOBEX_SHORTS_DAY_DIRECTION_EXPLORE_20261217.md; script: scripts/edge_plan/globex_shorts_day_direction.py; claim: none
+- #1698 2026-12-17 `overnight_leader_gate_20261217` (EXPLORE, 1 tests) prereg: docs/OVERNIGHT_LEADER_GATE_EXPLORE_20261217.md; script: scripts/fire_sim/overnight_leader_gate.py; claim: none
+- #1699 2026-12-17 `overnight_leader_gate_20261217` (EXPLORE, 1 tests) prereg: none; script: scratchpad rev_gate.py; claim: none
+- #1700 2026-12-17 `fall_regime_split_20261217` (EXPLORE, 1 tests) prereg: docs/FALL_REGIME_SPLIT_EXPLORE_20261217.md; script: scripts/edge_plan/fall_regime_split.py; claim: none
+- #1701 2026-12-17 `fall_regime_split_20261217` (EXPLORE, 1 tests) prereg: docs/FALL_REGIME_SPLIT_EXPLORE_20261217.md; script: scripts/edge_plan/fall_regime_split.py drawdown; claim: none
+- #1702 2026-12-17 `fall_regime_split_20261217` (SEALED, 1 tests) prereg: none; script: option_b_sealed.py; claim: none
+- #1707 2026-12-17 `depth_lean_from_pivots_20261217` (EXPLORE, 6 tests) prereg: docs/DEPTH_LEAN_FROM_PIVOTS_EXPLORE_20261217.md; script: scripts/tape_state/depth_lean.py; claim: depth_lean_from_pivots_20261217
+- #1708 2026-12-17 `depth_signal_decay_audit_20261217` (EXPLORE, 9 tests) prereg: none; script: depth_signal_decay_audit.py; claim: depth_signal_decay_audit_20261217_explore
+- #1710 2026-12-17 `depth_vs_setups_lifecycle_20261217` (EXPLORE, 20 tests) prereg: none; script: depth_vs_setups_audit.py; claim: depth_vs_setups_lifecycle_20261217_explore
+- #1711 2026-12-17 `forced_flow_hunt_20261217` (EXPLORE, 53 tests) prereg: none; script: forced_flow_hunt.py; claim: forced_flow_hunt_20261217_explore
+- #1712 2026-12-17 `break_run_stop_cap_20261217` (EXPLORE, 2 tests) prereg: none; script: scripts/edge_plan/break_run_stop_cap.py; claim: break_run_stop_cap_20261217
+- #1713 2026-12-17 `break_run_stop_cap_20261217` (EXPLORE, 2 tests) prereg: none; script: scripts/edge_plan/break_run_stop_cap.py; claim: break_run_stop_cap_20261217
+- #1714 2026-12-17 `break_run_stop_cap_20261217` (EXPLORE, 2 tests) prereg: none; script: scripts/edge_plan/break_run_stop_cap.py; claim: break_run_stop_cap_20261217
+- #1715 2026-12-17 `break_run_stop_cap_20261217` (EXPLORE, 0 tests) prereg: none; script: scratchpad brk_loss_shape.py; claim: break_run_stop_cap_20261217
+- #1716 2026-12-17 `tell_side_split_20261217` (EXPLORE, 2 tests) prereg: none; script: scripts/amt_vbars/tell_side_split_10y.py; claim: tell_side_split_20261217
+- #1717 2026-12-17 `tell_near_edge_20261217` (EXPLORE, 2 tests) prereg: docs/TELL_NEAR_EDGE_EXPLORE_20261217.md; script: scripts/amt_vbars/tell_near_far_10y.py; claim: tell_near_edge_20261217
+- #1718 2026-12-17 `ovn_orderflow_pattern_20261217` (EXPLORE, 0 tests) prereg: none; script: scratchpad ovn_pattern.py; claim: ovn_orderflow_pattern_20261217
+- #1719 2026-12-17 `ovn_orderflow_vol_gate_20261217` (EXPLORE, 0 tests) prereg: none; script: scratchpad ovn_vol_gate.py; claim: ovn_orderflow_vol_gate_20261217
+- #1720 2026-12-17 `ovn_flow_side_10y_20261217` (EXPLORE, 1 tests) prereg: docs/OVN_FLOW_SIDE_10Y_EXPLORE_20261217.md; script: scripts/edge_plan/ovn_flow_side_10y.py; claim: ovn_flow_side_10y_20261217
+- #1721 2026-12-17 `ovn_flow_regime_switch_20261217` (EXPLORE, 1 tests) prereg: docs/OVN_FLOW_SIDE_10Y_EXPLORE_20261217.md; script: scratchpad ovn_regime_switch.py; claim: ovn_flow_regime_switch_20261217
+- #1723 2026-12-17 `ovn_flow_good_years_20261217` (EXPLORE, 0 tests) prereg: none; script: scratchpad ovn_good_years.py; claim: ovn_flow_good_years_20261217
+- #1724 2026-12-17 `ovn_flow_bignight_leadup_20261217` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/ovn_flow_bignight_leadup.py; claim: ovn_flow_bignight_leadup_20261217
+- #1725 2026-12-17 `ovn_flow_macro_regime_20261217` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/ovn_flow_macro_regime.py; claim: ovn_flow_macro_regime_20261217
+- #1727 2026-12-17 `ovn_delta_divergence_20261217` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/ovn_delta_divergence.py; claim: ovn_delta_divergence_20261217
+- #1732 2026-12-17 `down_week_shape_20261217` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/down_week_shape.py; claim: down_week_shape_20261217
+- #1733 2026-12-17 `down_week_loss_trade_shape_20261217` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/down_week_loss_trade_shape.py; claim: down_week_loss_trade_shape_20261217
+- #1734 2026-12-17 `stack_unless_losing_book_20261217` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/stack_unless_losing_book.py; claim: stack_unless_losing_book_20261217
+- #1735 2026-12-17 `prop_book_brk_stack_winners_20261217` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/prop_book_brk_stack_winners.py; claim: prop_book_brk_stack_winners_20261217
+- #1736 2026-12-17 `down_week_all_seats_20261217` (EXPLORE, 1 tests) prereg: none; script: scripts/edge_plan/down_week_all_seats.py; claim: down_week_all_seats_20261217
+- #1737 2026-12-17 `down_week_sizing_race_20261217` (EXPLORE, 2 tests) prereg: none; script: scripts/edge_plan/down_week_sizing_race.py; claim: down_week_sizing_race_20261217
+- #1738 2026-12-17 `double_size_by_seat_race_20261217` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/double_size_by_seat_race.py; claim: double_size_by_seat_race_20261217
+- #1739 2026-12-17 `size_when_ahead_20261217` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/size_when_ahead.py; claim: size_when_ahead_20261217
+- #1740 2026-12-17 `stack_add_target_20261217` (EXPLORE, 0 tests) prereg: none; script: scripts/edge_plan/stack_add_target.py; claim: stack_add_target_20261217
+- #1741 2026-12-17 `vol_week_one_way_20261217` (EXPLORE, 1 tests) prereg: none; script: scripts/edge_plan/vol_week_one_way.py; claim: vol_week_one_way_20261217
+- #1742 2026-12-17 `calm_down_week_break_20261217` (EXPLORE, 1 tests) prereg: none; script: scripts/edge_plan/calm_down_week_break.py; claim: calm_down_week_break_20261217
+- #1743 2026-12-17 `big_up_week_chop_20261217` (EXPLORE, 1 tests) prereg: none; script: scripts/edge_plan/big_up_week_chop.py; claim: big_up_week_chop_20261217
+- #1744 2026-12-17 `down_week_day_of_week_20261217` (EXPLORE, 1 tests) prereg: none; script: scripts/edge_plan/down_week_day_of_week.py; claim: down_week_day_of_week_20261217
+- #1745 2026-12-17 `odte_expansion_only_20261129` (FORWARD, 0 tests) prereg: none; script: n/a; claim: blind_read_odte_20261217
+- #1746 2026-12-17 `odte_orb_down_week_20261217` (EXPLORE, 1 tests) prereg: none; script: scripts/edge_plan/odte_orb_down_week.py; claim: odte_orb_down_week_20261217
+- #1747 2026-12-17 `level_fades_down_week_20261217` (EXPLORE, 1 tests) prereg: none; script: scripts/edge_plan/level_fades_down_week.py; claim: level_fades_down_week_20261217
+- #1748 2026-12-17 `on_extreme_poke_fail_depth_20261217` (EXPLORE, 1 tests) prereg: none; script: scripts/edge_plan/on_extreme_poke_fail_depth.py; claim: on_extreme_poke_fail_depth_20261217
+- #1749 2026-12-17 `on_poke_fail_all_day_20261217` (EXPLORE, 1 tests) prereg: none; script: scripts/edge_plan/on_poke_fail_all_day.py; claim: on_poke_fail_all_day_20261217
+- #1750 2026-12-17 `on_poke_fail_gates_20261217` (EXPLORE, 6 tests) prereg: none; script: scripts/edge_plan/on_poke_fail_gates.py; claim: on_poke_fail_gates_20261217
+- #1751 2026-12-17 `on_poke_fail_joined_deep_vault_20261217` (EXPLORE, 0 tests) prereg: docs/ON_POKE_FAIL_JOINED_DEEP_VAULT_20261217.md; script: scripts/edge_plan/on_poke_fail_joined_deep_vault.py; claim: on_poke_fail_joined_deep_vault_20261217
+- #1752 2026-12-17 `on_poke_fail_joined_deep_vault_20261217` (EXPLORE, 0 tests) prereg: docs/ON_POKE_FAIL_JOINED_DEEP_VAULT_20261217.md; script: scripts/edge_plan/on_poke_fail_joined_deep_vault.py; claim: on_poke_fail_joined_deep_vault_20261217
+- #1753 2026-12-17 `book_thickness_range_20261217` (EXPLORE, 1 tests) prereg: docs/BOOK_THICKNESS_NEXT_HOUR_RANGE_EXPLORE_20261217.md; script: scripts/edge_plan/book_thickness_range.py; claim: book_thickness_range_20261217
+- #1754 2026-12-17 `book_thickness_brk_20261217` (EXPLORE, 1 tests) prereg: docs/BOOK_THICKNESS_BREAK_RUN_EXPLORE_20261217.md; script: scripts/edge_plan/book_thickness_brk.py; claim: book_thickness_brk_20261217
+- #1755 2026-12-17 `thin_book_wait_go_20261217` (EXPLORE, 3 tests) prereg: docs/THIN_BOOK_WAIT_THEN_GO_EXPLORE_20261217.md; script: scripts/edge_plan/thin_book_wait_go.py; claim: thin_book_wait_go_20261217
+- #1756 2026-12-17 `book_thickness_value_fade_20261217` (EXPLORE, 1 tests) prereg: docs/BOOK_THICKNESS_VALUE_FADE_EXPLORE_20261217.md; script: scripts/edge_plan/book_thickness_fade.py; claim: book_thickness_value_fade_20261217
+- #1757 2026-12-17 `thin_book_fast_shock_20261217` (EXPLORE, 2 tests) prereg: docs/THIN_BOOK_FAST_SHOCK_EXPLORE_20261217.md; script: scripts/edge_plan/thin_book_fast_shock.py; claim: thin_book_fast_shock_20261217
+- #1759 2026-12-17 `alpha_hunt_9y_institutional_20261217` (EXPLORE, 386 tests) prereg: none (exploratory multi-market scan; any surviving lead gets its own prereg + vault/sealed check); script: scripts/edge_plan/alpha_hunt_9y_scan.py; claim: alpha_hunt_9y_institutional_20261217
+- #1760 2026-12-17 `alpha_hunt_9y_scan2_20261217` (EXPLORE, 1399 tests) prereg: none (broad exploratory computer scan; only high-t / cross-market coherent leads survive to formal prereg); script: scripts/edge_plan/alpha_hunt_9y_scan2.py; claim: alpha_hunt_9y_scan2_20261217
+- #1762 2026-12-17 `multiscale_state_map_20261217` (EXPLORE, 1008 tests) prereg: none (exploratory multi-scale regime atlas; any lead needs frozen VAULT/SEALED check); script: scripts/edge_plan/multiscale_state_map.py; claim: multiscale_state_map_20261217
+- #1766 2026-12-17 `forced_flows_batch_explore_20261217` (EXPLORE, 155 tests) prereg: none (exploratory forced-flow scan; any survivor gets frozen VAULT check); script: scripts/edge_plan/forced_flows_batch_explore.py; claim: forced_flows_batch_explore_20261217
+- #1769 2026-12-17 `forced_flows_batch2_explore_20261217` (EXPLORE, 105 tests) prereg: none; script: scripts/edge_plan/forced_flows_batch2_explore.py; claim: forced_flows_batch2_explore_20261217
+- #1772 2026-12-17 `post_opex_anatomy_explore_20261217` (EXPLORE, 40 tests) prereg: none; script: scripts/edge_plan/post_opex_anatomy_explore.py; claim: post_opex_anatomy_explore_20261217
+- #1773 2026-12-17 `high_freq_batch3_explore_20261217` (EXPLORE, 75 tests) prereg: none; script: scripts/edge_plan/high_freq_batch3_explore.py; claim: high_freq_batch3_explore_20261217
+- #1776 2026-12-17 `batch4_explore_20261217` (EXPLORE, 70 tests) prereg: none; script: scripts/edge_plan/batch4_explore.py; claim: batch4_explore_20261217
+- #1777 2026-12-17 `settlement_flows_explore_20261217` (EXPLORE, 80 tests) prereg: none; script: scripts/edge_plan/settlement_flows_explore.py; claim: settlement_flows_explore_20261217
+- #1779 2026-12-17 `gc_overnight_anatomy_explore_20261217` (EXPLORE, 25 tests) prereg: none; script: scripts/edge_plan/gc_overnight_anatomy_explore.py; claim: gc_overnight_anatomy_explore_20261217
+- #1783 2026-12-17 `gc_post_comex_overnight_audit_20261217` (EXPLORE, 1 tests) prereg: none; script: scratch (Claude audit, inline); claim: gc_post_comex_overnight_sealed_20261217
+- #1784 2026-12-17 `gc_post_comex_overnight_audit_20261217` (EXPLORE, 2 tests) prereg: none; script: scratch (Claude audit, inline); claim: gc_post_comex_overnight_sealed_20261217
+- #1785 2026-12-17 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #1786 2026-12-17 `gc_ny_day_weakness_20261217` (EXPLORE, 1 tests) prereg: docs/GC_NY_DAY_WEAKNESS_EXPLORE_20261217.md; script: scratch/edge_plan/gc_ny_day/run.py; claim: gc_ny_day_weakness_20261217
+- #1788 2026-12-17 `cta_trend_flip_flow_20261217` (EXPLORE, 1 tests) prereg: docs/CTA_TREND_FLIP_FLOW_EXPLORE_20261217.md; script: scratch/edge_plan/cta_flip/run.py; claim: cta_trend_flip_flow_20261217
+- #1795 2026-12-17 `gc_cl_anatomy_book_20261217` (EXPLORE, 0 tests) prereg: docs/GC_CL_ANATOMY_BOOK_20261217.md; script: scripts/edge_plan/gc_cl_anatomy_book.py; claim: gc_cl_anatomy_book_20261217

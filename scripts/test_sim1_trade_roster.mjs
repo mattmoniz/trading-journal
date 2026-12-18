@@ -23,7 +23,8 @@ let passed = 0;
 async function check(name, fn) { await fn(); passed++; console.log(`ok  ${name}`); }
 const saved = { prof: process.env.DTC_AUTO_REARM_SAFE, roster: SIM1_TRADE_ROSTER.enabled, fade: SIM1_FADE_LOG_ONLY.enabled };
 const ROSTER = [...SIM1_TRADE_ROSTER.types.keys()];
-const OFF_FORWARD = ['STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT', 'OPEN_DRIVE_LONG', 'IB_HIGH_FADE_SHORT', 'FLOOR_R1_FADE_SHORT_OVERNIGHT', 'PD_LOW_FADE_SHORT'];
+const OFF_FORWARD = ['STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT', 'OPEN_DRIVE_LONG'];
+const FADES_LEFT = ['IB_HIGH_FADE_SHORT', 'FLOOR_R1_FADE_SHORT_OVERNIGHT', 'PD_LOW_FADE_SHORT'];   // left the forward test 2026-12-17 (user: level fades off)
 const OFF_OTHER = ['ODTE_ORB_LONG', 'ODTE_ORB_SHORT', 'AMT_TELL_SHORT', 'VACUUM_EXP_LONG', 'OPEN_DRIVE_SHORT', 'OPENING_DRIVE_15MIN_SHORT', 'TRT_LONG', 'VWAP_MAGNET_SHORT', 'RTH_FLUSH_LONG', 'FAILED_AUCTION_LONG', 'PD_VAH_FADE_SHORT', 'GLOBEX_VWAP_FADE_LONG'];
 const flush = { id: 1, setup_type: 'RTH_FLUSH_LONG', is_rth: true, is_cluster_primary: true, status: 'SHADOW', fired_at: '2026-11-30 10:20:00', price_at_detection: '21000', entry_zone_low: '21000', entry_zone_high: '21000', t1_level: '21030', stop_level: '20980', suppression_reason: 'LIVE_ROSTER_UNAVAILABLE' };
 const noL1 = async () => ({ blocked: false, reason: null, detail: 'test: gate off' });
@@ -45,7 +46,7 @@ try {
 
   await check('predicate: every type off the roster, no roster type, no empty value; enabled:false turns it off', () => {
     for (const t of ROSTER) assert.equal(isSim1RosterLogOnly(t), false, t);
-    for (const t of [...OFF_FORWARD, ...OFF_OTHER]) assert.equal(isSim1RosterLogOnly(t), true, t);
+    for (const t of [...OFF_FORWARD, ...FADES_LEFT, ...OFF_OTHER]) assert.equal(isSim1RosterLogOnly(t), true, t);
     for (const t of SIM_FORWARD_TEST.keys()) assert.equal(isSim1RosterLogOnly(t), true, `forward-test type ${t}`);
     assert.equal(isSim1RosterLogOnly('GLOBEX_VWAP_FADE_SHORT'), true, 'off the roster since its read');
     for (const t of ['', null, undefined, 7]) assert.equal(isSim1RosterLogOnly(t), false, String(t));
@@ -55,6 +56,7 @@ try {
   await check('row creation: an off-roster forward-test or market-mechanics type is no longer exempt from the empty live roster (written SHADOW); the roster type still is; the forward-test map is untouched (results stay hidden)', async () => {
     assert.equal(isSimForwardTest('GLOBEX_VWAP_FADE_SHORT'), false); assert.equal((await checkLiveRoster('GLOBEX_VWAP_FADE_SHORT')).blocked, true, 'the fade short is written SHADOW since it left on its read (2026-12-06)');
     for (const t of OFF_FORWARD) { assert.equal(isSimForwardTest(t), false, t); assert.equal(isMarketMechanicsSimExempt(t), false, t); assert.equal((await checkLiveRoster(t)).blocked, true, t); assert.ok(SIM_FORWARD_TEST.has(t), `${t} stays in the map`); }
+    for (const t of FADES_LEFT) { assert.equal(SIM_FORWARD_TEST.has(t), false, `${t} left the forward test (2026-12-17)`); assert.equal(isSimForwardTest(t), false, t); assert.equal((await checkLiveRoster(t)).blocked, true, t); }
     for (const t of ['OPEN_DRIVE_SHORT', 'OPENING_DRIVE_15MIN_SHORT', 'RTH_FLUSH_LONG', 'FAILED_AUCTION_LONG']) { assert.equal(isMarketMechanicsSimExempt(t), false, t); assert.equal((await checkLiveRoster(t)).blocked, true, t); }
     SIM1_TRADE_ROSTER.enabled = false;
     try { assert.equal(isSimForwardTest('STOP_SWEEP_LONG'), true, 'kill switch restores the forward test'); assert.equal(isMarketMechanicsSimExempt('OPEN_DRIVE_SHORT'), true); assert.equal((await checkLiveRoster('STOP_SWEEP_LONG')).blocked, false); }

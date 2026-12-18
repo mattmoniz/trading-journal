@@ -1,0 +1,85 @@
+{
+ "seats": {
+  "BREAK_RUN_IB": {
+   "word": "THIN",
+   "trades": 5,
+   "needs": 25
+  },
+  "BREAK_RUN_ON": {
+   "word": "THIN",
+   "trades": 3,
+   "needs": 25
+  },
+  "FLOOR_R1_FADE_SHORT_OVERNIGHT": {
+   "word": "THIN",
+   "trades": 2,
+   "needs": 25
+  },
+  "FLOOR_R2_FADE_SHORT_OVERNIGHT": {
+   "word": "THIN",
+   "trades": 1,
+   "needs": 25
+  },
+  "GLOBEX_VWAP_FADE": {
+   "word": "THIN",
+   "trades": 5,
+   "needs": 25
+  },
+  "IB_HIGH_FADE": {
+   "word": "THIN",
+   "trades": 1,
+   "needs": 25
+  },
+  "MONTHLY_OPEN_FADE_LONG_OVERNIGHT": {
+   "word": "THIN",
+   "trades": 1,
+   "needs": 25
+  },
+  "MONTHLY_VWAP_FADE_SHORT_OVERNIGHT": {
+   "word": "THIN",
+   "trades": 2,
+   "needs": 25
+  },
+  "NOISE_BAND": {
+   "word": "THIN",
+   "trades": 4,
+   "needs": 25
+  },
+  "OPENING_DRIVE_15MIN": {
+   "word": "THIN",
+   "trades": 1,
+   "needs": 25
+  },
+  "PD_POC_FADE": {
+   "word": "THIN",
+   "trades": 2,
+   "needs": 25
+  },
+  "PD_VAH_FADE": {
+   "word": "THIN",
+   "trades": 3,
+   "needs": 25
+  },
+  "STOP_SWEEP": {
+   "word": "THIN",
+   "trades": 8,
+   "needs": 25
+  },
+  "STRONG_OPEN": {
+   "word": "THIN",
+   "trades": 5,
+   "needs": 25
+  },
+  "VOL_CONTROL_CLOSE_MES": {
+   "word": "THIN",
+   "trades": 3,
+   "needs": 25
+  }
+ },
+ "harm": [],
+ "since": "2026-12-03",
+ "cost": 3.0,
+ "e_bar": 20.0,
+ "note": "Report-only harm detector: HARM = losing clearly more than a zero-edge seat after costs (two methods).",
+ "updated": "2026-12-18T03:52:56-05:00"
+}

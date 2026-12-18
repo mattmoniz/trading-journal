@@ -64,6 +64,12 @@ const sweepOpts = () => ({ killSwitch: realSwitch, sendAlert: async () => ({}) }
 const inv = (fake) => { const r = protectionInvariant(fake); assert.ok(r.ok, `invariant broken: ${r.why}`); };
 
 // ---- pure: F02 status derivation ---------------------------------------------------------------------------------------------------
+// 2026-12-17: the scenarios below were written for the one-position, 1-MNQ book. The shipped switches went ON 12-17 (stack onto winners, noise band
+// 2 MNQ), so pin both to that baseline here; the STACK ONTO / NOISE BAND 2 MNQ scenarios at the end turn each on explicitly.
+const pinStack = await imp('server/services/stackOntoWinners.js'), pinSize = await imp('server/services/sierraChart/propCushionSizing.js');
+const SHIPPED_SWITCHES = { stack: pinStack.STACK_ONTO_WINNERS.enabled, nb2: pinSize.SEAT_FIXED_QTY.enabled };
+pinStack.STACK_ONTO_WINNERS.enabled = false; pinSize.SEAT_FIXED_QTY.enabled = false;
+
 await scenario('F02 pure: the recorded 2026-11-09 cancel-reject (status 8, reason 9, filled 1, remaining 0) is FILLED', async () => {
   const msg = { OrderStatus: 8, OrderUpdateReason: 9, FilledQuantity: 1, RemainingQuantity: 0, OrderQuantity: 1, AverageFillPrice: 27950.75 };
   assert.equal(rec.effectiveIncomingStatus(msg, 1), 'FILLED');
@@ -1276,7 +1282,10 @@ await scenario('SIM1 TRADE ROSTER 2: a roster type still trades with the roster 
     inv(ctx.fake);
     // Row creation (the stop sweep and the open drive used to be written live through these two exemptions).
     assert.equal(eligMod.isSimForwardTest('GLOBEX_VWAP_FADE_SHORT'), false); assert.equal((await eligMod.checkLiveRoster('GLOBEX_VWAP_FADE_SHORT')).blocked, true); assert.equal(eligMod.SIM_FORWARD_TEST.has('GLOBEX_VWAP_FADE_SHORT'), false, 'its read is done: it left the map');
-    for (const t of ['STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT', 'OPEN_DRIVE_LONG', 'IB_HIGH_FADE_SHORT', 'FLOOR_R1_FADE_SHORT_OVERNIGHT', 'PD_LOW_FADE_SHORT']) {
+    for (const t of ['IB_HIGH_FADE_SHORT', 'FLOOR_R1_FADE_SHORT_OVERNIGHT', 'PD_LOW_FADE_SHORT']) {   // left the forward test 2026-12-17 (user: level fades off)
+      assert.equal(eligMod.SIM_FORWARD_TEST.has(t), false, `${t} left the map`); assert.equal(eligMod.isSimForwardTest(t), false, t); assert.equal((await eligMod.checkLiveRoster(t)).blocked, true, t);
+    }
+    for (const t of ['STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT', 'OPEN_DRIVE_LONG']) {
       assert.equal(eligMod.isSimForwardTest(t), false, `${t} no longer trades as a forward test`); assert.equal(eligMod.isMarketMechanicsSimExempt(t), false, `${t} not exempt as market mechanics`);
       assert.equal((await eligMod.checkLiveRoster(t)).blocked, true, `${t} is written SHADOW (empty live roster)`); assert.equal(eligMod.SIM_FORWARD_TEST.has(t), true, `${t} stays in the map, so its result stays hidden`);
     }
@@ -1337,7 +1346,7 @@ await scenario('J89 4: A30 / ODTE_ORB / AMT_TELL / VACUUM_EXP untouched by switc
   });
   await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
     // 4a: A30 ACTIVE + VACUUM_EXP SHADOW
-    const a30Id = await seedSwitchSetup({ setupType: 'IB_HIGH_FADE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    const a30Id = await seedSwitchSetup({ setupType: 'STOP_SWEEP_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
     const vacShadowId = await seedSwitchSetup({ setupType: 'VACUUM_EXP_SHORT', originStatus: 'SHADOW', status: 'SHADOW', suppressionReason: 'NOT_LIVE_ELIGIBLE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
     await sweepExempt(now);
     await ctx.settle();
@@ -1508,8 +1517,8 @@ await scenario('J89 7: review fixes — broker-closed STOP counts for OFFDAY, ex
       RETURNING id
     `);
     const expId = expRes.rows[0].id;
-    // 7c: Unfilled ACTIVE SHORT (exempt A30) blocks opposite-direction LONG SHADOW via isOppositeDirectionOpen
-    await seedSwitchSetup({ setupType: 'IB_HIGH_FADE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    // 7c: Unfilled ACTIVE SHORT (exempt A30) blocks opposite-direction LONG SHADOW via isOppositeDirectionOpen (STOP_SWEEP_SHORT: IB_HIGH_FADE_SHORT left the A30 map 2026-12-17)
+    await seedSwitchSetup({ setupType: 'STOP_SWEEP_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
     const oppLongId = await seedSwitchSetup({ setupType: 'OR5_LOW_FADE_LONG', originStatus: 'SHADOW', status: 'SHADOW', suppressionReason: 'NOT_LIVE_ELIGIBLE', stopLevel: 29970, entryLevel: 30000, t1Level: 30030 });
 
     await sweepMod.sweepEntries(ctx.fake, {
@@ -5607,6 +5616,93 @@ await scenario('RETAIL 6: a row the sweep first reaches 75 s after its 09:30:00 
     await goldSweepEntries(ctx, ontime, true); await ctx.settle();
     assert.equal(ctx.fake.getPosition(S.ES), 1, 'an on-time row still enters'); inv(ctx.fake);
   });
+});
+
+// STACK ONTO WINNERS (2026-12-17, register row 651, server/services/stackOntoWinners.js): the orderSweep hook (stackStopFn) right before sizing. A winning NB long is open;
+// a STRONG_OPEN_LONG then enters: switch ON = its stop moves to 0.10 x ADR20 from its entry level (never looser), stack_entry records the decision, the broker STOP rests at the
+// tightened level; switch OFF (the shipped default) = the row's own stop, no record. One working stop per position throughout.
+const stackMod = await imp('server/services/stackOntoWinners.js');
+const stackSweep = (ctx, now, stackStopFn) => sweepMod.sweepEntries(ctx.fake, {
+  evaluateDailyLossLimitFn: async () => ({ blocked: false }), eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }), entryFeedGateFn: async () => ({ ok: true }),
+  evaluateEntryDriftGuardFn: async () => ({ action: 'SKIP', reason: 'drift guard must not apply', r: 9, cut: 1 }), now, ...(stackStopFn ? { stackStopFn } : {}) });
+await scenario('STACK ONTO WINNERS (2026-12-17, row 651): a same-side add onto a WINNING open MNQ long gets the tight stop (0.10 x ADR20 from its entry level) at the broker, stack_entry records it; switch off = own stop, no record', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms(), ADR = 624, ON = { ...stackMod.STACK_ONTO_WINNERS, enabled: true };
+  for (const enabled of [true, false]) {
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+      await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+      const nb = await nbOpenLong(ctx, now, S, { long: true, adr: ADR, px: 27500, fill: 27780 });   // holder: filled 27780, stop 156 below
+      assert.equal(ctx.fake.getPosition(S.mnqBare), 1, 'holder open');
+      ctx.fake.lastPrices.set(S.mnqBare, 27900);   // holder up 120 >= 0.10 x 624 = 62.4
+      const id = await nbSeed({ setupType: 'STRONG_OPEN_LONG', entryLevel: 27900, stopLevel: 27500, t1Level: 28900 });
+      let seen = null;
+      const hook = (row) => stackMod.applyStackTightStop(row, { cfg: enabled ? ON : stackMod.STACK_ONTO_WINNERS,
+        checkFn: (dir, o) => { seen = dir; return stackMod.stackCheck(dir, { ...o, priceFn: async () => ({ price: 27900, ts: 'harness' }), adrFn: async () => ({ adr: ADR, source: 'HARNESS' }) }); } });
+      await stackSweep(ctx, now, hook); await ctx.settle();
+      assert.equal(ctx.fake.getPosition(S.mnqBare), 2, `enabled=${enabled}: the add entered beside the holder`);
+      const row = (await query(`SELECT stop_level::float AS stop, stack_entry FROM active_setups WHERE id = $1`, [id])).rows[0];
+      const stops = ctx.fake.workingStops('SELL', S.mnqBare).map((o) => o.price1).sort((a, b) => a - b);
+      if (enabled) {
+        assert.equal(seen, 'LONG');
+        assert.equal(row.stop, 27837.5, 'stop = 27900 - 62.4 on the tick');
+        assert.deepEqual([row.stack_entry.reason, row.stack_entry.stop_before, row.stack_entry.stop_after, row.stack_entry.holders[0].setup_id, row.stack_entry.adr20_source], ['STACK_TIGHT', 27500, 27837.5, nb.id, 'HARNESS']);
+        assert.deepEqual(stops, [27624, 27837.5], 'the holder keeps its own stop; the add rests at the tightened stop');
+      } else {
+        assert.equal(seen, null, 'switch off: no stack check at all');
+        assert.deepEqual([row.stop, row.stack_entry], [27500, null]);
+        assert.deepEqual(stops, [27500, 27624], 'switch off: the add keeps its own stop');
+      }
+      const allStops = ctx.fake.workingStops(undefined, S.mnqBare);   // the stacked invariant (one stop PER open setup, together covering the position), per symbol
+      assert.ok(allStops.length === 2 && allStops.every((o) => o.side === 'SELL') && allStops.reduce((a, o) => a + o.quantity, 0) === 2, `stacked invariant: ${allStops.length} stop(s)`);
+    });
+  }
+});
+
+await scenario('STACK ONTO WINNERS (review 12-17): the order-time re-check REFUSES an add whose holder is no longer winning: the row becomes SHADOW GUARD_STACK_RECHECK, no entry, the holder keeps its one stop; isBusyAcrossFamilies with the switch ON: flat = free, an open holder with no fresh price = busy (fail closed)', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms(), ADR = 624, ON = { ...stackMod.STACK_ONTO_WINNERS, enabled: true };
+  await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+    const saved = stackMod.STACK_ONTO_WINNERS.enabled; let nb;
+    try {
+      stackMod.STACK_ONTO_WINNERS.enabled = true;
+      assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'NQ', allowSameDirection: false, stackOntoWinners: true }), false, 'switch ON, flat book: free');
+      nb = await nbOpenLong(ctx, now, S, { long: true, adr: ADR, px: 27500, fill: 27780 });
+      assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'NQ', allowSameDirection: false, stackOntoWinners: true }), true, 'switch ON, holder open, no NQ bars in the harness schema = busy (fail closed)');
+      assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'NQ', allowSameDirection: false }), true, 'a seat that did not opt in keeps the one-position rule');
+    } finally { stackMod.STACK_ONTO_WINNERS.enabled = saved; }
+    ctx.fake.lastPrices.set(S.mnqBare, 27700);   // holder now 80 BEHIND its 27780 fill
+    const id = await nbSeed({ setupType: 'STRONG_OPEN_LONG', entryLevel: 27700, stopLevel: 27300, t1Level: 28700 });
+    const hook = (row) => stackMod.applyStackTightStop(row, { cfg: ON, checkFn: (dir, o) => stackMod.stackCheck(dir, { ...o, priceFn: async () => ({ price: 27700, ts: 'harness' }), adrFn: async () => ({ adr: ADR, source: 'HARNESS' }) }) });
+    await stackSweep(ctx, now, hook); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(S.mnqBare), 1, 'no add while the holder is behind');
+    const row = (await query(`SELECT origin_status, suppression_reason, stop_level::float AS stop, stack_entry FROM active_setups WHERE id = $1`, [id])).rows[0];
+    assert.deepEqual([row.origin_status, row.suppression_reason, row.stop, row.stack_entry], ['SHADOW', 'GUARD_STACK_RECHECK', 27300, null]);
+    assert.equal((await query(`SELECT count(*)::int AS n FROM order_placements WHERE setup_id = $1`, [id])).rows[0].n, 0, 'no order for the refused add');
+    assert.ok(nb.id); inv(ctx.fake);
+  });
+});
+
+await scenario('NOISE BAND 2 MNQ (2026-12-17, row 654): with SEAT_FIXED_QTY on, the noise band entry goes for 2 MNQ, ONE broker stop for 2 from the fill, and the 16:00 clock exit flattens both; the shipped switches are ON', async (ctx) => {
+  assert.deepEqual(SHIPPED_SWITCHES, { stack: true, nb2: true }, 'shipped: stack onto winners ON, noise band 2 MNQ ON');
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const S = await nbSyms();
+  pinSize.SEAT_FIXED_QTY.enabled = true;
+  try {
+    await withSwitchHarness({ decisions: goldDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+      await resetHarnessTables(query); prot._resetProtectionSweepStateForTests(); realSwitch.arm('harness'); nbResetBook(ctx);
+      const dist = nbMod.stopDistanceOf(624), o = await nbOpenLong(ctx, now, S, { long: true, adr: 624, fill: 27780 });
+      assert.equal(ctx.fake.getPosition(S.mnqBare), 2, 'opened 2 MNQ');
+      const st = ctx.fake.workingStops('SELL', S.mnqBare);
+      assert.equal(st.length, 1, 'one broker stop'); assert.equal(Number(st[0].quantity), 2, 'the stop covers both contracts'); assert.equal(st[0].price1, 27780 - dist, 'stop from the fill');
+      inv(ctx.fake);
+      await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [o.id]);
+      ctx.fake.lastPrices.set(S.mnqBare, 27800);
+      await nbToday([o.id]); await nbMod.syncExits({ sweepFn: () => {} });
+      await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+      assert.equal(ctx.fake.getPosition(S.mnqBare), 0, 'flattened both'); assert.equal(ctx.fake.workingStops(undefined, S.mnqBare).length, 0, 'no stop left'); inv(ctx.fake);
+    });
+  } finally { pinSize.SEAT_FIXED_QTY.enabled = false; }
 });
 
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);

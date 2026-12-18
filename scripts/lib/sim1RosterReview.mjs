@@ -151,12 +151,14 @@ export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
   }
 
   // 4. Is each roster setup still worth trading: its own frozen monitor's status word (counts files written by the nightly runners; no result field is read).
-  const fsc = readJson('public/forward_shadow_counts.json') || {}, pl = fsc.openHalfHour || null, pp = fsc.openHalfHourPush || null;
+  const fsc = readJson('public/forward_shadow_counts.json') || {}, pl = fsc.openHalfHour || null, pp = fsc.openHalfHourPush || null, vc = fsc.volControlPaper || null;
   const lastRead = (x) => (x && Array.isArray(x.reads_done) && x.reads_done.length ? x.reads_done[x.reads_done.length - 1] : null);
   const word = (x) => { const r = lastRead(x); return r ? String(r.zone || r.status || r.verdict || 'READ').toUpperCase() : null; };
   const monitors = [
     { key: 'paper_log', name: 'Strong open: paper log', count: pl?.n ?? null, target: pl?.target ?? null, status: word(pl) || (pl ? 'NO READ YET' : 'NO DATA'), due: Boolean(pl?.ready_for_read) },
     { key: 'push', name: 'Strong open: 10:00 push count', count: pp?.days ?? null, target: pp?.target ?? null, status: word(pp) || (pp ? 'NO READ YET' : 'NO DATA'), due: Boolean(pp?.ready_for_read) },
+    // 2026-12-16: the vol-control close trial (row 400) is judged by its paper log's one read at 60 NQ trades; its count was on no surface before.
+    { key: 'vol_control', name: 'Vol-control close: paper log (NQ trades)', count: vc?.n ?? null, target: vc?.target ?? null, status: vc?.read_done ? 'READ DONE' : (vc ? 'NO READ YET' : 'NO DATA'), due: Boolean(vc?.ready_for_read) },
   ];
   for (const m of monitors) {
     if (m.due) flag('DUE', `due_${m.key}`, `${m.name}: its read is due (${m.count} of ${m.target}). One read, by its frozen rule.`);

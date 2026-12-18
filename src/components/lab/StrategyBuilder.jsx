@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { API_URL } from '../../constants/api.js';
 import { MC, cardBox, subBox, smallText, CardHead, Pill, KpiTile, DetailsToggle, numStyle } from '../dashboard/MonitorPrimitives.jsx';
 import ConfirmButton from './ConfirmButton.jsx';
+import SetupSandbox from './SetupSandbox.jsx';
+import MultiYearGauntlet from './MultiYearGauntlet.jsx';
 
 // Strategy Builder (Research Lab P5, design v2 section 3e). Bounded: B0 (the live book with every live gate, hr-073) plus ONE skip rule
 // built from a factor, replayed through the tournament's own simulate_book. Always shown against B0, against the same rule at shifted
@@ -46,6 +48,7 @@ function BookRow({ label, w }) {
 }
 
 export default function StrategyBuilder({ visible }) {
+  const [builderMode, setBuilderMode] = useState('gauntlet');
   const [list, setList] = useState(null);
   const [factor, setFactor] = useState('vix_level');
   const [mode, setMode] = useState('skip');
@@ -54,10 +57,10 @@ export default function StrategyBuilder({ visible }) {
   const [run, setRun] = useState(null);
   const [st, setSt] = useState({ busy: false, err: null });
   useEffect(() => {
-    if (!visible || list) return;
+    if (!visible || builderMode !== 'b0' || list) return;
     fetch(`${API_URL}/lab/q/factors`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status === 404 ? 'not live yet: needs a server restart' : `HTTP ${r.status}`))))
       .then(setList).catch((e) => setSt({ busy: false, err: e.message }));
-  }, [visible, list]);
+  }, [visible, builderMode, list]);
   const offered = useMemo(() => (list?.factors || []).filter((f) => f.domains.includes('setups_recent')), [list]);
   const chosen = offered.find((f) => f.id === factor && !f.pending);
   const labels = chosen?.buckets || NONE;
@@ -84,11 +87,31 @@ export default function StrategyBuilder({ visible }) {
 
   return (
     <div style={cardBox}>
-      <CardHead title="Strategy Builder" status="B0 + one rule · PROP (Lucid, 1 MNQ) · every run is a counted try" />
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-        <button type="button" style={chip(true)}>PROP (Lucid)</button>
-        <button type="button" disabled style={chip(false, true)} title="Not trading the personal bucket for now (12-03); the builder judges everything as PROP">PERSONAL (off: not trading it)</button>
-      </div>
+      <CardHead
+        title="Strategy Builder"
+        status={builderMode === 'gauntlet'
+          ? '9-Year Gauntlet (2016–25 EXPLORE) · 8-gate shoot-down scorecard + 200× coin-flip placebo'
+          : builderMode === 'sandbox'
+            ? 'Recent Setups Sandbox (~5m, 285 live setups) · instant multi-dial filter'
+            : 'B0 + one rule · PROP (Lucid, 1 MNQ) · every run is a counted try'}
+        right={(
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button type="button" onClick={() => setBuilderMode('gauntlet')} style={chip(builderMode === 'gauntlet')}>9-Year Gauntlet</button>
+            <button type="button" onClick={() => setBuilderMode('sandbox')} style={chip(builderMode === 'sandbox')}>Recent Setups (5m)</button>
+            <button type="button" onClick={() => setBuilderMode('b0')} style={chip(builderMode === 'b0')}>B0 Replay</button>
+          </div>
+        )}
+      />
+      {builderMode === 'gauntlet' ? (
+        <MultiYearGauntlet visible={visible && builderMode === 'gauntlet'} />
+      ) : builderMode === 'sandbox' ? (
+        <SetupSandbox visible={visible && builderMode === 'sandbox'} />
+      ) : (
+        <>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <button type="button" style={chip(true)}>PROP (Lucid)</button>
+            <button type="button" disabled style={chip(false, true)} title="Not trading the personal bucket for now (12-03); the builder judges everything as PROP">PERSONAL (off: not trading it)</button>
+          </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 8 }}>
         <button type="button" onClick={() => setMode('skip')} style={chip(mode === 'skip')}>Skip fires when</button>
         <button type="button" onClick={() => setMode('take_only')} style={chip(mode === 'take_only')}>Take fires only when</button>
@@ -157,6 +180,8 @@ export default function StrategyBuilder({ visible }) {
         B0, so the verdict rests on the shifted-timing comparison, not on beating B0. CONFIRM freezes the rule; Claude tests it once on days the
         Lab has not shown, after you say go.
       </div>
+        </>
+      )}
     </div>
   );
 }

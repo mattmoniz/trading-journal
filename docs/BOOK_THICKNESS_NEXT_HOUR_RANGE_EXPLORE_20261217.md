@@ -1,0 +1,23 @@
+# Does a thin order book mean a bigger next hour? NQ depth vs the range that follows (2026-12-17, register row 670; explore, ONE counted test)
+
+**Asked:** the user 12-17 'Are there any hunches you have with the depth data for anything?' Claude's top hunch, written before any reading: depth says little about DIRECTION (rows 255, 609-612, 620-624, 665 all found nothing on the side) but it should say a lot about HOW FAR price moves. Mechanism (price impact): each market order moves price by roughly its size over the resting size in its way; when the book is thin for the time of day, the same flow travels further. Market makers pull size when they fear a move, so a thin book is also their forecast. If it holds beyond what the recent range already says, it feeds the range forecast that sizes targets and stops (break and run, noise band) and says which days a poke-and-fail is likely to run instead of failing.
+**Data:** per-second NQ book summaries `scratch/depth_persec_20261021/<date>.<contract>.tsv` (RTH 09:30-16:00 only; size resting within 40 ticks on each side, b40 + a40), 2026-06-15..2026-12-16; when a date has two files, the one whose contract matches the stitched front month (ties: more seconds). Minute bars: stitched NQ, loaded only from 2026-06-15 (after the held-back year). Sessions need 20 earlier sessions for ADR20 and 10 earlier depth sessions for the norm, so the test runs about 2026-07-14..2026-12-16 (~110 sessions).
+**Clocks:** 10:00, 11:00, 12:00, 13:00, 14:00, 15:00 ET.
+**Reading (known at the clock):** D = median of b40 + a40 over the 900 seconds before the clock; z = log D minus the mean log D at the same clock over the prior 20 depth sessions (at least 10).
+**Outcome:** log of the high - low of the next 60 one-minute bars (bars stamped at their start: [t, t+59]).
+**Baseline, same pass (hr-041):** log of the prior 60 minutes' high - low, log ADR20 (full-session ranges, prior 20 sessions), the same clock's mean next-hour log range over the prior 20 sessions, and clock dummies.
+**Counted test (one):** the OLS coefficient on z, controls in, is NEGATIVE with a day-blocked bootstrap one-sided p <= 0.05 (2,000 resamples of sessions), AND negative in both halves (split at the middle session). PASS = all.
+**Described, not counted:** z alone (no controls); the thinnest fifth vs the thickest fifth, next-hour range as a ratio after the baseline; by clock; the context splits the user asked for on every test (VIX9D / VIX high vs low, relative volume high vs low), described only; b10 + a10 (the near book) in place of b40 + a40.
+**Overnight (hr-002):** not tested: the per-second extract is RTH-only. A Globex extract is the follow-up if this passes.
+**Then:** PASS -> a forward paper log of the improved hour-range forecast, and a test of whether it improves break and run's target / stop on its own trades (a second, registered test). NOT SHOWN -> depth adds nothing to the range forecast; park it.
+
+## Result 2026-12-17 14:43 (look 1753): PASS (explore)
+- 105 sessions (2026-07-23..2026-12-16), 621 hours. Coefficient on the book-thickness z, controls in: **-0.645** log-range per unit z (90% -0.83..-0.49), day-blocked p < 0.001; halves -0.65 / -0.59. Every clock 10:00-15:00 negative (-0.55..-0.74); both VIX9D/VIX halves and both relative-volume halves negative (described).
+- Size: z's spread is 0.24, so one spread of thinner book = about 15% bigger next hour; the thinnest fifth vs the thickest fifth: next hour x1.37 after the baseline. The near book (10 ticks a side) gives the same (-0.64).
+- Suspicion check (co-004; the book may only echo the last few minutes' speed): adding the last-15-minute range, its volume and relative volume leaves it -0.52..-0.64, p < 0.001. Walk-forward (fit on earlier sessions only, 384 hours): depth lowers the squared error of the hour-range forecast by 7.7% over the same model without it.
+- What it is NOT: a direction call, or money. It forecasts how far the next hour travels.
+- Limits: one stretch of one regime (July-December 2026), RTH only (the extract is RTH-only; Globex untested, hr-002).
+
+## Forward (written before any forward session)
+`scripts/edge_plan/book_thickness_range_forward.py`: two models frozen on the explore rows (frozen.json: BASE = prior-hour range, last-15-min range and volume, ADR20, clock norm; DEPTH = BASE + z40, coefficient -0.62). Nightly after the per-second depth extract; blind counts key bookThicknessRangePaper. ONE read at 60 forward sessions or 2027-06-30: DEPTH's squared error below BASE's with a day-blocked one-sided p <= 0.05 -> HELD FORWARD.
+Next registered test (owed, before any use): does a thin book at break and run's entry change ITS trades (run further, or more stop hits)? And the Globex extract.

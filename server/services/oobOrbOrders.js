@@ -41,6 +41,7 @@ export const OOB_ORB_ORDERS = {
   readerTimeoutMs: 30000,
   tick: 0.25,
   allowSameDirectionStack: false,
+  stackOntoWinners: true,   // 2026-12-17 (row 651, user 'Yes build it'): same side may stack onto WINNING MNQ positions when STACK_ONTO_WINNERS.enabled (stackOntoWinners.js)
   immediateSweep: true,
 };
 
@@ -209,7 +210,7 @@ export async function considerEntries(deps = {}) {
     const off = offFn();
     const needsCtx = tradeable && !off;
     const setupType = tradeable ? setupTypeOf(e.dir, e.root) : null;
-    const busy = needsCtx ? await busyFn(e.dir, { root: e.root, allowSameDirection: !!cfg.allowSameDirectionStack }) : false;
+    const busy = needsCtx ? await busyFn(e.dir, { root: e.root, allowSameDirection: !!cfg.allowSameDirectionStack , stackOntoWinners: cfg.stackOntoWinners === true }) : false;
 
     const decision = decideEntry(e, {
       off, sim: simFn(), armed: armedFn(),

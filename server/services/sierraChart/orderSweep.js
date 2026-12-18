@@ -40,6 +40,7 @@ import { guardApplies, evaluateEntryDriftGuard, fetchLastTrade, priceFreshness }
 import { etNaiveTimestampToMs } from '../acdShared.js';
 import { isEarlyCloseEntryBlocked, isEarlyCloseFlattenEnabled } from '../earlyCloseFlatten.js';
 import { MNQ_TICK, toTickPrice } from './priceMultiplier.js';
+import { applyStackTightStop } from '../stackOntoWinners.js';
 import { isSim1RosterLogOnly } from '../setupEligibility.js';
 import {
   evaluateSwitchDecision,
@@ -513,6 +514,7 @@ async function processEntryCandidate(dtcClient, row, deps) {
     recordWouldBlockFn,
     checkEntryGatesFn,
     entryContractGateFn = entryContractGate,
+    stackStopFn = applyStackTightStop,
     evaluateEntryDriftGuardFn,
     fetchLastTradeFn,
     collarEnabled,
@@ -603,6 +605,14 @@ async function processEntryCandidate(dtcClient, row, deps) {
     if (!prom.promoted) return;
   }
 
+  // STACK ONTO WINNERS (2026-12-17, register row 651, stackOntoWinners.js): an opted-in MNQ seat ADDING to open same-side positions gets its tight stop here (never looser,
+  // row.stop_level updated in place so the bracket path sees it too) and its decision recorded in active_setups.stack_entry. Inert while STACK_ONTO_WINNERS.enabled is false.
+  const stk = await stackStopFn(row);
+  if (stk && stk.block) {   // the order-time re-check refused a stack the seat had approved (review 12-17): SHADOW twin, never the wide-stop add
+    if (!isPromotedShadow) await convertGuardSkipFn(row, { suppressionReason: 'GUARD_STACK_RECHECK', skipReason: `stack onto winners re-check: ${stk.reason}` });
+    else await recordEntrySkip(row, `stack onto winners re-check: ${stk.reason}`);
+    return;
+  }
   const sizing = await resolveEntryQuantity(row.setup_type);
   const entryQty = sizing.qty;
   const useBracket = process.env.SIERRA_USE_OCO_BRACKET === 'true' && Number.isFinite(Number(row.stop_level)) && Number.isFinite(Number(row.t1_level));
@@ -681,6 +691,7 @@ export async function sweepEntries(dtcClient, opts = {}) {
     entryFeedGateFn = () => entryFeedGate(),
     checkEntryGatesFn = checkEntryGates,
     entryContractGateFn = entryContractGate,
+    stackStopFn = applyStackTightStop,
     evaluateEntryDriftGuardFn = evaluateEntryDriftGuard,
     fetchLastTradeFn = fetchLastTrade,
     collarEnabled = isMarketEntryCollarEnabled(),
@@ -809,6 +820,7 @@ export async function sweepEntries(dtcClient, opts = {}) {
         recordWouldBlockFn,
         checkEntryGatesFn,
         entryContractGateFn,
+        stackStopFn,
         evaluateEntryDriftGuardFn,
         fetchLastTradeFn,
         collarEnabled,
@@ -846,6 +858,7 @@ export async function sweepEntries(dtcClient, opts = {}) {
         recordWouldBlockFn,
         checkEntryGatesFn,
         entryContractGateFn,
+        stackStopFn,
         evaluateEntryDriftGuardFn,
         fetchLastTradeFn,
         collarEnabled,

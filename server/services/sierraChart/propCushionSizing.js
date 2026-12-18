@@ -6,7 +6,7 @@
 //     in 2015-2022 and carry 3x lower edge/trade than low-vol days; fails closed to qty = 1 if unreadable).
 // Strictly Sim1-only (DTC_AUTO_REARM_SAFE=true). Off a simulated profile, for non-prop setup types, or on any DB error -> fails closed to quantity = 1.
 import { query } from '../../db.js';
-import { isOobOrbType, isOpenHalfHourType, isVolControlCloseMesType, isVolControlCloseType } from '../../config/setupTypes.js';
+import { isNoiseBandType, isOobOrbType, isOpenHalfHourType, isVolControlCloseMesType, isVolControlCloseType } from '../../config/setupTypes.js';
 import { getVxStateAt } from '../vxTermStructure.js';
 import { isSim1Profile } from './sim1SwitchGate.js';
 
@@ -24,6 +24,19 @@ export const PROP_CUSHION_SIZING = {
   adrMinSessions: 10,
   adrMinBarsPerSession: 300, // exclude short holiday half-days (e.g. Thanksgiving 210/225 bars)
 };
+
+// Fixed per-seat Sim1 size (2026-12-17, register row 654, user 'Yes' 13:25 ET to 'noise band 2 MNQ on Sim1'): the noise band seat trades
+// a fixed 2 MNQ, as row 654 raced it (plain doubling: no cushion, no high-vol cap; today's ADR20 is ~2.4% of price, so the 2.0% cap
+// would hold it at 1 every day, which is not the rule that was tested). Sim1 only: off a simulated profile it falls through to 1.
+// Off again = enabled false + a restart. Decision noise_band_2mnq_sim1_20261217.
+export const SEAT_FIXED_QTY = { enabled: true, rules: [{ test: isNoiseBandType, qty: 2, why: 'noise_band_2mnq_row654' }] };
+
+/** Pure: the fixed Sim1 size for a seat, or null when no rule applies. */
+export function seatFixedQty(setupType, cfg = SEAT_FIXED_QTY) {
+  if (!cfg || !cfg.enabled || typeof setupType !== 'string') return null;
+  const r = (cfg.rules || []).find((x) => x.test(setupType));
+  return r && Number.isInteger(r.qty) && r.qty >= 1 ? { qty: r.qty, reason: `seat_fixed_${r.qty}_${r.why}` } : null;
+}
 
 /** Pure: setups belonging to the 3-setup LucidPro-mirror Sim1 portfolio. */
 export function isPropPortfolioSetup(setupType) {
@@ -169,8 +182,10 @@ export async function getPropCushionState({ q = query, cfg = PROP_CUSHION_SIZING
 /** Fail-closed entry quantity resolver called by orderSweep.js right before order placement. */
 export async function resolveEntryQuantity(
   setupType,
-  { q = query, simFn = isSim1Profile, volFn = null, vxFn = getVxStateAt, cfg = PROP_CUSHION_SIZING } = {}
+  { q = query, simFn = isSim1Profile, volFn = null, vxFn = getVxStateAt, cfg = PROP_CUSHION_SIZING, fixedCfg = SEAT_FIXED_QTY } = {}
 ) {
+  const fixed = seatFixedQty(setupType, fixedCfg);
+  if (fixed && simFn()) return { qty: fixed.qty, reason: fixed.reason, equityUsd: null };
   if (!cfg.enabled || !simFn() || !isPropPortfolioSetup(setupType)) {
     return { qty: cfg.baseQty, reason: 'default_1', equityUsd: null };
   }

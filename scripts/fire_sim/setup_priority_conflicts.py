@@ -1631,6 +1631,9 @@ def _scorecard_stats(sub_df, all_days, thirds, collapse_clusters=False, seed=BAS
         'net': round(net, 2),
         'dollars_per_trade': round(net / n, 2),
         'win_pct': round(win_pct, 1),
+        # 2026-12-17 (user: 'audit the math'): n counts every fire, unfilled ones at $0; the card shows FILLED trades, so per-trade and win % over fills too
+        'dollars_per_filled': round(net / n_filled, 2) if n_filled else None,
+        'win_pct_filled': round(100.0 * len(wins) / n_filled, 1) if n_filled else None,
         'avg_win': round(avg_win, 2),
         'avg_loss': round(avg_loss, 2),
         'payoff_ratio': round(payoff, 2) if payoff is not None else None,
@@ -1680,6 +1683,25 @@ def run_part_c_scorecard(prim_sit_df, min_n=MIN_CELL_N, seed=BASE_SEED):
         sc['unit_dir'] = str(udir)
         unit_rows.append(sc)
     unit_rows.sort(key=lambda r: -r['net'])
+
+    # 2026-12-17: both sessions together (the card's 'All' toggle), same stats; the per-session rows above stay as they are
+    setup_rows_all = []
+    for st, g in prim_sit_df.groupby('setup_type', sort=True):
+        if len(g) < min_n:
+            continue
+        sc = _scorecard_stats(g, all_days, thirds, collapse_clusters=True, seed=seed + 2000 + len(setup_rows_all))
+        sc['setup_type'] = str(st)
+        sc['sess'] = 'ALL'
+        setup_rows_all.append(sc)
+    setup_rows_all.sort(key=lambda r: -r['net'])
+    unit_rows_all = []
+    for ud, g in prim_sit_df.assign(_u=prim_sit_df['switching_family'] + '|' + prim_sit_df['dir']).groupby('_u', sort=True):
+        if len(g) < min_n:
+            continue
+        sc = _scorecard_stats(g, all_days, thirds, collapse_clusters=True, seed=seed + 3000 + len(unit_rows_all))
+        sc['unit_dir'] = str(ud) + '|ALL'
+        unit_rows_all.append(sc)
+    unit_rows_all.sort(key=lambda r: -r['net'])
 
     sit_dims = [
         'session',
@@ -1780,6 +1802,8 @@ def run_part_c_scorecard(prim_sit_df, min_n=MIN_CELL_N, seed=BASE_SEED):
         },
         'setup_scorecard': setup_rows,
         'unit_dir_scorecard': unit_rows,
+        'setup_scorecard_all': setup_rows_all,
+        'unit_dir_scorecard_all': unit_rows_all,
         'dimension_summaries': dim_summaries,
         'unit_situation_cells': unit_situation_cells,
         'setup_situation_cells': setup_situation_cells,

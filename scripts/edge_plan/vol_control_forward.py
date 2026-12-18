@@ -5,7 +5,7 @@ the day, ES closes); SHORT 15:50-15:59 when S > the prior 250 sessions' 80th per
   freeze  ONCE (2026-12-08): from the family's already-spent window (user go 'Do the one more look'), save PREDICTORS ONLY: ES daily closes for 2025-05-01..2026-06-30 and the NQ session list
           2025-05-01..2026-12-07 (the 250-session reference), and the held rule's SIDES for 2026-07-01..2026-12-07 (the wiring check). No outcome is saved.
   dry     rebuild 2026-07-01..2026-12-07 with the forward code and compare SIDES with the frozen ones (no outcome printed)
-  log     after a close: rebuild the log from FORWARD_FROM (prints counts only)
+  log     after a close: rebuild the log from FORWARD_FROM (prints counts only; BLIND counts -> public/forward_shadow_counts.json key volControlPaper)
   read    the one read at 60 NQ trades (a FORWARD look is logged first)
 Usage: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/vol_control_forward.py freeze|dry|log|read"""
 import datetime
@@ -78,6 +78,27 @@ def log():
     os.makedirs(OUT, exist_ok=True); Z, through = build(FORWARD_FROM, add_next=True); nx = Z.iloc[-1]; Z = Z.iloc[:-1]; Z.to_parquet(LOG)
     nxt = dict(session=str(nx.trade_date.date()), side={1: 'LONG', -1: 'SHORT', 0: 'flat'}[int(nx.side)], window='15:50-16:00 ET', S=round(float(nx.S), 4), q20=round(float(nx.q20), 4), q80=round(float(nx.q80), 4))
     print(json.dumps(dict(bars_through=through, next=nxt, since=FORWARD_FROM, counts=counts(Z), read_at=f'{READ_N} NQ trades', note='paper watch log, no orders; dollars hidden until the read')))
+    write_counts(counts_block(Z, through))
+
+
+COUNTS_PATH = os.path.join(ROOT, 'public', 'forward_shadow_counts.json')   # 2026-12-16: the count was on no surface, so the 60-trade read could pass unseen
+COUNT_KEYS = {'prereg', 'row', 'since', 'sessions', 'n', 'long', 'short', 'flat', 'es_n', 'rty_n', 'target', 'read_by', 'ready_for_read', 'read_done', 'last_session', 'bars_through', 'updated'}   # counts only
+
+
+def counts_block(Z, through):
+    """Counts only (blind): no points, no dollars. n = NQ trades with bars, the number the read waits for (READ_N)."""
+    c = counts(Z); done = os.path.exists(READ); n = c['NQ_trades_with_bars']
+    return dict(prereg='docs/VOL_CONTROL_PREREG_20261208.md', row=400, since=FORWARD_FROM, sessions=c['sessions'], n=n, long=c['long'], short=c['short'], flat=c['flat'],
+                es_n=c['ES_trades_with_bars'], rty_n=c['RTY_trades_with_bars'], target=READ_N, read_by=None, ready_for_read=bool(n >= READ_N and not done), read_done=bool(done),
+                last_session=(str(Z.trade_date.max().date()) if len(Z) else None), bars_through=through.get('NQ'), updated=datetime.datetime.now().astimezone().isoformat(timespec='seconds'))
+
+
+def write_counts(block, path=COUNTS_PATH):
+    """Merge ONLY our key into the CURRENT file (cv-130), atomically."""
+    assert set(block) <= COUNT_KEYS, 'refused: a non-count field in the blind counts'
+    try: cur = json.load(open(path))
+    except (OSError, ValueError): cur = {}
+    cur['volControlPaper'] = block; tmp = f'{path}.vcp.{os.getpid()}.tmp'; json.dump(cur, open(tmp, 'w'), indent=1); os.replace(tmp, path)
 
 
 def read():

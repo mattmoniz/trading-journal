@@ -16,7 +16,7 @@ export const STREAM_ROWS = {
   swing10Tag: [117, 118, 119], msmH60Forward: [130], msmHead2Forward: [188], tellBarSpeed: [190], volClockLive: [194, 198],
   earlyDirection: [114], gbx2000v: [], coreFadeTargets: [114], openHalfHour: [297], openHalfHourPush: [309], breakRun: [328], noiseBandPaper: [500, 501],
   orb5Paper: [503, 504], atrBandPaper: [503, 504],
-  weeklyVolResetPaper: [494, 507], monthEndEuroPaper: [498, 507], monthEndZnPaper: [492, 507],
+  weeklyVolResetPaper: [494, 507], monthEndEuroPaper: [498, 507], monthEndZnPaper: [492, 507], volControlPaper: [400],
 };
 // Forward streams whose pre-registered read is done (their result is public in the register): no longer blind.
 export const READ_DONE = { coreFadeTargets: 'row 114 A, look 782 (2026-12-02)' };

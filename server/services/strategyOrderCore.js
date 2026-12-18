@@ -64,9 +64,16 @@ export const BUSY_SETUP_SQL = {
   M2K: `SELECT setup_type FROM active_setups WHERE setup_type LIKE 'PAYROLLS\\_AM\\_M2K\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
   MGC: `SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'GOLD\\_MONTH\\_%' OR setup_type LIKE 'GOLD\\_AUCTION\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
   MCL: `SELECT setup_type FROM active_setups WHERE setup_type LIKE 'CRUDE\\_API\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
-  MNQ: `SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%' OR setup_type LIKE 'OOB\\_ORB\\_%' OR setup_type LIKE 'NOISE\\_BAND\\_%' OR setup_type LIKE 'GAP\\_REVERSAL\\_%' OR setup_type LIKE 'STRONG\\_OPEN\\_%' OR setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_%' OR setup_type LIKE 'EXPIRY\\_FRIDAY\\_%' OR setup_type LIKE 'EXPIRY\\_WEEK\\_AM\\_%' OR setup_type LIKE 'PAYROLLS\\_AM\\_NQ\\_%' OR setup_type LIKE 'RETAIL\\_EVE\\_NQ\\_%') AND setup_type NOT LIKE 'OOB\\_ORB\\_MES\\_%' AND setup_type NOT LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' AND setup_type NOT LIKE 'EXPIRY\\_FRIDAY\\_MES\\_%' AND setup_type NOT LIKE 'EXPIRY\\_WEEK\\_AM\\_MES\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
+  MNQ: `SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%' OR setup_type LIKE 'OOB\\_ORB\\_%' OR setup_type LIKE 'NOISE\\_BAND\\_%' OR setup_type LIKE 'GAP\\_REVERSAL\\_%' OR setup_type LIKE 'BREAK\\_RUN\\_%' OR setup_type LIKE 'STRONG\\_OPEN\\_%' OR setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_%' OR setup_type LIKE 'EXPIRY\\_FRIDAY\\_%' OR setup_type LIKE 'EXPIRY\\_WEEK\\_AM\\_%' OR setup_type LIKE 'PAYROLLS\\_AM\\_NQ\\_%' OR setup_type LIKE 'RETAIL\\_EVE\\_NQ\\_%') AND setup_type NOT LIKE 'OOB\\_ORB\\_MES\\_%' AND setup_type NOT LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' AND setup_type NOT LIKE 'EXPIRY\\_FRIDAY\\_MES\\_%' AND setup_type NOT LIKE 'EXPIRY\\_WEEK\\_AM\\_MES\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
 };
-export async function isBusyAcrossFamilies(direction = null, { root = 'NQ', allowSameDirection = true } = {}) {
+// stackOntoWinners (2026-12-17, register row 651, server/services/stackOntoWinners.js): an opted-in seat on the MNQ root, with the one-position rule
+// (allowSameDirection false), asks stackCheck instead: same side allowed only onto WINNING open positions. Off (STACK_ONTO_WINNERS.enabled false): unchanged.
+// BREAK_RUN_ on the MNQ list (2026-12-17, the user's one-position rule for break and run): other seats see a break trade from its ACTIVE row, not only once it fills.
+export async function isBusyAcrossFamilies(direction = null, { root = 'NQ', allowSameDirection = true, stackOntoWinners = false } = {}) {
+  if (stackOntoWinners && !allowSameDirection && direction != null && BUSY_ROOT_OF(root) === 'MNQ') {
+    const S = await import('./stackOntoWinners.js');   // dynamic: stackOntoWinners imports this module
+    if (S.STACK_ONTO_WINNERS.enabled) return (await S.stackCheck(direction, { root })).busy;
+  }
   const d = !allowSameDirection
     ? null
     : (direction === 1 || direction === 'LONG' ? 'LONG' : direction === -1 || direction === 'SHORT' ? 'SHORT' : null);

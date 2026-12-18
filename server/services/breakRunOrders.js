@@ -48,7 +48,16 @@ import { cacheGet, cacheSet } from '../lib/cache.js';
 // enabled = the kill switch of this service (false + a restart: no new entries; open rows keep being managed; breaks are still recorded). maxAgeSec: a break whose
 // entry bar started more than this long ago is not entered. minutes are of the ET day: the watch runs 09:30 (ON) / 10:30 (IB) to the 15:00 cutoff.
 // 2026-12-12 user go (prop-mirror Sim1): BREAK_RUN / BREAK_RETEST paused on Sim1 (enabled: false); open rows keep being managed, no new entries.
-export const BREAK_RUN_ORDERS = { enabled: false, pollMs: 2000, root: 'NQ', maxAgeSec: 30, completeGraceSec: 20, rangeGraceSec: 300, stopFrac: 0.25, minWidth: 1.0, minNightBars: 300, ibBars: 60,
+// 2026-12-17 user ('Yes, put it back on Sim trading only after down weeks'): enabled again with downWeekOnly (register rows 342 / 644 / 647 / 648 / 649).
+// DOWN-WEEK ONLY: a break is ordered only when the prior ISO week (4+ trade dates) closed lower, same-contract close to close (a roll day counts its own
+// session), exactly break_down_week_vault.week_flag. 2016-25: +$32.58 a trade after a down week vs +$8.02 after an up week; 2010-16 the same direction, p 0.12
+// (row 644, NOT CONFIRMED); the reason (cash days run more one-way after a down week) CONFIRMED on 2010-16 (row 647). No shape of the down week beats plain
+// 'down week' (row 648, family p 0.78). Fail-closed: no reading = SKIPPED_NO_WEEK; an up week = SKIPPED_UP_WEEK; both keep their SHADOW row (GUARD_ reason),
+// so the up-week trades stay on record. downWeekOnly false + a restart: every week again.
+// ONE MNQ POSITION (2026-12-17, user: 'Fine switch it to one position rule'; rows 579 / 650): like every other equity seat since 12-14, a break is not ordered while Sim1
+// holds ANY MNQ position, either side (SKIPPED_BUSY), and the retest add-on (a second MNQ) is logged SHADOW GUARD_SKIPPED_ONE_POSITION instead of resting.
+// allowSameDirectionStack true + a restart: the old same-side stacking.
+export const BREAK_RUN_ORDERS = { enabled: true, downWeekOnly: true, allowSameDirectionStack: false, stackOntoWinners: true, pollMs: 2000, root: 'NQ', maxAgeSec: 30, completeGraceSec: 20, rangeGraceSec: 300, stopFrac: 0.25, minWidth: 1.0, minNightBars: 300, ibBars: 60,
   cashOpenMin: 570, ibEndMin: 630, cutoffMin: 900, exitHms: '16:00:00', lastCloseMaxAgeMin: 5, maxPriceGapFrac: 0.5, immediateSweep: true,
   orderOnBreakBar: true, retestAddOn: true, longPriorCloseFilter: true, longMinAbovePriorClose: 0.16829074858764467, adrDays: 20,
   runupLookbackMin: 30, runupWindowBreaks: 250, runupMinPriorBreaks: 100, runupQuantile: 2 / 3, runupHistoryDays: 320 };   // row 391: the frozen 2016-2025 lowest-third cut-off (power.json q1)   // false + a restart: back to 'an order needs the entry bar' (every break on the after-the-minute feed is then logged, not ordered)
@@ -191,7 +200,49 @@ export function priorCloseRef(days, cfg = BREAK_RUN_ORDERS) {
   return { adr, prevClose: Number(days[0].c), prevDate: days[0].td, contract: days[0].contract };
 }
 
-/** Pure: what to do with an event row. e = break_run_events row (+ late_sec, age_sec); ctx = { off, sim, armed, busy, lastClose, earlyClose, rosterLogOnly, place }.
+/** Pure: the ISO week of a 'YYYY-MM-DD' trade date as 'GGGG-VV' (pandas strftime('%G-%V')). */
+export function isoWeekOf(td) {
+  const d = new Date(`${String(td).slice(0, 10)}T12:00:00Z`), thu = new Date(d.getTime() + (3 - ((d.getUTCDay() + 6) % 7)) * 86400000), y = thu.getUTCFullYear();
+  return `${y}-${String(1 + Math.floor((thu.getTime() - Date.UTC(y, 0, 1)) / (7 * 86400000))).padStart(2, '0')}`;
+}
+
+/** Pure: did the prior ISO week close lower? segs = priorDaySegments() rows ({ td, contract, o, c, t1 }: one per trade date AND contract, in time order), all BEFORE
+ * tradeDate. The DB switches contract at MIDNIGHT inside a roll session, so a day is summed over its contract pieces: a piece on the same contract as the piece
+ * before it = its close minus that close; a new contract = its close minus its own first open (the roll spread is never counted). This is the whole session's move,
+ * as break_down_week_vault.week_flag reads it on the stitched file (rows 644 / 647; review J-2026-12-17 finding 1). The prior week must be the ISO week of
+ * tradeDate - 7 days (a week missing from the DB = no reading, finding 2), with 4+ trade dates, each complete (last bar at 16:55 or later unless shortFn(td):
+ * a half day; finding 3), and the day before its first day present. Anything else, or a net of exactly 0 = null (fail-closed).
+ * Parity with week_flag on the stitched file, 81 weeks 2025-06..2026-12 (scratchpad js_weeks2 / py_weeks2, 2026-12-17): same answer in 77; 3 are this function failing
+ * closed (a week missing from the DB, a cut-short day, Good Friday 2026-04-03), 1 a near-flat roll week (+5.25 vs -18.00). Roll weeks keep a residual: where the DB
+ * starts the new contract at a session start, the gap INTO that session is skipped (the stitched file skips the next day's instead): 2026-25 +456 vs +661, same sign. */
+export function priorWeekDown(segs, tradeDate, shortFn = () => false) {
+  const none = (week = null, n = 0) => ({ down: null, week, n, net: null });
+  if (!Array.isArray(segs) || !segs.length) return none();
+  const asc = segs.filter((x) => String(x.td) < String(tradeDate)).sort((a, b) => (a.td < b.td ? -1 : a.td > b.td ? 1 : String(a.t0 ?? '') < String(b.t0 ?? '') ? -1 : 1));
+  const week = isoWeekOf(shiftIsoDays(tradeDate, -7)), first = asc.findIndex((x) => isoWeekOf(x.td) === week);
+  if (first < 1) return none(week);                                                       // no piece of the week, or no day before it
+  const days = new Map();
+  for (let i = first; i < asc.length; i++) {
+    const x = asc[i]; if (isoWeekOf(x.td) !== week) continue;
+    const p = asc[i - 1], mv = p.contract === x.contract ? Number(x.c) - Number(p.c) : Number(x.c) - Number(x.o);
+    if (!Number.isFinite(mv)) return none(week);
+    const d = days.get(x.td) ?? { mv: 0, t1: '' }; d.mv += mv; if (String(x.t1) > d.t1) d.t1 = String(x.t1); days.set(x.td, d);
+  }
+  for (const [td, d] of days) if (!(d.t1.slice(0, 10) === td && d.t1.slice(11, 16) >= '16:55') && !shortFn(td)) return none(week, days.size);   // a cut-short day: its close is not the close
+  const n = days.size, net = [...days.values()].reduce((a, d) => a + d.mv, 0);
+  return { down: n < 4 || net === 0 ? null : net < 0, week, n, net };
+}
+const shiftIsoDays = (td, k) => new Date(Date.parse(`${String(td).slice(0, 10)}T12:00:00Z`) + k * 86400000).toISOString().slice(0, 10);
+
+/** Per trade date AND contract (the DB rolls at midnight inside a session), in time order: first / last bar time, first open, last close. Both ts bounds (cv-009). */
+export async function priorDaySegments(tradeDate, q = query) {
+  return (await q(`WITH b AS (SELECT ts, contract, open::float AS open, close::float AS close, (ts + interval '6 hours')::date AS td FROM price_bars_primary
+      WHERE symbol = 'NQ' AND ts >= ($1::date - 30 + time '18:00') AND ts < ($1::date - 1 + time '18:00'))
+    SELECT td::text AS td, contract, min(ts)::text AS t0, max(ts)::text AS t1, (array_agg(open ORDER BY ts))[1] AS o, (array_agg(close ORDER BY ts DESC))[1] AS c, count(*)::int AS n
+    FROM b WHERE extract(isodow FROM td) < 6 GROUP BY td, contract ORDER BY min(ts)`, [tradeDate])).rows;
+}
+
+/** Pure: what to do with an event row. e = break_run_events row (+ late_sec, age_sec); ctx = { off, sim, armed, busy, lastClose, earlyClose, rosterLogOnly, place, weekDown }.
  * NONE = nothing to trade (a no-trade reading); SKIP = a break that is not ordered (SHADOW twin with a GUARD_ reason); INSERT = order it.
  * The roster check is last: a break another guard holds keeps that guard's reason (setupEligibility.js SIM1_TRADE_ROSTER). */
 export function decideEntry(e, ctx, cfg = BREAK_RUN_ORDERS) {
@@ -206,6 +257,10 @@ export function decideEntry(e, ctx, cfg = BREAK_RUN_ORDERS) {
   if (ctx.armed === false) return { action: 'SKIP', state: 'SKIPPED_DISARMED' };          // kill switch off: no order can go out, so no ACTIVE row either
   if (priceMismatch(e, ctx.lastClose, cfg)) return { action: 'SKIP', state: 'SKIPPED_PRICE_CHECK' };
   if (ctx.busy) return { action: 'SKIP', state: 'SKIPPED_BUSY' };                          // Sim1 holds the other side: the entry sweep would refuse the order
+  if (cfg.downWeekOnly === true) {                                                        // 2026-12-17: only the week after a down week (rows 644 / 647)
+    if (ctx.weekDown == null) return { action: 'SKIP', state: 'SKIPPED_NO_WEEK' };
+    if (ctx.weekDown !== true) return { action: 'SKIP', state: 'SKIPPED_UP_WEEK' };
+  }
   if (cfg.longPriorCloseFilter === true && e.action === 'LONG') {                          // row 391: a long break not clearly above yesterday's close is not ordered
     if (ctx.place == null || !Number.isFinite(Number(ctx.place))) return { action: 'SKIP', state: 'SKIPPED_NO_PRIOR_CLOSE' };
     if (Number(ctx.place) <= cfg.longMinAbovePriorClose) return { action: 'SKIP', state: 'SKIPPED_PRIOR_CLOSE' };
@@ -411,6 +466,14 @@ export async function priorCloseRefFor(tradeDate, q = query) {
   return ref;
 }
 
+const weekCache = { date: null, wk: null };
+/** The day's prior-week reading, cached per trade date (day-stable, cv-044); a missing reading is not cached (re-read next poll). */
+export async function priorWeekDownFor(tradeDate, q = query) {
+  if (weekCache.date === tradeDate) return weekCache.wk;
+  const wk = priorWeekDown(await priorDaySegments(tradeDate, q), tradeDate, isShortSession); if (wk.down != null) { weekCache.date = tradeDate; weekCache.wk = wk; }
+  return wk;
+}
+
 async function lastBarClose(cfg = BREAK_RUN_ORDERS) {
   const r = await query(`SELECT close::float AS c FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= NOW()::timestamp - make_interval(mins => $1) AND ts <= NOW()::timestamp ORDER BY ts DESC LIMIT 1`, [cfg.lastCloseMaxAgeMin]);
   return r.rows[0]?.c ?? null;
@@ -421,7 +484,8 @@ async function lastBarClose(cfg = BREAK_RUN_ORDERS) {
 export async function considerEntries(deps = {}) {
   const cfg = BREAK_RUN_ORDERS;
   const { q = query, lastCloseFn = lastBarClose, busyFn = isBusyAcrossFamilies, earlyCloseFn = () => isEarlyCloseEntryBlocked().blocked, armedFn = () => killSwitch.isArmed(), simFn = isSimProfile,
-    offFn = () => !!state.selfPaused || !cfg.enabled, rosterFn = isSim1RosterLogOnly, fireTagsFn = computeFireTags, sweepFn = requestImmediateSweep, timelineFn = dropToTimeline, priorRefFn = priorCloseRefFor } = deps;
+    offFn = () => !!state.selfPaused || !cfg.enabled, rosterFn = isSim1RosterLogOnly, fireTagsFn = computeFireTags, sweepFn = requestImmediateSweep, timelineFn = dropToTimeline, priorRefFn = priorCloseRefFor,
+    weekFn = priorWeekDownFor } = deps;
   const rows = (await q(`SELECT id, root, trade_date::text AS trade_date, range_kind, fired_at::text AS fired_at, expires_at::text AS expires_at, state, action, dir, px_from, px_ref::float AS px_ref, stop_px::float AS stop_px,
       target_px::float AS target_px, range_high::float AS range_high, range_low::float AS range_low, contract, (EXTRACT(EPOCH FROM (detected_at - fired_at)))::float AS late_sec, (EXTRACT(EPOCH FROM (NOW()::timestamp - fired_at)))::float AS age_sec, (trade_date < CURRENT_DATE - 1) AS is_old
     FROM break_run_events WHERE root = $1 AND setup_id IS NULL AND link_status IS NULL ORDER BY detected_at, id`, [cfg.root])).rows;
@@ -437,8 +501,11 @@ export async function considerEntries(deps = {}) {
     const off = offFn(), needsCtx = tradeable && !off, setupType = tradeable ? setupTypeOf(e.range_kind, e.dir) : null;
     let place = null;
     if (needsCtx && e.action === 'LONG' && cfg.longPriorCloseFilter === true) { try { place = priorClosePlace(e, await priorRefFn(e.trade_date, q)); } catch (err) { place = null; console.warn(`[breakRunOrders] prior-close read failed: ${err.message}`); } }
+    let wk = null;
+    if (needsCtx && cfg.downWeekOnly === true) { try { wk = await weekFn(e.trade_date, q); } catch (err) { wk = null; console.warn(`[breakRunOrders] prior-week read failed: ${err.message}`); } }
     const decision = decideEntry(e, { off, sim: simFn(), armed: armedFn(), earlyClose: needsCtx ? earlyCloseFn() : false, lastClose: needsCtx ? await lastCloseFn() : null,
-      busy: needsCtx ? await busyFn(e.dir) : false, rosterLogOnly: tradeable ? rosterFn(setupType) : false, place });
+      busy: needsCtx ? await busyFn(e.dir, { root: cfg.root, allowSameDirection: !!cfg.allowSameDirectionStack , stackOntoWinners: cfg.stackOntoWinners === true }) : false, rosterLogOnly: tradeable ? rosterFn(setupType) : false, place, weekDown: wk ? wk.down : null });
+    if (wk) console.log(`[breakRunOrders] ${setupType} prior week ${wk.week}: ${wk.n} days, net ${wk.net == null ? 'n/a' : wk.net.toFixed(2)} -> ${wk.down == null ? 'no reading' : wk.down ? 'DOWN' : 'UP'} (${decision.action === 'INSERT' ? 'ordered' : decision.state}, event #${e.id})`);
     if (place != null) console.log(`[breakRunOrders] ${setupType} prior-close reading ${place.toFixed(3)} ADR20 (cut-off ${cfg.longMinAbovePriorClose.toFixed(3)}) -> ${decision.action === 'INSERT' ? 'ordered' : decision.state} (event #${e.id})`);
     if (decision.action === 'NONE') { await mark(decision.state); continue; }
     const fireTags = await fireTagsFn(e.trade_date, 'RTH', minOf(e.fired_at));
@@ -472,6 +539,7 @@ export async function addRetest(e, decision, fireTags, deps = {}) {
   if (!ins) { console.warn(`[breakRunOrders] retest add-on: no geometry for event #${e.id}`); return null; }
   const have = (await q(`SELECT id FROM active_setups WHERE trade_date = $1 AND fired_at = $2 AND setup_type = $3`, [e.trade_date, e.fired_at, ins.setupType])).rows[0]?.id;
   if (have) return have;
+  if (decision.action === 'INSERT' && cfg.allowSameDirectionStack !== true) decision = { action: 'SKIP', state: 'SKIPPED_ONE_POSITION' };   // one MNQ position: no second contract
   const sql = decision.action === 'INSERT' ? ins.sql : guardShadowSql(ins.sql, decision.state);
   if (!sql) return null;
   const r = await q(sql, ins.params), id = r.rows[0]?.id ?? (await q(`SELECT id FROM active_setups WHERE trade_date = $1 AND fired_at = $2 AND setup_type = $3`, [e.trade_date, e.fired_at, ins.setupType])).rows[0]?.id ?? null;

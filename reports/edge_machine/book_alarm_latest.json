@@ -1,0 +1,12 @@
+{
+ "word": "HOLDING",
+ "S": 0.0,
+ "h1": 18,
+ "h2": 23,
+ "sessions": 11,
+ "trade_days": 8,
+ "trades": 17,
+ "since": "2026-12-03",
+ "note": "Report-only. Row 687: it cannot act inside an evaluation (the race is decided first); funded, it saves money only on a real break.",
+ "updated": "2026-12-18T03:51:43-05:00"
+}

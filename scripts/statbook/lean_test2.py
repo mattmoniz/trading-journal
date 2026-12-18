@@ -45,7 +45,7 @@ def rth_days():
     return D, front, by_k
 
 
-def oob_day(D, by_k, k, d, cost=True):
+def oob_day(D, by_k, k, d, cost=True, width_cap=True):
     """One session -> dict(state, dir, fire_min, orh, orl, entry, pts, usd, open, pdh, pdl). States as the live scanner."""
     out = dict(trade_date=d, contract=k, state=None)
     bars = D.get((k, d))
@@ -60,7 +60,7 @@ def oob_day(D, by_k, k, d, cost=True):
     orb = [bars[t] for t in mins if ORS <= t < ORE]
     if len(orb) < 25: out['state'] = 'BUILDING_OR'; return out
     orh = max(v[1] for v in orb); orl = min(v[2] for v in orb); rng = rt(orh - orl); out.update(orh=rt(orh), orl=rt(orl), or_range=rng)
-    if rng <= 4 * TICK or rng * 2.0 > 200.0: out['state'] = 'STOP_TOO_WIDE'; return out
+    if rng <= 4 * TICK or (width_cap and rng * 2.0 > 200.0): out['state'] = 'STOP_TOO_WIDE'; return out   # width_cap=False: row 684 sizes its own stop
     for t in mins:
         if t < ORE or t >= CUT: continue
         c = bars[t][3]

@@ -1,0 +1,9 @@
+# Four with-the-move SHADOW setups after a down week: FORWARD paper log (2026-12-17, register row 663; frozen before any forward trade)
+
+**Asked:** the user 12-17 'Yea those 4 sounds good to me' (bracket breakout, stacked-volume break, open drive, major-pivot defended break, after rows 652 / 661).
+**Why forward, not history:** only MAJOR_PIVOT_DEFENDED_BREAK has a replayable real detector (`computeDefendedBreaks`, 89 trades 2023-04..2025-05); a week-level split on it would catch a row-661-sized effect only ~15% of the time. BRACKET_BREAKOUT, OPEN_DRIVE and STACK_VOL_BREAK_LIVE live inside the detection pass (no replay; rebuilding them in Python would break hr-022) and have 8-21 weeks of rows. Their Jul..Dec 2026 priced rows (551) are left UNREAD for this question.
+**Population:** `scratch/fire_sim/fire_sim_outcomes.parquet` rows of `BRACKET_BREAKOUT_*`, `OPEN_DRIVE_*`, `STACK_VOL_BREAK_LIVE_*`, `MAJOR_PIVOT_DEFENDED_BREAK_*`, `session == 'RTH'`, cluster primary, `filled_LIVE`, session dates from 2026-12-18; dollars = `dollars_LIVE` (tick replay, LIVE band). No orders, no setup rows.
+**Week label:** the LIVE `breakRunOrders.priorWeekDownFor(date)` (the function break and run gates on), written nightly by `scripts/edge_plan/with_move_down_week_flags.mjs`.
+**The ONE read:** at 2027-12-17 (52 weeks) and only then: dollars a trade after DOWN weeks minus after UP weeks, pooled, SE by whole ISO weeks. **PASS** = difference > 0 and one-sided p < 0.10 (the watch bar). Described: each family, long / short.
+**Power, stated up front:** about 23 down weeks in a year; only an effect several times row 661's will show. A non-PASS is NOT a retirement (co-025); it says the forward year could not tell.
+**If PASS:** a down-week gate is proposed for whichever of the four is on Sim1 by then (none is now). **Else:** park; the market finding (rows 647 / 652 / 661) stands on its own.

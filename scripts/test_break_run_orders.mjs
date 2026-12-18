@@ -2,7 +2,7 @@
 // Safety net for BREAK_RUN_ON_ / BREAK_RUN_IB_ LONG / SHORT Sim1 orders (server/services/breakRunOrders.js; docs/BREAK_RUN_SIM1_DESIGN_20261205.md, register rows 325 / 328).
 // Writes NOTHING that persists: every INSERT runs against the real schema inside a transaction that is always rolled back (cv-076); no alarm path is exercised.
 import assert from 'node:assert/strict';
-import { BREAK_RUN_ORDERS, T1_LABEL, TICK, setupTypeOf, addMin, grid, firstCross, geometry, detectBreaks, buildEventInsert, buildInsert, priceMismatch, decideEntry, shouldScan, detectStep, priorClosePlace, priorCloseRef, priorDays,
+import { BREAK_RUN_ORDERS, T1_LABEL, TICK, setupTypeOf, addMin, grid, firstCross, geometry, detectBreaks, buildEventInsert, buildInsert, priceMismatch, decideEntry, shouldScan, detectStep, priorClosePlace, priorCloseRef, priorDays, isoWeekOf, priorWeekDown, priorDaySegments,
   considerEntries, isShortSession, buildRetestInsert, RETEST_T1_LABEL, retestTypeOf } from '../server/services/breakRunOrders.js';
 import { simulateFill, walkExit, decideRetest, deadlineOf, floorMinute } from '../server/services/breakRetest.js';
 import { NO_ESCALATION_PREFIXES } from '../server/services/sierraChart/orderSweep.js';
@@ -85,7 +85,7 @@ await t('shouldScan: weekdays, each range from its own watch start (ON 09:30, IB
   assert.equal(shouldScan({ clock: c(700 * 60), recorded: new Set(['ON']) }), true); assert.equal(shouldScan({ clock: c(630 * 60 - 1), recorded: new Set(['ON']) }), false, 'no bar query between the overnight reading and 10:30'); assert.equal(shouldScan({ clock: c(630 * 60), recorded: new Set(['ON']) }), true); assert.equal(shouldScan({ clock: c(700 * 60), recorded: new Set(['ON', 'IB']) }), false);
 });
 const ev0 = { id: 1, root: 'NQ', trade_date: D, range_kind: 'ON', fired_at: `${D} 09:32:00`, expires_at: `${D} 16:00:00`, state: 'OK', action: 'LONG', dir: 1, px_ref: 27599, stop_px: 27574.25, target_px: 27698, px_from: 'NEXT_OPEN', late_sec: 3, age_sec: 5 };
-const ok = { off: false, sim: true, armed: true, busy: false, lastClose: 27601, earlyClose: false, rosterLogOnly: false, place: 0.5 };
+const ok = { off: false, sim: true, armed: true, busy: false, lastClose: 27601, earlyClose: false, rosterLogOnly: false, place: 0.5, weekDown: true };
 await t('decideEntry and priceMismatch: every branch; every state fits link_status varchar(24); the roster check is last', () => {
   assert.equal(priceMismatch(ev0, 27601), false); assert.equal(priceMismatch(ev0, 27599 + 12.5), true, 'more than half the stop distance away'); assert.equal(priceMismatch(ev0, null), true);
   const d = (e, c) => decideEntry({ ...ev0, ...e }, { ...ok, ...c });
@@ -119,6 +119,40 @@ await t('row 391 prior-close filter: longs at or under the frozen cut-off, or wi
   const real = await priorDays(new Date().toLocaleString('sv-SE', { timeZone: 'America/New_York' }).slice(0, 10));                     // read-only on the real bars
   assert.ok(real.length >= 20, 'the real bars give 20 prior trade dates'); assert.ok(real.every((r, i) => i === 0 || r.td < real[i - 1].td), 'newest first'); assert.ok(real.every((r) => ![0, 6].includes(new Date(`${r.td}T12:00:00Z`).getUTCDay())), 'no weekend trade date');
 });
+await t('down-week gate (2026-12-17): ISO weeks, the prior-week reading (week_flag parity rules), decideEntry order, fail-closed', async () => {
+  assert.deepEqual(['2026-12-17', '2027-01-01', '2021-01-04', '2024-12-30', '2026-12-14', '2026-12-13'].map(isoWeekOf), ['2026-51', '2026-53', '2021-01', '2025-01', '2026-51', '2026-50']);
+  // pieces as priorDaySegments() returns them: one per trade date and contract; a full day runs 18:00 the evening before to the 16:59 bar
+  const seg = (td, c, { o = null, contract = 'NQH7', t0 = '00:00:00', t1 = '16:59:00' } = {}) => ({ td, c, o: o ?? c, contract, t0: `${td} ${t0}`, t1: `${td} ${t1}` });
+  const wk = [seg('2026-12-04', 100), seg('2026-12-07', 98), seg('2026-12-08', 97), seg('2026-12-09', 99), seg('2026-12-10', 96), seg('2026-12-11', 95), seg('2026-12-14', 120)];
+  assert.deepEqual(priorWeekDown(wk, '2026-12-15'), { down: true, week: '2026-50', n: 5, net: -5 }, 'Tuesday: last week (12-07..12-11) closed 5 lower; this Monday is ignored');
+  assert.deepEqual(priorWeekDown([...wk].reverse(), '2026-12-15'), { down: true, week: '2026-50', n: 5, net: -5 }, 'order-free');
+  assert.equal(priorWeekDown(wk.map((x) => (x.td === '2026-12-11' ? { ...x, c: 110 } : x)), '2026-12-14').down, false, 'closed higher: an up week');
+  assert.equal(priorWeekDown(wk.filter((x) => !['2026-12-08', '2026-12-09'].includes(x.td)), '2026-12-14').down, null, '3 trade dates: no reading');
+  assert.equal(priorWeekDown(wk.slice(1), '2026-12-14').down, null, 'the week\'s first day has no day before it: no reading');
+  assert.equal(priorWeekDown(wk.map((x) => (x.td === '2026-12-11' ? { ...x, c: 100 } : x)), '2026-12-14').down, null, 'net exactly 0: no reading');
+  assert.equal(priorWeekDown([], '2026-12-14').down, null); assert.equal(priorWeekDown(null, '2026-12-14').down, null);
+  // review finding 1: the DB rolls at MIDNIGHT inside a session: old contract 18:00-23:59, new contract from 00:00; both pieces count, the spread never does
+  const split = [seg('2026-12-04', 100, { contract: 'NQZ6' }), seg('2026-12-07', 98, { contract: 'NQZ6' }), seg('2026-12-08', 97, { contract: 'NQZ6' }),
+    { td: '2026-12-09', contract: 'NQZ6', o: 97, c: 95, t0: '2026-12-08 18:00:00', t1: '2026-12-08 23:59:00' },            // old contract, evening: 95 - 97 = -2
+    { td: '2026-12-09', contract: 'NQH7', o: 395, c: 390, t0: '2026-12-09 00:00:00', t1: '2026-12-09 16:59:00' },           // new contract (+300 spread): 390 - 395 = -5
+    seg('2026-12-10', 392), seg('2026-12-11', 391), seg('2026-12-14', 400)];
+  assert.deepEqual(priorWeekDown(split, '2026-12-14'), { down: true, week: '2026-50', n: 5, net: -2 + -1 + (-2 + -5) + 2 + -1 }, 'a midnight roll: both pieces, no spread');
+  // review finding 2: a week missing from the DB is not replaced by an older one
+  assert.equal(priorWeekDown(wk.filter((x) => x.td < '2026-12-07'), '2026-12-15').down, null, 'no bars for last week: no reading');
+  assert.equal(priorWeekDown(wk, '2026-12-22').down, null, 'the week before is 2026-51, absent here: no reading (never 2026-50)');
+  // review finding 3: a cut-short day (ingest gap / sleep) gives no reading unless the calendar says it is a half day
+  const cut = wk.map((x) => (x.td === '2026-12-10' ? { ...x, t1: '2026-12-10 11:12:00' } : x));
+  assert.equal(priorWeekDown(cut, '2026-12-14').down, null, 'a day ending 11:12: no reading');
+  assert.equal(priorWeekDown(cut, '2026-12-14', (td) => td === '2026-12-10').down, true, 'the same day on the half-day calendar: counted');
+  assert.equal(priorWeekDown(wk.map((x) => (x.td === '2026-12-10' ? { ...x, t1: '2026-12-09 23:59:00' } : x)), '2026-12-14').down, null, 'a day with only evening bars: no reading');
+  const d = (c, cfg) => decideEntry(ev0, { ...ok, ...c }, cfg);
+  assert.equal(BREAK_RUN_ORDERS.downWeekOnly, true); assert.equal(BREAK_RUN_ORDERS.enabled, true);
+  assert.deepEqual(d({ weekDown: false }), { action: 'SKIP', state: 'SKIPPED_UP_WEEK' }); assert.deepEqual(d({ weekDown: null }), { action: 'SKIP', state: 'SKIPPED_NO_WEEK' }); assert.deepEqual(d({ weekDown: undefined }), { action: 'SKIP', state: 'SKIPPED_NO_WEEK' });
+  assert.deepEqual(d({ weekDown: true }), { action: 'INSERT' }); assert.deepEqual(d({ weekDown: false }, { ...BREAK_RUN_ORDERS, downWeekOnly: false }), { action: 'INSERT' }, 'the switch off: every week');
+  assert.deepEqual(d({ weekDown: false, busy: true }), { action: 'SKIP', state: 'SKIPPED_BUSY' }, 'busy keeps its own reason'); assert.deepEqual(d({ weekDown: false, place: 0.01 }), { action: 'SKIP', state: 'SKIPPED_UP_WEEK' }, 'the week before the prior-close filter');
+  assert.deepEqual(d({ weekDown: false, sim: false }), { action: 'SKIP', state: 'SKIPPED_NOT_SIM' });
+  for (const st of ['SKIPPED_UP_WEEK', 'SKIPPED_NO_WEEK']) assert.ok(st.length <= 24 && `GUARD_${st}`.length <= 40 && /^[A-Z0-9_]+$/.test(st));
+});
 await t('isOrderEligible: refused outright off a simulated profile; on one, never refused by the roster or the Sim1 switch (only the kill switch may refuse)', async () => {
   const was = process.env.DTC_AUTO_REARM_SAFE;
   try {
@@ -144,7 +178,7 @@ await t('the WHOLE loop on the real schema (rolled back): detection writes one e
     assert.deepEqual(e1, [{ range_kind: 'ON', state: 'OK', action: 'LONG', dir: 1, b: `${D} 09:31:00`, f: `${D} 09:32:00`, x: `${D} 16:00:00`, p: 27599, s: 27574.25, t: 27698, h: 27600, l: 27500, px_from: 'NEXT_OPEN', n: 320 }]);
     const again = buildEventInsert('ON', { state: 'NO_BREAK' }, { root: 'ZZ', tradeDate: D }); assert.equal((await q(again.sql, again.params)).rows.length, 0, 'one row per session and range');
     await q(`DELETE FROM break_run_events WHERE root = 'ZZ' AND trade_date = $1`, [D]);
-    const deps = (over = {}) => ({ q, lastCloseFn: async () => 27601, busyFn: async () => false, earlyCloseFn: () => false, armedFn: () => true, simFn: () => true, offFn: () => false, rosterFn: () => false,
+    const deps = (over = {}) => ({ q, weekFn: async () => ({ down: true, week: '2026-50', n: 5, net: -100 }), lastCloseFn: async () => 27601, busyFn: async () => false, earlyCloseFn: () => false, armedFn: () => true, simFn: () => true, offFn: () => false, rosterFn: () => false,
       fireTagsFn: async () => ({}), sweepFn: () => { sweeps++; }, timelineFn: async () => {}, priorRefFn: async () => ({ adr: 100, prevClose: 27500, contract: null }), ...over });
     const ev = (o = {}) => q(`INSERT INTO break_run_events (root, trade_date, range_kind, state, action, dir, edge, break_ts, fired_at, expires_at, range_high, range_low, px_ref, px_from, dist, stop_px, target_px, detected_at)
         VALUES ('ZZ', ${o.day ?? 'CURRENT_DATE'}, $1, $2, $3, $4, 'H', NOW()::timestamp - make_interval(secs => $5 + 60), NOW()::timestamp - make_interval(secs => $5), NOW()::timestamp + interval '2 hours', 27600, 27500, $6, $9, 99, $7, $8,
@@ -170,7 +204,9 @@ await t('the WHOLE loop on the real schema (rolled back): detection writes one e
       [{}, { offFn: () => true }, 'SKIPPED_DISABLED', true], [{}, { lastCloseFn: async () => null }, 'SKIPPED_PRICE_CHECK', true], [{}, { earlyCloseFn: () => true }, 'SKIPPED_EARLY_CLOSE', true],
       [{}, { rosterFn: () => true }, SIM1_TRADE_ROSTER.reason, true], [{ day: 'CURRENT_DATE - 3' }, {}, 'SKIPPED_LATE', false],
       [{}, { priorRefFn: async () => ({ adr: 100, prevClose: 27590, contract: null }) }, 'SKIPPED_PRIOR_CLOSE', true], [{}, { priorRefFn: async () => null }, 'SKIPPED_NO_PRIOR_CLOSE', true],
-      [{}, { priorRefFn: async () => { throw new Error('db down'); } }, 'SKIPPED_NO_PRIOR_CLOSE', true]]) {
+      [{}, { priorRefFn: async () => { throw new Error('db down'); } }, 'SKIPPED_NO_PRIOR_CLOSE', true],
+      [{}, { weekFn: async () => ({ down: false, week: '2026-50', n: 5, net: 80 }) }, 'SKIPPED_UP_WEEK', true], [{ dir: -1, action: 'SHORT' }, { weekFn: async () => ({ down: false, week: '2026-50', n: 5, net: 40 }) }, 'SKIPPED_UP_WEEK', true],
+      [{}, { weekFn: async () => ({ down: null, week: '2026-50', n: 3, net: null }) }, 'SKIPPED_NO_WEEK', true], [{}, { weekFn: async () => { throw new Error('db down'); } }, 'SKIPPED_NO_WEEK', true]]) {
       await wipe(); const before = sweeps; id = (await ev(o)).rows[0].id; await considerEntries(deps(d)); r = await evRow(id);
       assert.equal(r.link_status, want, JSON.stringify(o)); assert.equal(sweeps, before, `${want}: no sweep may be requested`);
       if (twin) { const s = await setup(r.setup_id); assert.deepEqual([s.status, s.origin_status, s.suppression_reason], ['ACTIVE', 'SHADOW', want.startsWith('GUARD_') ? want : `GUARD_${want}`], want); }
@@ -239,7 +275,7 @@ await t('retest on the real schema (rolled back): ACTIVE beside the market entry
     await c.query('BEGIN');
     const q = c.query.bind(c); let sweeps = 0;
     BREAK_RUN_ORDERS.root = 'ZZ'; const baseId = Number((await q('SELECT COALESCE(max(id), 0) AS m FROM active_setups')).rows[0].m);
-    const deps = (over = {}) => ({ q, lastCloseFn: async () => 27601, busyFn: async () => false, earlyCloseFn: () => false, armedFn: () => true, simFn: () => true, offFn: () => false, rosterFn: () => false,
+    const deps = (over = {}) => ({ q, weekFn: async () => ({ down: true, week: '2026-50', n: 5, net: -100 }), lastCloseFn: async () => 27601, busyFn: async () => false, earlyCloseFn: () => false, armedFn: () => true, simFn: () => true, offFn: () => false, rosterFn: () => false,
       fireTagsFn: async () => ({}), sweepFn: () => { sweeps++; }, timelineFn: async () => {}, priorRefFn: async () => ({ adr: 100, prevClose: 27500, contract: null }), ...over });
     const ev = (o = {}) => q(`INSERT INTO break_run_events (root, trade_date, range_kind, state, action, dir, edge, break_ts, fired_at, expires_at, range_high, range_low, px_ref, px_from, dist, stop_px, target_px, detected_at)
         VALUES ('ZZ', CURRENT_DATE, $1, 'OK', $2, $3, 'H', NOW()::timestamp - interval '66 seconds', NOW()::timestamp - interval '6 seconds', NOW()::timestamp + interval '2 hours', 27600, 27500, 27599, 'NEXT_OPEN', 99, $4, $5,
@@ -247,6 +283,15 @@ await t('retest on the real schema (rolled back): ACTIVE beside the market entry
     const rows = async () => (await q(`SELECT setup_type, status, origin_status, suppression_reason, entry_zone_low::float AS e, stop_level::float AS s, t1_level::float AS t FROM active_setups
       WHERE (setup_type LIKE 'BREAK\\_RUN\\_%' OR setup_type LIKE 'BREAK\\_RETEST\\_%') AND id > $1 ORDER BY id`, [baseId])).rows;
     const wipe = async () => { await q(`DELETE FROM active_setups WHERE (setup_type LIKE 'BREAK\\_RUN\\_%' OR setup_type LIKE 'BREAK\\_RETEST\\_%') AND id > $1`, [baseId]); await q(`DELETE FROM break_run_events WHERE root = 'ZZ'`); };
+    // 2026-12-17 one MNQ position (live default): the market entry is ordered, the retest add-on (a second MNQ) is a SHADOW twin, one sweep only; busy asked with no same-side stacking
+    assert.equal(BREAK_RUN_ORDERS.allowSameDirectionStack, false); let busyArgs = null;
+    await ev(); await considerEntries(deps({ busyFn: async (dir, o) => { busyArgs = [dir, o]; return false; } }));
+    assert.deepEqual(busyArgs, [1, { root: 'ZZ', allowSameDirection: false, stackOntoWinners: true }], 'the busy read refuses same-side stacking');
+    assert.deepEqual(await rows(), [
+      { setup_type: 'BREAK_RUN_ON_LONG', status: 'ACTIVE', origin_status: 'ACTIVE', suppression_reason: null, e: 27599, s: 27574.25, t: 27698 },
+      { setup_type: 'BREAK_RETEST_ON_LONG', status: 'ACTIVE', origin_status: 'SHADOW', suppression_reason: 'GUARD_SKIPPED_ONE_POSITION', e: 27599.75, s: 27574.75, t: 27699.5 }]);
+    assert.equal(sweeps, 1, 'one sweep: the market entry only'); assert.ok('SKIPPED_ONE_POSITION'.length <= 24);
+    await wipe(); sweeps = 0; BREAK_RUN_ORDERS.allowSameDirectionStack = true;                            // the switch on: the old same-side add-on
     await ev(); await considerEntries(deps());
     assert.deepEqual(await rows(), [
       { setup_type: 'BREAK_RUN_ON_LONG', status: 'ACTIVE', origin_status: 'ACTIVE', suppression_reason: null, e: 27599, s: 27574.25, t: 27698 },
@@ -259,8 +304,8 @@ await t('retest on the real schema (rolled back): ACTIVE beside the market entry
     assert.deepEqual((await rows()).map((r) => r.setup_type), ['BREAK_RUN_IB_SHORT'], 'a short break has no retest');
     await wipe(); BREAK_RUN_ORDERS.retestAddOn = false; await ev(); await considerEntries(deps());
     assert.deepEqual((await rows()).map((r) => r.setup_type), ['BREAK_RUN_ON_LONG'], 'retestAddOn false: no retest row');
-  } finally { BREAK_RUN_ORDERS.root = 'NQ'; BREAK_RUN_ORDERS.retestAddOn = true; await c.query('ROLLBACK'); c.release(); }
+  } finally { BREAK_RUN_ORDERS.root = 'NQ'; BREAK_RUN_ORDERS.retestAddOn = true; BREAK_RUN_ORDERS.allowSameDirectionStack = false; await c.query('ROLLBACK'); c.release(); }
 });
-assert.equal(BREAK_RUN_ORDERS.root, 'NQ');
+assert.equal(BREAK_RUN_ORDERS.root, 'NQ'); assert.equal(BREAK_RUN_ORDERS.allowSameDirectionStack, false);
 console.log(`\n${n} break-run order checks pass`);
 process.exit(0);

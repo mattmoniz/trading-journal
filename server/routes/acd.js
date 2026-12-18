@@ -79,7 +79,7 @@ import { computeIbBullBear } from '../services/caseEngine.js';
 import { computeVWAP } from '../../scripts/backtest_confluence.js';
 import { stepWiderTarget, WIDER_TARGET_MULT, MAX_BARS_TO_T1_FOR_WIDER } from '../services/widerTargetWalker.js';
 import { isPastMechanismSessionEnd, firedAtToMod, isFiredInRTH } from '../services/sessionBoundary.js';
-import { computeSuppressionSets, isLiveEligible, getCanonicalLiveStatus, CAPITAL_EXPOSURE_OVERRIDE, isLiveTimeWindowBlocked, ALL_LEVELS_LIVE, isLevelForcedLive, SUPPRESS_ALL_DISABLED, suppressAllDisabledOverrides } from '../services/setupEligibility.js';
+import { computeSuppressionSets, isLiveEligible, getCanonicalLiveStatus, CAPITAL_EXPOSURE_OVERRIDE, isLiveTimeWindowBlocked, ALL_LEVELS_LIVE, isLevelForcedLive, SUPPRESS_ALL_DISABLED, suppressAllDisabledOverrides, LEVEL_FADE_ROWS_OFF, isLevelFadeRowOff } from '../services/setupEligibility.js';
 import { tagEntryOrderFlowShadow } from '../services/entryOrderFlowShadow.js';
 import { tagTouchOrderflowPressureShadow } from '../services/touchOrderflowPressureShadow.js';
 import { tagRotation65ptGateShadow } from '../services/rotation65ptGateShadow.js';
@@ -87,7 +87,8 @@ import { tagRotation65ptGateShadow } from '../services/rotation65ptGateShadow.js
 // server/services/acdCandidateBuilder.js 2026-09-20 (Phase A of
 // docs/ACDJS_FILE_SIZE_REDUCTION_SPEC.md) -- see that file's own header for the real
 // free-variable dependency check this move required beyond the spec's original assumption.
-import { buildAllCandidates, computeLevelFadeFactors, logGatedCandidate } from '../services/acdCandidateBuilder.js';
+import { buildAllCandidates, computeLevelFadeFactors, logGatedCandidate, logGatedCandidateOnce } from '../services/acdCandidateBuilder.js';
+import { recordLevelTouches, rthBarsForTouchLog, globexBarsForTouchLog, closeStaleTouches } from '../services/levelTouchLog.js';
 // computeUnifiedPerformanceAudit() moved to server/services/unifiedSignalTable.js 2026-09-20
 // (Phase B of docs/ACDJS_FILE_SIZE_REDUCTION_SPEC.md) -- confirmed genuinely self-contained
 // (only query/getLatestBars needed) before moving, unlike Phase A's functions.
@@ -98,7 +99,7 @@ import { computeUnifiedPerformanceAudit } from '../services/unifiedSignalTable.j
 import { computeMarketPulse } from '../services/marketPulse.js';
 import { sweepRealOrders } from '../services/sierraChart/orderSweep.js';
 import { getClient as getSierraChartClient } from '../services/sierraChart/connectionManager.js';
-import { etToday, etDateOf, shiftDays } from '../lib/dateMath.js';
+import { etToday, etDateOf, shiftDays, cmeSessionStartEt } from '../lib/dateMath.js';
 import { persistShadowCandidates as persistShadowCandidatesImpl } from '../services/shadowPersister.js';
 import { loadLevelInputs, loadLevelFadeStatsInputs, fetchDetectionInputs } from '../services/detectionInputs.js';
 import { runResolverPhase } from '../services/resolverPhase.js';
@@ -667,7 +668,7 @@ async function detectGlobexSetup(sessionDate, io) {
     // this function has 3 separate PD-level price sources feeding it.
     const pdGapBlock = await isFirstTradingDayAfterGap(sessionDate);
 
-    const candidates = [
+    const globexLevelCands = [
       // FIXED 2026-08-05: these 3 now carry widerStop/widerTarget from the real OPTIMAL_STOP
       // source too (widerOptMap, extended above), matching every other candidate here --
       // auditKey is kept only so checkCalibrationDivergence() below can still compare against
@@ -692,7 +693,18 @@ async function detectGlobexSetup(sessionDate, io) {
         widerTarget: widerOptMap[`GLOBEX_VWAP_FADE_${globexVwapFadeDir}`]?.target ?? flatTarget,
         levelBase: 'GLOBEX_VWAP_FADE',
       },
-    ].filter(c => c.level != null && Math.abs(px - c.level) <= TOUCH)
+    ];
+    // Level touch log (2026-12-17, user: 'recorded as a touch if it bounces off the level'; server/services/levelTouchLog.js): every touch of these
+    // levels over the whole Globex session, with what price did there (bounce / break), from completed bars. No trade row, no order. The Globex VWAP
+    // moves, so it is skipped. Distances = this level's own calibrated pair (widerTarget = bounce, widerStop = break). Fetches bars once a minute.
+    globexBarsForTouchLog(cmeSessionStartEt()).then((tlBars) => tlBars && recordLevelTouches({
+      tradeDate: sessionDate, session: 'GLOBEX', band: TOUCH, bars: tlBars,
+      levels: globexLevelCands.filter((c) => c.level != null && c.levelBase !== 'GLOBEX_VWAP_FADE').map((c) => ({
+        name: c.levelBase, level: c.level, refTypeFor: (d) => (d === c.dir ? c.type : null),
+        distancesFor: () => ({ bouncePts: c.widerTarget, breakPts: c.widerStop }),
+      })),
+    })).catch((e) => console.error('[levelTouchLog] globex pass failed:', e.message));
+    const candidates = globexLevelCands.filter(c => c.level != null && Math.abs(px - c.level) <= TOUCH)
      .concat(globexVwapCandidate ? [globexVwapCandidate] : [])
      .concat(sweepReversalCandidates)
      .filter(c => !(pdGapBlock && isPdPriorDayType(c.type)));
@@ -726,6 +738,12 @@ async function detectGlobexSetup(sessionDate, io) {
     let globexPrimaryAssigned = false;
 
     for (const c of candidates) {
+      // LEVEL_FADE_ROWS_OFF (2026-12-17, setupEligibility.js): a level fade writes no row at all, not a SHADOW row, and stops here before any gate. The level stays a reference:
+      // `candidates` keeps it, so the confluence count / pair bonus of a non-fade candidate (GLOBEX_VWAP_MAGNET_*) is unchanged.
+      if (isLevelFadeRowOff(c.type)) {
+        logGatedCandidateOnce({ tradeDate: sessionDate, setupType: c.type, gateName: LEVEL_FADE_ROWS_OFF.reason, gateReason: `record only (no row, no order); dir=${c.dir} level=${c.name}`, entry: px });
+        continue;
+      }
       // Re-arm-on-resolution (2026-08-25): blocks only a still-open row (ACTIVE/SHADOW), or
       // a resolved one that resolved suspiciously fast (< GLOBEX_REFIRE_MIN_TRADE_DURATION_
       // MINUTES since its own fired_at -- the real chop/bad-tick signature, not elapsed time
@@ -3930,6 +3948,21 @@ export default function createACDRouter(io) {
           // approaches that reverse before piercing deeply. Pick the highest-EV level
           // as the primary setup; annotate description with confluence when 2+ stack.
           const nearLevels = keepLevels.filter(lv => Math.abs(currentPrice - lv.level) <= 15);
+          // Level touch log (2026-12-17, user: 'recorded as a touch if it bounces off the level'; server/services/levelTouchLog.js): every touch of a kept
+          // level today from completed bars, with what price did there. bounce = the fade's own calibrated target, break = its stop (same source as the
+          // old cluster-sibling rows). No trade row, no order. RTH_VWAP moves, so it is skipped. Fire-and-forget; runs once per new completed bar.
+          closeStaleTouches(todayET).catch(() => {});
+          recordLevelTouches({
+            tradeDate: todayET, session: 'RTH', band: 15, sessionClosed: etMin >= 960,
+            bars: rthBarsForTouchLog(todayET, allRthBarsRow.rows, etMin),
+            levels: keepLevels.filter((lv) => lv.name !== 'RTH_VWAP_FADE').map((lv) => {
+              const refTypeFor = (d) => resolveSetupType(`${lv.name}_${d}`, lv);
+              return {
+                name: lv.name.replace(/_FADE$/, ''), level: lv.level, refTypeFor,
+                distancesFor: (d) => { const o = getOptStopForType(liveStats?._opt, refTypeFor(d)); return { bouncePts: o?.target ?? Math.round(lv.mfe ?? TARGET), breakPts: o?.stop ?? Math.round(lv.mae_p75 ?? STOP) }; },
+              };
+            }),
+          }).catch(() => {});
 
           // Cascade breaker REMOVED entirely 2026-09-03 (resolved OPEN_DECISION
           // cascade_breaker_query_missing_origin_status_filter, option b). Had already been
@@ -4194,7 +4227,8 @@ export default function createACDRouter(io) {
                 // touched" actually means.
                 // 4-6PM no-new-entries dead zone (2026-09-16, user request) -- full skip, not a
                 // SHADOW row, matching the same fix on the suppressed-audit branch below.
-                if (willGetTouchCredit && !inNewEntryDeadZone && !inRthOpenDeadZone) {
+                // !isLevelFadeRowOff: LEVEL_FADE_ROWS_OFF (2026-12-17, setupEligibility.js) -- every candType here is a level fade, so no sibling credit row at all.
+                if (willGetTouchCredit && !inNewEntryDeadZone && !inRthOpenDeadZone && !isLevelFadeRowOff(candType)) {
                   try {
                     const sibLevel = cand.level;
                     const sibOptStop = getOptStopForType(liveStats._opt, candType);
@@ -4651,7 +4685,9 @@ export default function createACDRouter(io) {
               hivolLopaceAtDetection,
             };
             } // end suppression check
-            else {
+            // LEVEL_FADE_ROWS_OFF (2026-12-17, setupEligibility.js): `type` is always a level fade here, so the whole audit branch (its SHADOW row and the
+            // cluster_attributed_setups append onto an earlier fade anchor) is skipped -- no row at all, not a SHADOW row.
+            else if (!isLevelFadeRowOff(type)) {
               // Suppressed near-level audit: write SHADOW row so user can verify suppression decisions.
               // FIXED 2026-07-27 (found via a direct user question about last week's shadow P&L):
               // this used to write ONLY setup_type/fired_at/price_at_detection -- no entry/stop/
@@ -5604,6 +5640,11 @@ export default function createACDRouter(io) {
           const btVaMap = await getValueAreaRegimeMap(todayET).catch(() => ({}));
           for (const bt of backfilledTouches) {
             try {
+              // LEVEL_FADE_ROWS_OFF (2026-12-17, setupEligibility.js): every backfilled touch is a level fade (keepLevels) -- no row at all, not a SHADOW row.
+              if (isLevelFadeRowOff(bt.type)) {
+                logGatedCandidateOnce({ tradeDate: todayET, setupType: bt.type, gateName: LEVEL_FADE_ROWS_OFF.reason, gateReason: 'record only (no row, no order); early-touch backfill', entry: bt.entry, stop: bt.stop, target: bt.target });
+                continue;
+              }
               const existing = await query(
                 `SELECT 1 FROM active_setups WHERE trade_date=$1 AND setup_type=$2 LIMIT 1`,
                 [todayET, bt.type]
@@ -5952,6 +5993,14 @@ export default function createACDRouter(io) {
 
       if (!active && shadowCandidates.length > 0) persistShadowCandidates({ forceShadow: true }).catch((e) => console.error('[setup-detection] shadow persistence (no active slot) failed:', e.message));
       if (!active) return { status: 200, body: { setup: null, noNewEntries: !!noNewEntries, bigMoveSignal, sigmaContinuation, stackVolSignal, momentumChaseSignal, majorPivotDefendedBreakSignal, stallDefendedLevelSignal, minorDefendedLevelSignal, openStandalonePosition } };
+      // LEVEL_FADE_ROWS_OFF (2026-12-17, setupEligibility.js): a level fade that won the active slot writes no row at all (no active_setups / acd_setup_events / timeline row) and is not
+      // served as this poll's setup. It still HOLDS the slot, so the shadow candidates persist exactly as they did when a fade won it (non-forced, the call further down) and IB_* keeps
+      // losing the slot to it as before: no other type's decision changes. Same response shape as the no-active branch just above (cv-091).
+      if (isLevelFadeRowOff(active.type)) {
+        logGatedCandidateOnce({ tradeDate: todayET, setupType: active.type, gateName: LEVEL_FADE_ROWS_OFF.reason, gateReason: 'record only (no row, no order); RTH active slot', entry: active.entry, stop: active.stop, target: active.target });
+        if (shadowCandidates.length > 0) persistShadowCandidates().catch((e) => console.error('[setup-detection] shadow persistence (fade slot, rows off) failed:', e.message));
+        return { status: 200, body: { setup: null, noNewEntries: !!noNewEntries, bigMoveSignal, sigmaContinuation, stackVolSignal, momentumChaseSignal, majorPivotDefendedBreakSignal, stallDefendedLevelSignal, minorDefendedLevelSignal, openStandalonePosition } };
+      }
 
       // ── Persist first-detection to active_setups (source of truth) ───────────
       // fired_at = latest bar ts at first detection (bar-accurate, not poll wall-clock).

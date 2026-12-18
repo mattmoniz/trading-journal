@@ -9,12 +9,11 @@
 // read at 60 NQ trades). Both seats are exempt from the roster / SETUP_STATUS sets and from the Sim1 on/off switch on a simulated profile only (setupTypes.js isAmtTellSimExempt,
 // sim1SwitchGate.js), are on SIM1_TRADE_ROSTER as trials, are NOT in MARKET_MECHANICS_PREFIXES, and are demoted / blind-masked in tournament / leaderboard / unified account.
 //
-// Safety: fresh events only (maxAgeSec 30 from 15:50:00); NQ px_ref = latest NQ bar close within 2 min (ES px_ref = latest ES stitched close; else SKIPPED_PRICE_CHECK);
+// Safety: fresh events only (maxAgeSec 30 from 15:50:00); NQ px_ref = latest NQ bar close within 2 min (ES px_ref = live ESH/M/U/Z .scid close of the traded contract within 2 min, sierraChart/liveEsRef.js, since 2026-12-17; else SKIPPED_PRICE_CHECK);
 // kill switch armed; early close blocked; per-root busy (an MNQ position never makes MES busy and vice versa) -> SKIPPED_BUSY SHADOW row; STALE reader row -> no trade + VCR_STALE alarm.
 // Self-pauses for the day on VCR_GENERIC_RESOLUTION, VCR_UNFLATTENED, VCR_DOUBLE_ENTRY, or VCR_MES_MISSING_FILL.
-import { execFile, spawn } from 'child_process';
+import { spawn } from 'child_process';
 import path from 'path';
-import { promisify } from 'util';
 import { fileURLToPath } from 'url';
 import { query } from '../db.js';
 import { computeFireTags, FIRE_TAG_COLS, fireTagValues } from './fireTags.js';
@@ -26,10 +25,10 @@ import { isEarlyCloseEntryBlocked } from './earlyCloseFlatten.js';
 import { isSim1RosterLogOnly, SIM1_TRADE_ROSTER } from './setupEligibility.js';
 import { createStrategyService, guardShadowSql, isBusyAcrossFamilies, requestImmediateSweep as coreImmediateSweep } from './strategyOrderCore.js';
 import { etClock, isSimProfile } from './openHalfHourOrders.js';
+import { liveEsClose } from './sierraChart/liveEsRef.js';
 
 export { etClock, isSimProfile };
 
-const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.join(__dirname, '..', '..');
 const READER_PY = path.join(REPO_ROOT, 'scripts', 'edge_plan', 'vol_control_live.py');
@@ -51,6 +50,7 @@ export const VOL_CONTROL_CLOSE_ORDERS = {
   targetAdrFrac: 1.0,
   tick: 0.25,
   allowSameDirectionStack: false,
+  stackOntoWinners: true,   // 2026-12-17 (row 651, user 'Yes build it'): same side may stack onto WINNING MNQ positions when STACK_ONTO_WINNERS.enabled (stackOntoWinners.js)
   immediateSweep: true,
 };
 export const T1_LABEL = 'VOL-CONTROL CLOSE: stop 0.15 ADR20, far 1.0 ADR20, out 16:00 (volControlCloseOrders.js)';
@@ -167,11 +167,10 @@ async function maybeStartReader(now = new Date()) {
 
 async function lastBarClose(root = 'NQ', cfg = VOL_CONTROL_CLOSE_ORDERS) {
   if (root === 'ES') {
-    try {
-      const { stdout } = await execFileAsync(PYTHON_BIN, ['-I', '-W', 'ignore', READER_PY, 'ref', '--root', 'ES'], { cwd: REPO_ROOT, timeout: 15000 });
-      const parsed = JSON.parse(String(stdout).trim().split('\n').pop() || '{}');
-      return Number.isFinite(Number(parsed.close)) && Number(parsed.close) > 0 ? Number(parsed.close) : null;
-    } catch { return null; }
+    // 2026-12-17 (user 'Yes fix mes'; decision vol_control_mes_trigger_basis_20261217): the live ES close of the TRADED front-month contract from Sierra's .scid tail,
+    // same freshness bound as the NQ path. Was the stitched research store's last close (back-adjusted, refreshed nightly): 12-10 7275 / 12-11 7040.25 / 12-15 7014
+    // against ESH27 7132.50 / 7143.50 / 6987.25 at 15:49. No live price = null = SKIPPED_PRICE_CHECK (fail closed). The 15:50 reader (vol_control_live.py fire) is unchanged.
+    return liveEsClose(etClock().date, { maxAgeSec: cfg.lastCloseMaxAgeMin * 60 });
   }
   const r = await query(`SELECT close::float AS c FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= NOW()::timestamp - make_interval(mins => $1) AND ts <= NOW()::timestamp ORDER BY ts DESC LIMIT 1`, [cfg.lastCloseMaxAgeMin]);
   return r.rows[0]?.c ?? null;
@@ -221,7 +220,7 @@ export async function considerEntries(deps = {}) {
       armed: armedFn(),
       earlyClose: needsCtx ? earlyCloseFn() : false,
       lastClose,
-      busy: needsCtx ? await busyFn(e.dir, { root: e.root, allowSameDirection: !!cfg.allowSameDirectionStack }) : false,
+      busy: needsCtx ? await busyFn(e.dir, { root: e.root, allowSameDirection: !!cfg.allowSameDirectionStack , stackOntoWinners: cfg.stackOntoWinners === true }) : false,
       rosterLogOnly: needsCtx ? rosterFn(setupType) : false,
     });
     if (decision.action === 'NONE') { await mark(decision.state); continue; }

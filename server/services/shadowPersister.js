@@ -2,7 +2,7 @@
 // Persists every RTH shadow candidate of a poll as an active_setups row (SHADOW, or ACTIVE when live-eligible and every gate passes), with fire tags, regime stamp, cluster roles and the
 // SHADOW_CAUSE trace. `forceShadow` (the no-ACTIVE-candidate path) writes SHADOW only and can never create a live order. The body is a verbatim move: every free variable of the original closure
 // arrives through `ctx` (the poll's own values) or an import of the module acd.js already imported it from. Verified decision-identical by the golden replay (scripts/replay/).
-import { isSimForwardTest, isMarketMechanicsSimExempt } from './setupEligibility.js';
+import { isSimForwardTest, isMarketMechanicsSimExempt, LEVEL_FADE_ROWS_OFF, isLevelFadeRowOff } from './setupEligibility.js';
 import { query } from '../db.js';
 import { logOncePerDay } from '../lib/logOncePerDay.js';
 import { CONDITIONAL_VARIANTS, getBetClass } from '../config/setupTypes.js';
@@ -14,13 +14,20 @@ import { claimClusterRole, isBreakevenStopEligible, isInNewEntryDeadZone, isInRt
 import { isInMlVetoGateWindow, persistGateVerdict, scoreMlVetoGate } from './mlLiveVetoGate.js';
 import { isLiveEligible, isLiveTimeWindowBlocked } from './setupEligibility.js';
 import { isOpeningDriveCounterTrade } from './openingDriveGate.js';
-import { logGatedCandidate } from './acdCandidateBuilder.js';
+import { logGatedCandidate, logGatedCandidateOnce } from './acdCandidateBuilder.js';
 import { tagEntryOrderFlowShadow } from './entryOrderFlowShadow.js';
 import { tagRotation65ptGateShadow } from './rotation65ptGateShadow.js';
 import { tagTouchOrderflowPressureShadow } from './touchOrderflowPressureShadow.js';
 
 export async function persistShadowCandidates(ctx, { forceShadow = false } = {}) {
-  const { todayET, firedAtTs, firedEtMin, etMin, liveStats, active, shadowCandidates, computeExpiry, STOP_SWEEP_PAUSED } = ctx;
+  const { todayET, firedAtTs, firedEtMin, etMin, liveStats, active, computeExpiry, STOP_SWEEP_PAUSED } = ctx;
+  // LEVEL_FADE_ROWS_OFF (2026-12-17, setupEligibility.js): a `_FADE` shadow candidate (GLOBEX_VWAP_FADE_* fired in RTH, ZONE_EDGE_FADE, ...) writes no row at all, not a SHADOW row.
+  // Dropped BEFORE the cluster batch below, so a non-fade candidate at the same entry price is not tagged as the sibling of a row that never exists.
+  const shadowCandidates = ctx.shadowCandidates.filter((s) => {
+    if (!s || !isLevelFadeRowOff(s.type)) return true;
+    logGatedCandidateOnce({ tradeDate: todayET, setupType: s.type, gateName: LEVEL_FADE_ROWS_OFF.reason, gateReason: 'record only (no row, no order); shadow candidate', entry: s.entry, stop: s.stop, target: s.target });
+    return false;
+  });
           // Cluster tagging (2026-09-08, found via a same-day self-check on cluster-tagging
           // coverage, not the specific OR15/OR30_MID example that motivated it -- that one
           // turned out to be the early-touch-backfill path instead, see that fix's own comment).

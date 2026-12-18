@@ -199,7 +199,40 @@ def strategy(q):
         return {**out, 'cached': False}
 
 
-ROUTES = {'/health': health, '/meta': lambda q: manifest(), '/bars': bars, '/iv': iv, '/cot': cot, '/va': va, '/fires/counts': fire_counts, '/factors': factors, '/explore': explore, '/strategy': strategy}
+def sandbox_meta(q):
+    """Visual Setup Sandbox metadata: setups, families, causal vol ranges (scripts/lab/sandbox_run.py)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import sandbox_run as SB
+    with _explore_lock:
+        return SB.get_meta()
+
+
+def sandbox(q):
+    """Visual Setup Sandbox interactive multi-dial backtest over non-blind RECENT setup fires."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import sandbox_run as SB
+    with _explore_lock:
+        return SB.run_sandbox(q)
+
+
+def gauntlet_meta(q):
+    """9-Year EXPLORE Multi-Year Gauntlet metadata (scripts/lab/gauntlet_run.py)."""
+    root = q.get('root', ['NQ'])[0].upper()
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gauntlet_run as GR
+    with _explore_lock:
+        return GR.get_meta(root)
+
+
+def gauntlet(q):
+    """9-Year EXPLORE Multi-Year Gauntlet backtest + 8-gate scorecard."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gauntlet_run as GR
+    with _explore_lock:
+        return GR.run_gauntlet(q)
+
+
+ROUTES = {'/health': health, '/meta': lambda q: manifest(), '/bars': bars, '/iv': iv, '/cot': cot, '/va': va, '/fires/counts': fire_counts, '/factors': factors, '/explore': explore, '/strategy': strategy, '/sandbox_meta': sandbox_meta, '/sandbox': sandbox, '/gauntlet_meta': gauntlet_meta, '/gauntlet': gauntlet}
 
 
 class H(BaseHTTPRequestHandler):

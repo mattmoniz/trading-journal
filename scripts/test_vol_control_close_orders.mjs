@@ -193,6 +193,10 @@ await t('the WHOLE entry loop on the real schema (rolled back): NQ + MES LONG, S
     const setup = async (id) => (await q('SELECT setup_type, status, origin_status, suppression_reason, stop_level::float AS s, t1_level::float AS t, entry_zone_low::float AS e FROM active_setups WHERE id = $1', [id])).rows[0];
     const mine = async () => Number((await q(`SELECT count(*) AS n FROM active_setups WHERE setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_%' AND trade_date >= CURRENT_DATE - 5`)).rows[0].n);
     const wipe = async () => {
+      // 2026-12-17: real MES fills (12-15) now hold order_placements rows pointing at these setups; clear them first, inside the same always-rolled-back transaction
+      const ids = `(SELECT id FROM active_setups WHERE setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_%' AND trade_date >= CURRENT_DATE - 5)`;
+      await q(`DELETE FROM vol_clock_shadow_events WHERE setup_id IN ${ids} OR order_placement_id IN (SELECT id FROM order_placements WHERE setup_id IN ${ids})`);
+      for (const t of ['trade_timeline_events', 'fire_vx_tags', 'trade_feedback', 'setup_outcome_backtest', 'order_placements']) await q(`DELETE FROM ${t} WHERE setup_id IN ${ids}`);
       await q(`DELETE FROM active_setups WHERE setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_%' AND trade_date >= CURRENT_DATE - 5`);
       await q(`DELETE FROM vol_control_events WHERE root IN ('NQ', 'ES') AND trade_date >= CURRENT_DATE - 5`);
     };

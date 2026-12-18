@@ -40,7 +40,7 @@ const PYTHON_BIN = path.join(REPO_ROOT, 'scratch', '.venv', 'bin', 'python');
 // maxStopUsd: null = no dollar cap (user 2026-12-14 16:16 ET: 'Uncap the strong open on Sim1 like the close rule'; the $200 prop-mirror cap of 12-12 benched it at
 // ADR20 ~650-890, e.g. 12-14 09:59 GUARD_SKIPPED_STOP_CAP; cv-145). Sim1 only; the prop account is a separate decision.
 export const STRONG_OPEN_ORDERS = { enabled: true, pollMs: 2000, root: 'NQ', maxAgeSec: 45, maxStopUsd: null, readerStartSec: 9 * 3600 + 58 * 60 + 30, readerLastStartSec: 9 * 3600 + 59 * 60 + 40,
-  readerTimeoutMs: 120000, maxPriceGapFrac: 0.5, lastCloseMaxAgeMin: 5, allowSameDirectionStack: false, immediateSweep: true };
+  readerTimeoutMs: 120000, maxPriceGapFrac: 0.5, lastCloseMaxAgeMin: 5, allowSameDirectionStack: false, stackOntoWinners: true, immediateSweep: true };
 export const T1_LABEL = 'RIDE 0.25 ADR20 / out 11:59 (openHalfHourOrders.js)';
 export const setupTypeOf = (dir) => `${STRONG_OPEN_PREFIX}${Number(dir) === 1 ? 'LONG' : 'SHORT'}`;
 const TYPE_LIKE = 'STRONG\\_OPEN\\_%';
@@ -161,7 +161,7 @@ export async function considerEntries(deps = {}) {
     const off = offFn();
     const needsCtx = tradeable && !off;
     const decision = decideEntry(e, { off, sim: simFn(), armed: armedFn(), earlyClose: needsCtx ? earlyCloseFn() : false,
-      lastClose: needsCtx ? await lastCloseFn() : null, busy: needsCtx ? await busyFn(e.dir, { root: cfg.root, allowSameDirection: !!cfg.allowSameDirectionStack }) : false });
+      lastClose: needsCtx ? await lastCloseFn() : null, busy: needsCtx ? await busyFn(e.dir, { root: cfg.root, allowSameDirection: !!cfg.allowSameDirectionStack , stackOntoWinners: cfg.stackOntoWinners === true }) : false });
     if (decision.action === 'NONE') { await mark(decision.state); continue; }
     const fireTags = await fireTagsFn(e.trade_date, 'RTH', 599);
     const ins = buildInsert(e, fireTags);

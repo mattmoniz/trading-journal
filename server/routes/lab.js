@@ -84,9 +84,9 @@ router.get('/lab/today', async (req, res) => {
 
 // ---- P2: sidecar proxy ----
 const SIDECAR = 'http://127.0.0.1:3009';
-const Q_PATHS = new Set(['health', 'meta', 'bars', 'iv', 'cot', 'va', 'fires/counts', 'factors', 'explore', 'strategy']);
+const Q_PATHS = new Set(['health', 'meta', 'bars', 'iv', 'cot', 'va', 'fires/counts', 'factors', 'explore', 'strategy', 'sandbox_meta', 'sandbox', 'gauntlet_meta', 'gauntlet']);
 // /explore (P4 Factor Explorer) scores a factor on the EXPLORE window: the sidecar logs it as a Lab trial first, one run at a time (~5-10 s)
-const SLOW_PATHS = { explore: 90000, strategy: 180000 };   // strategy: 40 B0 replays, ~1 min
+const SLOW_PATHS = { explore: 90000, strategy: 180000, gauntlet_meta: 45000, gauntlet: 45000 };   // strategy: 40 B0 replays, ~1 min
 const MIN_AVAILABLE_MB = 1500;
 const _inflight = new Map();
 const _qcache = new Map();          // key = build id + url -> body; cleared when the build changes

@@ -54,6 +54,7 @@ export const NOISE_BAND_ORDERS = {
   stopAdrShare: 0.25,             // stop distance = this share of the reader's adr20 for the check, on the tick, from the FILL
   dailyStopOutCap: 2,             // no new entries after this many PRICE stop-outs in the session (counted from stored rows)
   allowSameDirectionStack: false, // MAX 1 concurrent position per root across equity seats (no NQ over-stacking)
+  stackOntoWinners: true,   // 2026-12-17 (row 651, user 'Yes build it'): same side may stack onto WINNING MNQ positions when STACK_ONTO_WINNERS.enabled (stackOntoWinners.js)
   immediateSweep: true,
 };
 
@@ -382,7 +383,7 @@ export async function considerEntries(deps = {}) {
       off, sim, armed: armedFn(), notFlat,
       earlyClose: needsCtx ? earlyCloseFn(e) : false,
       stopOuts: needsCtx ? await countStopOutsToday(q) : 0,
-      busy: needsCtx && !notFlat ? await busyFn(e.act_dir, { root: cfg.root, allowSameDirection: !!cfg.allowSameDirectionStack }) : false,   // any active row / open position on the MNQ root yields when allowSameDirectionStack is false
+      busy: needsCtx && !notFlat ? await busyFn(e.act_dir, { root: cfg.root, allowSameDirection: !!cfg.allowSameDirectionStack , stackOntoWinners: cfg.stackOntoWinners === true }) : false,   // any active row / open position on the MNQ root yields when allowSameDirectionStack is false
       rosterLogOnly: needsCtx ? rosterFn(setupType) : false,
     };
     const decision = decideEntry({ ...e, state: e.state, dir: e.act_dir }, ctx, cfg);

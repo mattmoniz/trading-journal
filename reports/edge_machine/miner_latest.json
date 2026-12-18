@@ -1,0 +1,46 @@
+{
+ "parked": [],
+ "forward": [],
+ "waiting": [
+  {
+   "slug": "g1_strong_open_rty_rth",
+   "stage": "INTAKE",
+   "prior_class": "C",
+   "created": "Fri Dec 18"
+  },
+  {
+   "slug": "g1_oob_orb_rty_rth",
+   "stage": "INTAKE",
+   "prior_class": "C",
+   "created": "Fri Dec 18"
+  },
+  {
+   "slug": "g1_break_run_es_rth",
+   "stage": "DRY_OK",
+   "prior_class": "C",
+   "created": "Fri Dec 18"
+  },
+  {
+   "slug": "g1_break_run_rty_rth",
+   "stage": "DRY_OK",
+   "prior_class": "C",
+   "created": "Fri Dec 18"
+  }
+ ],
+ "selftest": {
+  "ok": true,
+  "at": "2026-12-18T04:02:54-0500"
+ },
+ "slots": {
+  "used": 10,
+  "cap": 8,
+  "free": 0,
+  "over_cap": 2
+ },
+ "ready_to_fill": 0,
+ "status": "OK",
+ "notes": [
+  "no free slot (10 of 8): the generator stays at its outcome-blind stages"
+ ],
+ "updated": "2026-12-18T09:04:29.649Z"
+}
